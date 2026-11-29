@@ -4,7 +4,7 @@ import React from "react";
 // mobile drawer). They are stroke-only and paint with `currentColor`, so the
 // brand green comes from CSS (`color: var(--color-primary)`) and the same icons
 // work on the white desktop menu and on the light mobile drawer.
-// 24x24 grid, 1.6 stroke - sized by the caller (see `.nav-service-icon`).
+// 24x24 grid, 1.7 stroke - sized by the caller (see `.nav-service-icon`).
 const NavIcon = ({ children, ...props }) => (
   <svg
     viewBox="0 0 24 24"
@@ -12,7 +12,7 @@ const NavIcon = ({ children, ...props }) => (
     height="24"
     fill="none"
     stroke="currentColor"
-    strokeWidth="1.6"
+    strokeWidth="1.7"
     strokeLinecap="round"
     strokeLinejoin="round"
     xmlns="http://www.w3.org/2000/svg"
@@ -132,6 +132,61 @@ export const DoctorConsultationNavIcon = (props) => (
   </NavIcon>
 );
 
+// General Physician / internal medicine: stethoscope.
+export const StethoscopeNavIcon = (props) => (
+  <NavIcon {...props}>
+    <path d="M4.9 4.2v5a4.4 4.4 0 0 0 8.8 0v-5" />
+    <path d="M3.5 4.2h2.8M12.3 4.2h2.8" />
+    <path d="M9.3 13.6v1.9a3.6 3.6 0 0 0 7.2 0v-2.2" />
+    <circle cx="16.5" cy="11" r="2.3" />
+  </NavIcon>
+);
+
+// "All Doctors": a pair of clinicians (kept apart from the 3-head community
+// glyph used by health camps and the 2-person careers glyph).
+export const DoctorsTeamNavIcon = (props) => (
+  <NavIcon {...props}>
+    <circle cx="9" cy="7.9" r="2.9" />
+    <path d="M3.5 19.8v-1.5a5.5 5.5 0 0 1 11 0v1.5" />
+    <circle cx="17.2" cy="9.1" r="2.2" />
+    <path d="M15 19.8v-1.1a4.3 4.3 0 0 1 5.5-4.1" />
+  </NavIcon>
+);
+
+// "Book Consultation": calendar with a plus.
+export const AppointmentNavIcon = (props) => (
+  <NavIcon {...props}>
+    <rect x="3.4" y="5.2" width="17.2" height="15" rx="2.5" />
+    <path d="M3.4 9.6h17.2M8.3 3.4v3.4M15.7 3.4v3.4" />
+    <path d="M12 12.4v4.6M9.7 14.7h4.6" />
+  </NavIcon>
+);
+
+// Consultation types shown as pills under the book rows.
+export const AudioConsultNavIcon = (props) => (
+  <NavIcon {...props}>
+    <path d="M4.4 15.2v-3.1a7.6 7.6 0 0 1 15.2 0v3.1" />
+    <rect x="2.4" y="13.4" width="4" height="6" rx="1.9" />
+    <rect x="17.6" y="13.4" width="4" height="6" rx="1.9" />
+  </NavIcon>
+);
+
+export const VideoConsultNavIcon = (props) => (
+  <NavIcon {...props}>
+    <rect x="2.6" y="6.4" width="12.6" height="11.2" rx="2.6" />
+    <path d="M15.2 11.3l4.9-2.7c.5-.3 1.1.1 1.1.7v5.4c0 .6-.6 1-1.1.7l-4.9-2.7Z" />
+  </NavIcon>
+);
+
+export const ClinicVisitNavIcon = (props) => (
+  <NavIcon {...props}>
+    <path d="M4.6 20.4V7.6L12 4.2l7.4 3.4v12.8" />
+    <path d="M3 20.4h18" />
+    <path d="M12 7.4v3M10.5 8.9h3" />
+    <path d="M9.5 20.4v-3.8a2.5 2.5 0 0 1 5 0v3.8" />
+  </NavIcon>
+);
+
 export const EcgNavIcon = (props) => (
   <NavIcon {...props}>
     <rect x="2.6" y="4.2" width="18.8" height="12.2" rx="2" />
@@ -140,11 +195,13 @@ export const EcgNavIcon = (props) => (
   </NavIcon>
 );
 
+// Corporate / occupational healthcare: medical briefcase.
 export const CorporateWellnessNavIcon = (props) => (
   <NavIcon {...props}>
-    <circle cx="12" cy="6" r="2.6" />
-    <path d="M6.4 20.6V18a5.6 5.6 0 0 1 11.2 0v2.6" />
-    <path d="M10.4 12.9 12 14.4l1.6-1.5M12 14.4v3.4" />
+    <rect x="2.8" y="7.2" width="18.4" height="12.8" rx="2.2" />
+    <path d="M8.7 7.2V5.5A1.5 1.5 0 0 1 10.2 4h3.6a1.5 1.5 0 0 1 1.5 1.5v1.7" />
+    <path d="M2.8 12.4h18.4" />
+    <path d="M12 10v3.2M10.4 11.6h3.2" />
   </NavIcon>
 );
 
@@ -184,10 +241,16 @@ export const PediatricsNavIcon = (props) => (
   </NavIcon>
 );
 
+// Skincare: hand + sparkle (the old drop + molecule read as chemistry and a
+// smiley face read as "happy", so neither belonged in a medical nav).
 export const DermatologyNavIcon = (props) => (
   <NavIcon {...props}>
-    <path d="M9.4 4c2 2.6 3.4 4.5 3.4 6.4a3.4 3.4 0 1 1-6.8 0c0-1.9 1.4-3.8 3.4-6.4Z" />
-    <path d="M17.6 13.2l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z" />
+    <path d="M9.2 12V7.6a1.45 1.45 0 0 1 2.9 0v3.9" />
+    <path d="M12.1 11.5V6.7a1.45 1.45 0 0 1 2.9 0v4.8" />
+    <path d="M15 12V8.4a1.45 1.45 0 0 1 2.9 0v3.6" />
+    <path d="M9.2 12 7.4 10.3a1.45 1.45 0 0 0-2 2l3.5 4" />
+    <path d="M17.9 12v2.3a5.6 5.6 0 0 1-5.6 5.6 5.6 5.6 0 0 1-5.6-5.6" />
+    <path d="M4.4 3.6l.5 1.3 1.3.5-1.3.5-.5 1.3-.5-1.3-1.3-.5 1.3-.5z" />
   </NavIcon>
 );
 
@@ -252,11 +315,13 @@ export const FaqNavIcon = (props) => (
   </NavIcon>
 );
 
+// "Join Us" (careers): a person with a plus, so it never collides with the
+// doctor-pair glyph used by "All Doctors".
 export const TeamNavIcon = (props) => (
   <NavIcon {...props}>
-    <circle cx="9" cy="8" r="2.6" />
-    <path d="M3.8 19v-1.3a5.2 5.2 0 0 1 10.4 0V19" />
-    <path d="M15.2 5.8a2.5 2.5 0 0 1 0 4.8M16 14a4.2 4.2 0 0 1 4.2 4.2V19" />
+    <circle cx="10" cy="7.6" r="2.9" />
+    <path d="M4.6 19.8v-1.5a5.4 5.4 0 0 1 10.8 0v1.5" />
+    <path d="M18.6 6.2v5.2M16 8.8h5.2" />
   </NavIcon>
 );
 
@@ -286,6 +351,23 @@ const ICON_RULES = [
   { pattern: /\b(faq|frequently asked questions)\b/, icon: FaqNavIcon },
   { pattern: /\b(join us|team|careers|career)\b/, icon: TeamNavIcon },
   { pattern: /\b(privacy|policy|security)\b/, icon: PrivacyNavIcon },
+  // Specific nav rows first, so the generic person/"consult" rules below never
+  // stamp the same glyph on two different rows of one panel.
+  {
+    pattern: /\b(all doctors|doctors|doctor team)\b/,
+    icon: DoctorsTeamNavIcon,
+  },
+  { pattern: /\b(audio)\b/, icon: AudioConsultNavIcon },
+  { pattern: /\b(video)\b/, icon: VideoConsultNavIcon },
+  { pattern: /\b(clinic)\b/, icon: ClinicVisitNavIcon },
+  {
+    pattern: /\b(book \w*( \w+)? consultation|booking|appointment)\b/,
+    icon: AppointmentNavIcon,
+  },
+  {
+    pattern: /\b(general physician|physician|internal medicine|general medicine)\b/,
+    icon: StethoscopeNavIcon,
+  },
   { pattern: /\b(ambulance|ems|emergency transport)\b/, icon: AmbulanceNavIcon },
   {
     pattern: /\b(medicine\w*|pharmac\w*|pill\w*|tablet\w*|drug\w*|delivery)\b/,

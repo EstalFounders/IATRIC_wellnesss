@@ -1469,45 +1469,6 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
   }
 }
 
-/* About page eyebrow labels (`AboutUsInfo4`, `AboutUsVideo2`). The template
-   nested an <h4>/<h5> inside `span.section-id`, which puts a heading above the
-   page H1 and is invalid nesting. A <p> carrying the same `.h4`/`.h5` size class
-   keeps the exact look (dark, uppercase, 28px below) without adding a heading to
-   the document outline. `.txt-block` is part of the selector because the
-   `.box-list p` rule in style.css (same specificity, earlier file) otherwise
-   wins with its 8px margin. */
-.txt-block p.about-eyebrow {
-  display: block;
-  margin-bottom: 28px;
-  color: #222;
-  font-weight: 700;
-  letter-spacing: -0.25px;
-  text-transform: uppercase;
-  overflow: visible;
-}
-
-/* Internal links worded in the About copy ("Explore our services" / "Meet our
-   doctors"). Plain text links rather than buttons, so they read as part of the
-   paragraph flow. */
-.about-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 28px;
-  margin-top: 22px;
-}
-
-.about-links a {
-  color: var(--color-primary); /* company green */
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.about-links a:hover,
-.about-links a:focus-visible {
-  color: var(--color-secondary); /* company gold */
-}
-
 /* The template sizes headings with element-qualified classes (`h3.h3-md` in
    style.css is 42px), which stop matching when the same visual size is used on
    the page's H1 and the section H2. These two rules restore the 42px size and
@@ -1771,29 +1732,34 @@ h2.steelblue-color,
   padding-left: 14px;
 }
 
-/* Rounded swatch holding the custom medical glyph. */
+/* Rounded swatch holding the custom medical glyph: soft brand tint plus a
+   hairline ring, so every dropdown row reads as one consistent icon set. */
 #header .nav-service-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  background-color: rgba(59, 95, 29, 0.09);
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background-color: rgba(59, 95, 29, 0.08);
+  box-shadow: inset 0 0 0 1px rgba(59, 95, 29, 0.12);
   color: var(--color-primary);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease,
+    box-shadow 0.2s ease, transform 0.2s ease;
 }
 
 #header .nav-service-icon svg {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
 }
 
 #header .nav-service-link:hover .nav-service-icon,
 #header .nav-service-link:focus-visible .nav-service-icon {
   background-color: var(--color-primary);
+  box-shadow: inset 0 0 0 1px transparent;
   color: #ffffff;
+  transform: translateY(-1px);
 }
 
 /* Long DB names wrap inside the column instead of overflowing the panel. */
@@ -1826,17 +1792,70 @@ h2.steelblue-color,
   list-style: none;
 }
 
+/* Our Doctors panel: the group keeps the left column and "All Doctors" sits in
+   the right column of that same bottom row, repeating the divider so the line
+   still runs across the whole panel. */
+#header .nav-service-group--left {
+  grid-column: 1;
+}
+
+#header .nav-service-grid > .nav-service-item--end {
+  grid-column: 2;
+  position: relative;
+  margin-top: 6px;
+  padding-top: 8px;
+  border-top: 1px solid #eef0ea;
+}
+
+/* Bridges the grid column-gap so the divider looks continuous. */
+#header .nav-service-grid > .nav-service-item--end::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: 100%;
+  width: 18px;
+  border-top: 1px solid #eef0ea;
+}
+
+/* Doctor portal login: last nav item, rendered as a quiet outlined pill so it
+   reads as a tag next to the primary "Book Now" CTA. Scoped to li.nav-doctor-login
+   so every other nav item keeps its original menu.css styling/height. */
+#header .wsmenu-list > li.nav-doctor-login {
+  display: flex;
+  align-items: center;
+}
+
+#header .wsmenu-list > li.nav-doctor-login > a.nav-link {
+  padding: 5px 14px;
+  line-height: 1.6;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+#header .wsmenu-list > li.nav-doctor-login > a.nav-link:hover,
+#header .wsmenu-list > li.nav-doctor-login > a.nav-link:focus-visible {
+  background-color: var(--color-primary);
+  color: #fff;
+}
+
 #header .nav-service-sublinks {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin: 6px 0 0 56px;
+  margin: 6px 0 0 58px;
   padding: 0;
   list-style: none;
 }
 
 #header .nav-service-sublinks > li > a {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 5px 12px;
   border: 1px solid #e2e8d8;
   border-radius: 999px;
@@ -1848,11 +1867,25 @@ h2.steelblue-color,
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
+/* Same glyph family as the rows above, sized down for the pills. */
+#header .nav-service-sublinks > li > a svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  color: var(--color-primary);
+  transition: color 0.2s ease;
+}
+
 #header .nav-service-sublinks > li > a:hover,
 #header .nav-service-sublinks > li > a:focus-visible {
   color: #ffffff;
   background-color: var(--color-primary);
   border-color: var(--color-primary);
+}
+
+#header .nav-service-sublinks > li > a:hover svg,
+#header .nav-service-sublinks > li > a:focus-visible svg {
+  color: inherit;
 }
 
 

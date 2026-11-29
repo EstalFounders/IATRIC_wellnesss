@@ -1,0 +1,790 @@
+/* /doctor-info — public doctor profile.
+   Scoped on purpose: the legacy global classes (.doctor-photo / .doctor-info /
+   .doctor-bio in style.css + responsive.css) are shared with /doctor-2, so this
+   page styles itself with module names only. Palette matches color_schema. */
+
+.page {
+  --hp-green: #3b5f1d;
+  --hp-gold: #916f38;
+  --hp-ink: #1f2a16;
+  --hp-ink-soft: #555b4f;
+  --hp-line: #e4e8de;
+  --hp-surface: #ffffff;
+  --hp-canvas: #f6f7f3;
+
+  background: var(--hp-canvas);
+  color: var(--hp-ink);
+  overflow-x: hidden;
+}
+
+.container {
+  width: 100%;
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: 0 16px;
+  box-sizing: border-box;
+}
+
+/* ---------------------------------------------------------------- header ---- */
+
+.header {
+  background: linear-gradient(135deg, #3b5f1d 0%, #2e4c17 55%, #4a6b25 100%);
+  color: #fff;
+  padding: 22px 0 34px;
+}
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 20px;
+}
+
+.breadcrumbs a {
+  color: rgba(255, 255, 255, 0.85);
+  text-decoration: none;
+}
+
+.breadcrumbs a:hover,
+.breadcrumbs a:focus-visible {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.breadcrumbCurrent {
+  color: #fff;
+  font-weight: 600;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.photoWrap {
+  flex: 0 0 auto;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: #fff;
+  border: 4px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 10px 26px -12px rgba(0, 0, 0, 0.55);
+}
+
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.identityBody {
+  min-width: 0;
+}
+
+/* The template's demo skin (`.demo h1` in public/demo/style.css) styles every
+   heading and link at (0,1,1), which outranks a single module class. Colours
+   that must survive that are declared `!important` - the same escape hatch the
+   other module stylesheets in this repo use. */
+.name {
+  margin: 0 0 8px;
+  font-size: 2.15rem;
+  line-height: 1.15;
+  color: #fff !important;
+  letter-spacing: -0.4px !important;
+  overflow-wrap: anywhere;
+}
+
+.specialities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.specialityChip {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.specialityFallback {
+  margin: 0 0 10px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 13.5px;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.availability,
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.metaItem i {
+  color: #e8d9a8;
+  font-size: 12px;
+}
+
+.availability {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-weight: 600;
+}
+
+.availabilityDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #cdd6c4;
+}
+
+.availability[data-available="true"] .availabilityDot {
+  background: #8ce07a;
+  box-shadow: 0 0 0 3px rgba(140, 224, 122, 0.28);
+}
+
+/* ------------------------------------------------------------------ body ---- */
+
+.body {
+  padding: 24px 0 56px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 352px minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+/* The fee card is intentionally not `position: sticky`: the template shell
+   (`.page-wrapper.demo`) is `overflow: hidden`, which silently disables sticky
+   for every descendant, and the page is short enough to keep the card in view. */
+.bookingColumn {
+  align-self: stretch;
+}
+
+.bookingCard {
+  background: var(--hp-surface);
+  border: 1px solid var(--hp-line);
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 2px 4px rgba(31, 42, 22, 0.04),
+    0 18px 32px -28px rgba(31, 42, 22, 0.55);
+}
+
+.bookingTitle {
+  margin: 0 0 4px;
+  font-size: 1.12rem;
+  color: var(--hp-green) !important;
+  letter-spacing: -0.2px;
+}
+
+.bookingNote {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--hp-ink-soft);
+}
+
+.feeList {
+  display: grid;
+  gap: 10px;
+}
+
+.feeRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border: 1px solid var(--hp-line);
+  border-radius: 12px;
+  background: #fbfcfa;
+  color: var(--hp-ink);
+  text-decoration: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease,
+    transform 160ms ease;
+}
+
+.feeRow:hover,
+.feeRow:focus-visible {
+  border-color: rgba(59, 95, 29, 0.45);
+  box-shadow: 0 8px 18px -14px rgba(59, 95, 29, 0.75);
+  transform: translateY(-1px);
+  text-decoration: none;
+  color: var(--hp-ink);
+}
+
+.feeName {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14.5px;
+  font-weight: 600;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.feeNote {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--hp-ink-soft);
+}
+
+.feePrice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--hp-green);
+}
+
+.feePrice i {
+  font-size: 11px;
+  color: var(--hp-gold);
+}
+
+.hours {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--hp-ink-soft);
+}
+
+.hours i {
+  margin-top: 3px;
+  color: var(--hp-gold);
+}
+
+.primaryCta,
+.secondaryCta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 12px 18px;
+  border-radius: 10px;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 160ms ease, color 160ms ease,
+    border-color 160ms ease;
+}
+
+.primaryCta {
+  background: var(--hp-green);
+  border: 1px solid var(--hp-green);
+  color: #fff;
+}
+
+.primaryCta:hover,
+.primaryCta:focus-visible {
+  background: #2e4c17;
+  border-color: #2e4c17;
+  color: #fff;
+  text-decoration: none;
+}
+
+.secondaryCta {
+  margin-top: 10px;
+  background: #fff;
+  border: 1px solid rgba(59, 95, 29, 0.4);
+  color: var(--hp-green);
+}
+
+.secondaryCta:hover,
+.secondaryCta:focus-visible {
+  background: #f1f5ea;
+  border-color: var(--hp-green);
+  color: var(--hp-green);
+  text-decoration: none;
+}
+
+.trust {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--hp-ink-soft);
+}
+
+.trust i {
+  color: var(--hp-gold);
+}
+
+/* -------------------------------------------------------------- sections ---- */
+
+.content {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.section {
+  background: var(--hp-surface);
+  border: 1px solid var(--hp-line);
+  border-radius: 16px;
+  padding: 20px 22px;
+}
+
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 14px;
+  font-size: 1.02rem;
+  font-weight: 600 !important;
+  color: var(--hp-green) !important;
+  letter-spacing: -0.1px !important;
+}
+
+.sectionIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  border-radius: 9px;
+  background: #eef3e6;
+  color: var(--hp-gold);
+  font-size: 13px;
+}
+
+.prose {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #3f463a;
+  white-space: pre-line;
+}
+
+.bulletList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  max-width: 68ch;
+}
+
+.bulletList li {
+  display: flex;
+  gap: 10px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #3f463a;
+}
+
+.bulletList li i {
+  margin-top: 5px;
+  font-size: 11px;
+  color: var(--hp-gold);
+}
+
+.glanceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.glanceItem {
+  border: 1px solid var(--hp-line);
+  border-radius: 12px;
+  background: #fbfcfa;
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.glanceLabel {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7c8471;
+}
+
+.glanceLabel i {
+  color: var(--hp-gold);
+  font-size: 12px;
+}
+
+.chipRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eef3e6;
+  color: #33501a;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.emptyNote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--hp-ink-soft);
+}
+
+/* ---------------------------------------------------------- certificates ---- */
+
+.certGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 14px;
+}
+
+.certButton {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 1px solid var(--hp-line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #f7fafc;
+  cursor: zoom-in;
+}
+
+.certImage {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 220ms ease;
+}
+
+.certButton:hover .certImage,
+.certButton:focus-visible .certImage {
+  transform: scale(1.04);
+}
+
+.certButton:focus-visible {
+  outline: 2px solid var(--hp-gold);
+  outline-offset: 2px;
+}
+
+.zoomBadge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(31, 42, 22, 0.72);
+  color: #fff;
+  font-size: 12px;
+}
+
+.docCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 150px;
+  padding: 18px 14px;
+  border: 1px solid var(--hp-line);
+  border-radius: 12px;
+  background: #fbfcfa;
+  color: var(--hp-green);
+  text-align: center;
+  text-decoration: none;
+}
+
+.docCard:hover,
+.docCard:focus-visible {
+  border-color: rgba(59, 95, 29, 0.45);
+  text-decoration: none;
+  color: var(--hp-green);
+}
+
+.docCard i {
+  font-size: 30px;
+  color: var(--hp-gold);
+}
+
+.docTitle {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.docCard small {
+  font-size: 12px;
+  color: var(--hp-ink-soft);
+}
+
+/* -------------------------------------------------------------- lightbox ---- */
+
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(12, 18, 8, 0.88);
+}
+
+.lightboxFrame {
+  position: relative;
+  width: min(1000px, 94vw);
+  height: min(82vh, 760px);
+  margin: 0;
+  background: #fff;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.lightboxImage {
+  object-fit: contain;
+}
+
+.lightboxClose {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--hp-ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.lightboxClose:focus-visible {
+  outline: 3px solid var(--hp-gold);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------- missing profile ---- */
+
+.missing {
+  padding: 90px 20px;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  background: var(--hp-canvas, #f6f7f3);
+}
+
+.missing .primaryCta {
+  min-width: 200px;
+}
+
+/* ------------------------------------------------------- mobile book bar ---- */
+
+.mobileBar {
+  display: none;
+}
+
+@media (max-width: 991px) {
+  /* Below 992px the template swaps in `.wsmobileheader`, a 70px fixed bar
+     (menu.css), so the banner has to clear it instead of sliding underneath. */
+  .header {
+    padding-top: 86px;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .bookingColumn {
+    align-self: auto;
+  }
+
+  .photoWrap {
+    width: 132px;
+    height: 132px;
+  }
+
+  .name {
+    font-size: 1.75rem;
+  }
+
+  /* Room for the bar itself plus the floating WhatsApp/language cluster, which
+     is fixed at right: 12px / bottom: 12px by LanguageToggle. */
+  .page {
+    padding-bottom: 92px;
+  }
+
+  .mobileBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1280;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 132px 10px 14px;
+    background: #fff;
+    border-top: 1px solid var(--hp-line);
+    box-shadow: 0 -6px 18px -14px rgba(31, 42, 22, 0.6);
+  }
+
+  .mobilePrice {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+  }
+
+  .mobilePriceValue {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--hp-green);
+    line-height: 1.2;
+  }
+
+  .mobilePriceLabel {
+    font-size: 11px;
+    color: var(--hp-ink-soft);
+  }
+
+  .mobileCta {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    background: var(--hp-green);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .mobileCta:hover,
+  .mobileCta:focus-visible {
+    background: #2e4c17;
+    color: #fff;
+    text-decoration: none;
+  }
+}
+
+@media (max-width: 575px) {
+  .header {
+    /* Keeps the 70px fixed mobile header clear (see the 991px block). */
+    padding: 80px 0 26px;
+  }
+
+  .identity {
+    gap: 14px;
+    align-items: flex-start;
+  }
+
+  .photoWrap {
+    width: 96px;
+    height: 96px;
+    border-width: 3px;
+  }
+
+  .name {
+    font-size: 1.5rem;
+    margin-bottom: 6px;
+  }
+
+  .specialityChip {
+    font-size: 12px;
+    padding: 4px 10px;
+  }
+
+  .metaRow {
+    font-size: 12.5px;
+    gap: 6px 12px;
+  }
+
+  .body {
+    padding: 18px 0 40px;
+  }
+
+  .section {
+    padding: 16px;
+    border-radius: 14px;
+  }
+
+  .bookingCard {
+    padding: 16px;
+  }
+
+  .glanceGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .certGrid {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feeRow,
+  .primaryCta,
+  .secondaryCta,
+  .mobileCta,
+  .certImage {
+    transition: none;
+  }
+
+  .feeRow:hover,
+  .certButton:hover .certImage,
+  .certButton:focus-visible .certImage {
+    transform: none;
+  }
+}

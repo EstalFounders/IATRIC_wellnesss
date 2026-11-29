@@ -22,6 +22,10 @@ module.exports = [
     name: "slotGeneration",
     envFlag: "CRON_SLOT_GENERATION_ENABLED",
     schedule: "0 0 * * *", // every day at midnight
+    // Pinned so "midnight" is 00:00 IST and not 05:30 IST: the VPS clock is
+    // UTC and node-cron reads the process clock when `timezone` is absent -
+    // that is exactly what silently moved the reminder job out of the day.
+    timezone: "Asia/Kolkata",
     path: "/api/lib/runCronJob",
     // The run walks every doctor day by day and takes minutes.
     timeoutMs: 15 * 60 * 1000,
@@ -29,8 +33,17 @@ module.exports = [
   {
     name: "consultationReminders",
     envFlag: "CRON_CONSULTATION_REMINDERS_ENABLED",
-    schedule: "0,20,40 9-23 * * *", // every 20 min, 9 AM - 11:59 PM
+    // Every 10 minutes, ALL day, in IST. The previous "0,20,40 9-23 * * *" had
+    // no `timezone`, so it ran on the UTC clock = 14:30-05:00 IST: every
+    // consultation starting before ~15:00 IST never got a reminder (the one
+    // delivered reminder was stamped 12:40:01Z, a :40 tick on the UTC clock).
+    // The route looks 25 minutes ahead, so an appointment is seen 2-3 times.
+    schedule: "*/10 * * * *",
+    timezone: "Asia/Kolkata",
     path: "/api/lib/sendConsultationReminder",
+    // Up to two sends with 3 attempts each per appointment: a stuck Fast2SMS
+    // call must not overlap the next tick.
+    timeoutMs: 2 * 60 * 1000,
   },
   {
     name: "doctorSheetSync",

@@ -3,52 +3,56 @@
 .doctor-grid {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1.5rem;
+  gap: 1.2rem;
   width: 100%;
   box-sizing: border-box;
-  padding: 2rem;
+  padding: 1.5rem;
 }
 
 .no-doctors-found {
   width: 100%;
   padding: 2rem 0;
-  color: #64748b;
+  color: #5f6b7a;
   font-size: 1rem;
   text-align: center;
 }
 
-/* Card: a full-height, self-contained tile. The media band carries the photo and
-   the availability pill, the body the identity + fees, the footer the CTAs - so a
-   card with missing details simply drops rows instead of changing shape. */
+/* ── Doctor card ───────────────────────────────────────────────────────────
+   One self-contained tile: tinted photo band (avatar + availability pill) →
+   body (name, speciality, quick facts, fee list) → footer (the two CTAs).
+
+   The body is LEFT aligned on purpose: the facts and the fee rows read as a
+   list, which is what a patient scans for. Every optional row is simply not
+   rendered when the doctor has no data for it, and the footer is pinned to the
+   bottom, so cards in a row still share one height. */
 .doctor-card {
   display: flex;
   flex-direction: column;
   height: 100%;
   overflow: hidden;
   box-sizing: border-box;
-  text-align: center;
+  text-align: left;
   background: #fff;
-  border: 1px solid #e6e9ef;
-  border-radius: 18px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
-    0 14px 28px -24px rgba(15, 23, 42, 0.4);
+  border: 1px solid #e7ebe1;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(16, 32, 8, 0.04),
+    0 18px 34px -28px rgba(16, 32, 8, 0.45);
   cursor: pointer;
   animation: card-in 320ms ease both;
-  transition: box-shadow 200ms ease, transform 200ms ease,
-    border-color 200ms ease;
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
 }
 
 .doctor-card:hover {
   transform: translateY(-4px);
-  border-color: rgba(59, 95, 29, 0.28);
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06),
-    0 24px 42px -26px rgba(59, 95, 29, 0.55);
+  border-color: rgba(59, 95, 29, 0.3);
+  box-shadow: 0 6px 14px rgba(16, 32, 8, 0.07),
+    0 26px 46px -26px rgba(59, 95, 29, 0.45);
 }
 
 /* Keyboard users never focus the article itself (it is not a link), so the ring
-   belongs on the controls inside it - see .doctor-name-link. */
+   belongs on the controls inside it - see .doctor-name-link / the footer CTA. */
 .doctor-card:focus-within {
-  border-color: rgba(59, 95, 29, 0.28);
+  border-color: rgba(59, 95, 29, 0.3);
 }
 
 @keyframes card-in {
@@ -62,13 +66,14 @@
   }
 }
 
-/* Tinted header band: photo centred, status pill pinned to the top-right. */
+/* Tinted band: photo centred with a soft brand halo behind it, status pill in
+   the top-right corner where it never covers the face. */
 .doctor-card-media {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1.55rem 1rem 1.15rem;
+  padding: 0.9rem 1rem 0.3rem;
   background: radial-gradient(
     120% 130% at 50% 0%,
     #eef6e4 0%,
@@ -78,37 +83,55 @@
   border-bottom: 1px solid #f1f4ee;
 }
 
+.doctor-card-media::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 140px;
+  height: 140px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(59, 95, 29, 0.11) 0%,
+    rgba(59, 95, 29, 0) 68%
+  );
+  pointer-events: none;
+}
+
 .doctor-status {
   position: absolute;
-  top: 0.7rem;
-  right: 0.7rem;
+  top: 0.55rem;
+  right: 0.55rem;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 0.32rem;
-  max-width: calc(100% - 1.4rem);
-  padding: 0.24rem 0.58rem;
+  gap: 0.3rem;
+  max-width: calc(100% - 1.3rem);
+  padding: 0.2rem 0.5rem;
   overflow: hidden;
   color: #2f4a17;
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   line-height: 1.3;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.94);
   border: 1px solid rgba(59, 95, 29, 0.22);
   border-radius: 999px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 1px 2px rgba(16, 32, 8, 0.06);
 }
 
 .doctor-status i {
   color: #3b5f1d;
-  font-size: 0.6rem;
+  font-size: 0.68rem;
 }
 
 /* Not working today (or no days stored): quietly muted, still informative. */
 .doctor-status--muted {
-  color: #6b7280;
+  color: #5f6b7a;
   border-color: #e5e7eb;
 }
 
@@ -116,17 +139,19 @@
   color: #b08d4f;
 }
 
-/* Circular avatar with a white ring and a soft brand glow. */
+/* Circular avatar with a white ring and a soft brand glow, lifted above the
+   halo painted by the band. */
 .doctor-avatar {
   position: relative;
-  width: 104px;
-  height: 104px;
+  z-index: 1;
+  width: 72px;
+  height: 72px;
   overflow: hidden;
   background-color: #eaf5e0;
   border: 3px solid #fff;
   border-radius: 50%;
   box-shadow: 0 0 0 3px rgba(59, 95, 29, 0.13),
-    0 14px 22px -16px rgba(59, 95, 29, 0.75);
+    0 16px 26px -18px rgba(59, 95, 29, 0.8);
 }
 
 .doctor-avatar-img {
@@ -139,16 +164,18 @@
   transform: scale(1.06);
 }
 
-/* Identity block. */
+
+/* Identity block. The photo band keeps only a hair of bottom padding and the
+   body only a small top padding, so the name sits close under the avatar. */
 .doctor-card-body {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.95rem 1.15rem 0;
+  gap: 0.3rem;
+  padding: 0.4rem 0.95rem 0;
 }
 
 .doctor-name-link {
+  display: block;
   width: 100%;
   color: inherit;
   text-decoration: none;
@@ -160,103 +187,134 @@
 
 .doctor-name-link:focus-visible {
   outline: 2px solid #3b5f1d;
-  outline-offset: 3px;
+  outline-offset: 2px;
   border-radius: 6px;
 }
 
-/* Two lines maximum - long names wrap instead of being cut mid-word. */
+/* Two lines maximum - long names wrap instead of being cut mid-word. Centred and
+   deliberately the largest text on the card: it is the one thing a patient looks
+   for first. */
 .doctor-name {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  color: #16233a;
-  font-size: 1.1rem;
+  color: #14251a;
+  font-size: 1.4rem;
   font-weight: 700;
-  line-height: 1.3;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-align: center;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   transition: color 180ms ease;
 }
 
-/* Speciality pills: the first two read at a glance, the rest fold into "+N". */
-.doctor-specialities {
+/* Quick facts (speciality / education / experience / location) - one muted row
+   each, above a hairline that separates them from the fees. Every row is a
+   single ellipsised line, so a long degree or a city never changes the card
+   height; the full text is in the row's title tooltip. */
+.doctor-meta {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0.3rem;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
   margin: 0;
-  padding: 0;
+  padding: 0.22rem 0 0;
   list-style: none;
+  border-top: 1px solid #f1f4ec;
 }
 
-.doctor-speciality-chip {
-  display: inline-flex;
+.doctor-meta-row {
+  display: flex;
   align-items: center;
-  max-width: 100%;
-  padding: 0.2rem 0.6rem;
+  gap: 0.45rem;
+  min-width: 0;
+  color: #5a6675;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.doctor-meta-row i {
+  flex: 0 0 auto;
+  width: 0.95rem;
+  color: #6f8f45;
+  font-size: 0.86rem;
+  text-align: center;
+}
+
+.doctor-meta-row > span {
   overflow: hidden;
-  color: #2f4a17;
-  font-size: 0.72rem;
-  font-weight: 700;
-  line-height: 1.35;
   text-overflow: ellipsis;
   white-space: nowrap;
-  background: #eef6e4;
-  border: 1px solid #dbe9c9;
-  border-radius: 999px;
 }
 
-.doctor-speciality-chip--more {
-  color: #6b7280;
-  background: #f4f5f7;
-  border-color: #e5e7eb;
+/* Fees: a small section label, then one tinted row per consultation mode. */
+.doctor-fees-title {
+  margin: 0.12rem 0 0;
+  padding-top: 0.2rem;
+  color: #8b9484;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  border-top: 1px solid #f1f4ec;
 }
 
-.doctor-speciality-missing {
-  margin: 0;
-  color: #9ca3af;
-  font-size: 0.78rem;
-}
-
-/* Consultation modes + fees, separated from the identity block by a dashed rule. */
 .doctor-fees {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  width: 100%;
-  margin: 0.15rem 0 0;
-  padding: 0.7rem 0 0;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
   list-style: none;
-  border-top: 1px dashed #e8ecf1;
 }
 
 .doctor-fee-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.83rem;
-  line-height: 1.35;
+  gap: 0.55rem;
+  padding: 0.16rem 0.5rem;
+  background: #f9fbf6;
+  border: 1px solid #eff3e8;
+  border-radius: 8px;
 }
 
 .doctor-fee-name {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.45rem;
   min-width: 0;
-  color: #4b5563;
+  color: #45503f;
+  font-size: 0.88rem;
   font-weight: 600;
   text-align: left;
 }
 
 .doctor-fee-name i {
   flex: 0 0 auto;
-  color: #916f38;
-  font-size: 0.78rem;
+  color: #8a7c3c;
+  font-size: 0.85rem;
 }
 
-.doctor-fee-name > span {
+.doctor-fee-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.doctor-fee-text {
   overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Optional clinic name/location typed per consultation type in Add Doctor. */
+.doctor-fee-note {
+  overflow: hidden;
+  color: #8b9484;
+  font-size: 0.74rem;
+  font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -264,74 +322,84 @@
 .doctor-fee-price {
   flex: 0 0 auto;
   color: #2f4a17;
+  font-size: 0.9rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .doctor-fee-price--free {
-  color: #3b5f1d;
+  padding: 0.02rem 0.36rem;
+  color: #37611a;
+  background: #e6f3d6;
+  border-radius: 6px;
 }
 
 .doctor-fees-empty {
-  margin: 0.15rem 0 0;
-  padding: 0.6rem 0 0;
-  color: #9ca3af;
-  font-size: 0.8rem;
-  border-top: 1px dashed #e8ecf1;
   width: 100%;
+  margin: 0.15rem 0 0;
+  padding-top: 0.6rem;
+  color: #99a29a;
+  font-size: 0.9rem;
+  border-top: 1px solid #f1f4ec;
 }
-
 
 /* Footer pinned to the bottom so buttons line up across a row of uneven cards. */
 .doctor-card-footer {
   display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
+  align-items: stretch;
+  gap: 0.5rem;
   width: 100%;
   margin-top: auto;
-  padding: 0.9rem 1.15rem 1.05rem;
+  padding: 0.55rem 0.95rem 0.62rem;
   box-sizing: border-box;
 }
 
-/* Primary CTA: one full-width row, brand green. */
+/* Primary CTA: takes the free space, brand green. The !important overrides are
+   for the shared .consultation-btn base (bigger padding, heavy shadow). */
 .book-button {
-  width: 100%;
-  padding: 0.62rem 0.9rem !important;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.5rem 0.7rem !important;
   font-size: 0.9rem !important;
   font-weight: 700 !important;
   line-height: 1.2 !important;
-  border-radius: 10px !important;
+  border-radius: 9px !important;
   text-align: center !important;
   box-sizing: border-box;
+  box-shadow: 0 8px 18px -12px rgba(59, 95, 29, 0.9) !important;
 }
 
-/* Secondary action: a quiet text link with an arrow, no competing button chrome. */
+/* Secondary action: a quiet outlined pill next to the primary CTA. */
 .doctor-profile-link {
   display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 0.4rem;
-  align-self: center;
-  padding: 0.2rem 0.1rem;
+  gap: 0.35rem;
+  padding: 0.5rem 0.7rem;
   color: #3b5f1d;
   font-family: inherit;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   font-weight: 700;
-  background: none;
-  border: 0;
-  border-radius: 6px;
+  line-height: 1.2;
+  white-space: nowrap;
+  background: #fff;
+  border: 1px solid rgba(59, 95, 29, 0.38);
+  border-radius: 9px;
   cursor: pointer;
-  transition: color 180ms ease;
+  transition: background-color 180ms ease, border-color 180ms ease,
+    color 180ms ease;
 }
 
 .doctor-profile-link i {
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   transition: transform 180ms ease;
 }
 
 .doctor-profile-link:hover {
-  color: #2f4a17;
-  text-decoration: underline;
+  color: #24400f;
+  background: #f2f8ea;
+  border-color: #3b5f1d;
 }
 
 .doctor-profile-link:hover i {
@@ -340,7 +408,7 @@
 
 .doctor-profile-link:focus-visible {
   outline: 2px solid #3b5f1d;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 /* 2 columns from 768px, 3 from 1024px. */
@@ -361,29 +429,63 @@
 @media (max-width: 575px) {
   .view-doctor-list-container,
   .doctor-grid {
-    gap: 1.1rem;
-    padding: 1.25rem;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .doctor-card {
+    border-radius: 14px;
   }
 
   .doctor-card-media {
-    padding: 1.3rem 0.85rem 1rem;
+    padding: 0.8rem 0.85rem 0.25rem;
   }
 
   .doctor-avatar {
-    width: 92px;
-    height: 92px;
+    width: 68px;
+    height: 68px;
   }
 
   .doctor-card-body {
-    padding: 0.85rem 1rem 0;
+    padding: 0.36rem 0.85rem 0;
+  }
+
+  .doctor-meta-row {
+    font-size: 0.94rem;
   }
 
   .doctor-card-footer {
-    padding: 0.85rem 1rem 0.95rem;
+    gap: 0.4rem;
+    padding: 0.5rem 0.85rem 0.58rem;
   }
 
   .doctor-name {
-    font-size: 1rem;
+    font-size: 1.28rem;
+  }
+
+  .book-button {
+    padding: 0.48rem 0.5rem !important;
+    font-size: 0.88rem !important;
+  }
+
+  .doctor-profile-link {
+    padding: 0.48rem 0.55rem;
+    font-size: 0.85rem;
+  }
+}
+
+/* Very narrow phones: stack the CTAs instead of squeezing both. */
+@media (max-width: 359px) {
+  .doctor-card-footer {
+    flex-wrap: wrap;
+  }
+
+  .book-button {
+    flex: 1 1 100%;
+  }
+
+  .doctor-profile-link {
+    flex: 1 1 100%;
   }
 }
 
@@ -406,4 +508,3 @@
     transform: none;
   }
 }
-

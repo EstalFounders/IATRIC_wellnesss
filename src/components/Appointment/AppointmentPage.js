@@ -1164,6 +1164,14 @@ const AppointmentPage = () => {
 
           {/* Marketing sections are for the public /appointment page only; the
               super-admin booking screen shows the form and nothing else. */}
+          {/* "How It Works" sits directly under the booking card so the patient
+              reads the 3 steps before scrolling into the doctor list. */}
+          {!isAdminBooking && (
+            <div className="w-100 d-flex justify-content-center">
+              <HowItWorks variant="booking" />
+            </div>
+          )}
+
           {!isAdminBooking && (
             <div>
               <Demo5Doctors1 />
@@ -1177,12 +1185,6 @@ const AppointmentPage = () => {
           <div className="w-100 appointment-concerns-wrap">
             <CommonHealthConcerns />
           </div>
-
-          {!isAdminBooking && (
-            <div className="w-100 d-flex justify-content-center">
-              <HowItWorks />
-            </div>
-          )}
 
           {!isAdminBooking && (
             <div>

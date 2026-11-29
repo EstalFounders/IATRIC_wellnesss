@@ -118,6 +118,7 @@ export const api = {
 
 export const speciality = [
   "General Physician",
+  "Internal Medicine",
   "Pediatrics",
   "Cardiology",
   "Dermatologist",
@@ -240,6 +241,9 @@ export const instagram_page_url =
   "https://www.instagram.com/healthpath.pvt/";
 export const Linkdn_url =
   "https://www.linkedin.com/company/ttanshehealthpath/?viewAsMember=true";
+// Doctor portal login (separate app, so it is an absolute URL and must be a
+// plain <a href>, never a Next <Link>/router.push - see Header1 + MobileMenu).
+export const doctor_login_url = "https://healthpath.co.in/registerDoc/login";
 export const color_schema = {
   green: "#3b5f1d",
   gold: "#916f38",

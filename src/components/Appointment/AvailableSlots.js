@@ -1,6 +1,15 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { useLanguage } from "../../i18n/LanguageContext";
-import { extractDate, formatTime } from "../helper";
+import { doctorDisplayName } from "../../utils/doctorName";
+import {
+  addDaysIso,
+  isoShortDate,
+  isoWeekday,
+  istDateOf,
+  istTodayIso,
+  slotRangeLabel,
+} from "../Timetable/lib/weekSchedule";
+import styles from "./css/AvailableSlots.module.css";
 
 /**
  * Fallback slot picker.
@@ -9,19 +18,23 @@ import { extractDate, formatTime } from "../helper";
  * API answers `status: 304` plus `nextSlots` (pages/api/helper.js), and this
  * component lists them.
  *
- * Deliberately minimal - one card per slot with a single direct "Book" button.
- * Each entry already carries its doctor and start time, so there is no calendar
- * step or "Select" detour between the patient and the payment gateway.
+ * Each card is one bookable time, so the layout leads with the time and the day
+ * it belongs to: the old version repeated "Date: / Time: / Doctor:" label-value
+ * triples on every card, three times over, which made three slots read like a
+ * table of numbers instead of three chances to see a doctor.
  */
+const slotKeyOf = (slot) => slot._id || `${slot.doctorId}-${slot.startTime}`;
+
 const AvailableSlots = ({ slots = [], onBookSlot, message }) => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const locale = lang === "hi" ? "hi-IN" : "en-GB";
   // Slot whose Book button is in flight. Every button disables meanwhile so a
   // double tap cannot send two bookings for the same slot.
   const [bookingSlotId, setBookingSlotId] = useState("");
 
   const bookSlot = async (slot) => {
     if (bookingSlotId) return;
-    setBookingSlotId(slot._id || `${slot.doctorId}-${slot.startTime}`);
+    setBookingSlotId(slotKeyOf(slot));
     try {
       await onBookSlot(slot);
     } finally {
@@ -29,48 +42,95 @@ const AvailableSlots = ({ slots = [], onBookSlot, message }) => {
     }
   };
 
+  const today = istTodayIso();
+  const tomorrow = addDaysIso(today, 1);
+
+  // Slots arrive sorted by start time, so one pass keeps the day order too.
+  const groups = useMemo(
+    () =>
+      slots.reduce((acc, slot) => {
+        const date = istDateOf(slot.startTime);
+        const last = acc[acc.length - 1];
+        if (last && last.date === date) last.slots.push(slot);
+        else acc.push({ date, slots: [slot] });
+        return acc;
+      }, []),
+    [slots]
+  );
+
+  const dayLabel = (date) => {
+    const relative =
+      date === today
+        ? t("avs.today", "Today")
+        : date === tomorrow
+        ? t("avs.tomorrow", "Tomorrow")
+        : "";
+    const day = `${isoWeekday(date, locale)}, ${isoShortDate(date, locale)}`;
+    return relative ? `${relative} · ${day}` : day;
+  };
+
   return (
-    <div className="container mt-5">
-      <div className="text-center mb-4 text-success">{message}</div>
-      {slots.length > 0 ? (
-        <div className="row">
-          {slots.map((slot) => {
-            const slotKey = slot._id || `${slot.doctorId}-${slot.startTime}`;
-            return (
-              <div key={slotKey} className="col-md-4 mb-4">
-                <div className="card shadow-lg border-0 h-100">
-                  <div className="card-body d-flex flex-column">
-                    <div className="card-text text-secondary">
-                      <strong>{t("avs.date")}</strong> {extractDate(slot.startTime)}
-                    </div>
-                    <div className="card-text text-secondary">
-                      <strong>{t("avs.time")}</strong> {formatTime(slot.startTime)} -{" "}
-                      {formatTime(slot.endTime)}
-                    </div>
+    <div className={styles.wrap}>
+      <header className={styles.head}>
+        <h3 className={styles.title}>
+          {t("avs.heading", "Next available appointments")}
+        </h3>
+        {message ? <p className={styles.message}>{message}</p> : null}
+        <p className={styles.hint}>
+          {t(
+            "avs.hint",
+            "Each appointment is 20 minutes. Pick a time below, or change the date in the form."
+          )}
+        </p>
+      </header>
+
+      {slots.length === 0 ? (
+        <p className={styles.empty}>
+          {t("avs.none", "No slots available at the moment")}
+        </p>
+      ) : (
+        groups.map(({ date, slots: daySlots }) => (
+          <section key={date} className={styles.group}>
+            <h4 className={styles.groupTitle}>{dayLabel(date)}</h4>
+            <div className={styles.cards}>
+              {daySlots.map((slot) => {
+                const key = slotKeyOf(slot);
+                const inFlight = Boolean(bookingSlotId);
+                const isThis = bookingSlotId === key;
+                return (
+                  <article key={key} className={styles.card}>
+                    <p className={styles.time}>
+                      {slotRangeLabel(slot.startTime, slot.endTime)}
+                    </p>
                     {slot.doctorName ? (
-                      <div className="card-text text-secondary">
-                        <strong>{t("avs.doctor")}</strong> {slot.doctorName}
-                      </div>
+                      <p className={styles.doctor}>
+                        {t("avs.with", "with {name}", {
+                          name: doctorDisplayName(slot.doctorName),
+                        })}
+                      </p>
                     ) : null}
                     <button
                       type="button"
-                      className="btn btn-success mt-3 mt-auto"
-                      disabled={Boolean(bookingSlotId)}
+                      className={styles.book}
+                      disabled={inFlight}
+                      aria-busy={isThis || undefined}
                       onClick={() => bookSlot(slot)}
                     >
-                      {t("avs.book")}
+                      {isThis
+                        ? t("avs.booking", "Booking...")
+                        : t("avs.bookSlot", "Book this slot")}
                     </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="text-center text-muted">
-          <h4>{t("avs.none")}</h4>
-        </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        ))
       )}
+
+      <p className={styles.footNote}>
+        {t("avs.istNote", "All timings are in IST · 20-minute consultation")}
+      </p>
     </div>
   );
 };
