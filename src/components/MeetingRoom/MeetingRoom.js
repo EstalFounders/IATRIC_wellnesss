@@ -339,10 +339,11 @@ const SidePanel = ({ activeTab, onTabChange, onClose, consultation, messages, on
 
 export default function MeetingRoom({ consultation, userType, meetingId }) {
   const [meetingState, setMeetingState] = useState("connecting");
-  const [isAudioOn, setIsAudioOn] = useState(true);
-  const [isVideoOn, setIsVideoOn] = useState(true);
+  const [isAudioOn, setIsAudioOn] = useState(false);
+  const [isVideoOn, setIsVideoOn] = useState(false);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [isHandRaised, setIsHandRaised] = useState(false);
+  const [remoteHandRaised, setRemoteHandRaised] = useState(false);
   // Closed until the user opens Chat/Files from the control bar: the room used to
   // open with the panel covering part of the video (and the whole control bar on
   // <=768px, where the panel is a full-screen overlay).
@@ -354,8 +355,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   const [participantCount, setParticipantCount] = useState(0);
   const [remoteStream, setRemoteStream] = useState(null);
   const [isWebRTCConnected, setIsWebRTCConnected] = useState(false);
-  const [remoteVideoOn, setRemoteVideoOn] = useState(true);
-  const [remoteAudioOn, setRemoteAudioOn] = useState(true);
+  const [remoteVideoOn, setRemoteVideoOn] = useState(false);
+  const [remoteAudioOn, setRemoteAudioOn] = useState(false);
+  const [remoteAudioPlaybackError, setRemoteAudioPlaybackError] = useState(false);
   // True once local camera/mic media is acquired so the WebRTC offer effect
   // can reliably re-run (refs alone never trigger a React re-render).
   const [localMediaReady, setLocalMediaReady] = useState(false);
@@ -457,6 +459,18 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       }
       const other = participants.find((p) => p.socketId !== socket.id);
       setPeerSocketId(other?.socketId || null);
+      if (other) {
+        if (typeof other.isAudioOn === "boolean") setRemoteAudioOn(other.isAudioOn);
+        if (typeof other.isVideoOn === "boolean") setRemoteVideoOn(other.isVideoOn);
+        if (typeof other.isHandRaised === "boolean") setRemoteHandRaised(other.isHandRaised);
+      }
+    };
+
+    const handleParticipantMediaChange = (data) => {
+      if (!data || data.socketId === socket.id) return;
+      if (data.type === "audio") setRemoteAudioOn(Boolean(data.value));
+      if (data.type === "video") setRemoteVideoOn(Boolean(data.value));
+      if (data.type === "handRaise") setRemoteHandRaised(Boolean(data.value));
     };
 
     // Apply any ICE candidates that arrived before the remote description was
@@ -692,6 +706,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         setCameraToast(null);
       }, 3000);
     });
+    socket.on("participant-media-change", handleParticipantMediaChange);
 
     return () => {
       // Close peer connection
@@ -710,7 +725,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       socket.off("user-typing");
       socket.off("receive-file");
       socket.off("participant-left");
-      socket.off("participant-media-change");
+       socket.off("participant-media-change", handleParticipantMediaChange);
       socket.off("participant-camera-toggle");
     };
   }, [mid, userType, isDoctor, consultation]);
@@ -763,7 +778,10 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       }
       if (remoteAudioRef.current) {
         remoteAudioRef.current.srcObject = remoteStream;
-        remoteAudioRef.current.play().catch(() => {});
+        remoteAudioRef.current.play().catch((err) => {
+          console.warn("Remote audio playback requires interaction:", err);
+          setRemoteAudioPlaybackError(true);
+        });
       }
       setIsWebRTCConnected(true);
 
@@ -771,15 +789,12 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       const videoTrack = remoteStream?.getVideoTracks?.()[0];
       const audioTrack = remoteStream?.getAudioTracks?.()[0];
       if (videoTrack) {
-        setRemoteVideoOn(videoTrack.readyState === "live" && !videoTrack.muted);
         videoTrack.addEventListener("ended", () => setRemoteVideoOn(false));
-        videoTrack.addEventListener("mute", () => setRemoteVideoOn(false));
-        videoTrack.addEventListener("unmute", () => setRemoteVideoOn(true));
       }
       if (audioTrack) {
-        setRemoteAudioOn(audioTrack.readyState === "live" && !audioTrack.muted);
-        audioTrack.addEventListener("mute", () => setRemoteAudioOn(false));
-        audioTrack.addEventListener("unmute", () => setRemoteAudioOn(true));
+        audioTrack.addEventListener("ended", () => setRemoteAudioPlaybackError(true));
+        audioTrack.addEventListener("mute", () => console.warn("Remote audio track muted by transport"));
+        audioTrack.addEventListener("unmute", () => setRemoteAudioPlaybackError(false));
       }
     };
 
@@ -807,6 +822,16 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         }));
         console.log("[WebRTC-DIAG] Connected. Local senders:", senders);
       }
+      if (["failed", "disconnected", "closed"].includes(pc.iceConnectionState)) {
+        console.warn("[WebRTC-DIAG] ICE connection lost; resetting peer state");
+        if (peerConnectionRef.current === pc) {
+          peerConnectionRef.current = null;
+          pendingIceCandidatesRef.current = [];
+          setIsWebRTCConnected(false);
+          setRemoteStream(null);
+        }
+        if (pc.iceConnectionState !== "closed") pc.close();
+      }
     };
 
     peerConnectionRef.current = pc;
@@ -825,13 +850,23 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           isAudioOnly ? { video: false, audio: true } : { video: true, audio: true }
         );
         localStreamRef.current = stream;
+        const audioTrack = stream.getAudioTracks()[0];
+        const audioEnabled = Boolean(audioTrack && audioTrack.readyState === "live" && audioTrack.enabled);
+        const videoTrack = stream.getVideoTracks()[0];
+        const videoEnabled = Boolean(videoTrack && videoTrack.readyState === "live" && videoTrack.enabled);
+        setIsAudioOn(audioEnabled);
+        setIsVideoOn(videoEnabled);
+        const socket = getSocket();
+        if (mid) {
+          socket.emit("media-state-change", { meetingId: mid, type: "audio", value: audioEnabled });
+          socket.emit("media-state-change", { meetingId: mid, type: "video", value: videoEnabled });
+        }
         if (isAudioOnly) {
           setIsVideoOn(false);
         }
         if (!isAudioOnly && localVideoRef.current) {
           localVideoRef.current.srcObject = stream;
         }
-        setIsAudioOn(true);
         setLocalMediaReady(true);
       } catch (err) {
         console.error("getUserMedia error:", err);
@@ -845,7 +880,11 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
             });
             localStreamRef.current = audioOnlyStream;
             setIsVideoOn(false);
-            setIsAudioOn(true);
+            const audioTrack = audioOnlyStream.getAudioTracks()[0];
+            const audioEnabled = Boolean(audioTrack && audioTrack.readyState === "live" && audioTrack.enabled);
+            setIsAudioOn(audioEnabled);
+            const socket = getSocket();
+            if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: audioEnabled });
             setLocalMediaReady(true);
             if (cameraToastTimerRef.current) clearTimeout(cameraToastTimerRef.current);
             setCameraToast({
@@ -892,18 +931,25 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     }
   }, [remoteVideoOn, remoteStream]);
 
-  // ---- Re-assign stream to remote audio element when audio-only call connects ----
-  // The audio-only screen renders a hidden <audio> element instead of a
-  // <video>, so this effect attaches the remote stream there (and replays it
-  // whenever the stream arrives or the element remounts).
+  // ---- Re-assign stream to the dedicated remote audio sink ----
   useEffect(() => {
-    if (isAudioOnly && remoteAudioRef.current && remoteStream) {
+    if (remoteAudioRef.current && remoteStream) {
       remoteAudioRef.current.srcObject = remoteStream;
       remoteAudioRef.current.play().catch((err) => {
         console.error("Remote audio playback failed:", err);
+        setRemoteAudioPlaybackError(true);
       });
     }
-  }, [isAudioOnly, remoteStream]);
+  }, [remoteStream]);
+
+  useEffect(() => {
+    const retryPlayback = () => {
+      if (!remoteAudioRef.current || !remoteStream) return;
+      remoteAudioRef.current.play().then(() => setRemoteAudioPlaybackError(false)).catch(() => {});
+    };
+    document.addEventListener("click", retryPlayback);
+    return () => document.removeEventListener("click", retryPlayback);
+  }, [remoteStream]);
 
   // ---- Initiate WebRTC (glare-free) when both participants + media are ready ----
   // Uses state (localMediaReady / mySocketId / peerSocketId) so React re-runs
@@ -1253,6 +1299,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
             </>
           ) : (
             <>
+              <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: "none" }} />
               <div className={styles.meetingHeader}>
                 <div className={styles.meetingInfo}>
                   <div className={styles.meetingTitle}>Telemedicine Consultation</div>
@@ -1266,6 +1313,11 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
                   <RecordingIndicator isRecording={isRecording} isUploading={isUploading} isSaved={isSaved} hasError={hasError} error={recordingError} />
                 </div>
               </div>
+              {remoteAudioPlaybackError && (
+                <div role="status" style={{ position: "absolute", top: 72, left: "50%", transform: "translateX(-50%)", zIndex: 2, color: "#ffa502", fontSize: 12 }}>
+                  Remote audio is waiting for playback permission. Click anywhere to retry.
+                </div>
+              )}
               <div className={`${styles.videoGrid} ${styles.videoGridDual}`}>
                 <div className={styles.videoWrapper}>
                   {isWebRTCConnected && remoteStream && remoteVideoOn ? (

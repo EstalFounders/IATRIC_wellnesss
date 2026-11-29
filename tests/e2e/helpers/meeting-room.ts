@@ -334,9 +334,9 @@ export interface MockMeetingSocketOptions {
 
 /** Payload shape the real server sends in `room-participants` / `participant-joined`. */
 export function roomPayload(count: number, remoteRole = 'doctor') {
-  const participants = [{ socketId: CLIENT_SOCKET_ID, role: 'patient' }];
+  const participants = [{ socketId: CLIENT_SOCKET_ID, role: 'patient', isAudioOn: true, isVideoOn: true, isHandRaised: false }];
   for (let i = 1; i < count; i += 1) {
-    participants.push({ socketId: REMOTE_SOCKET_ID, role: remoteRole });
+    participants.push({ socketId: REMOTE_SOCKET_ID, role: remoteRole, isAudioOn: true, isVideoOn: true, isHandRaised: false });
   }
   return { participants, yourSocketId: CLIENT_SOCKET_ID };
 }

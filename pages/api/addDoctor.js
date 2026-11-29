@@ -25,7 +25,7 @@ import {
   BANK_TEXT_FIELDS,
   parseBankDetailsPayload,
 } from "../../src/customUtils/bankDetails";
-import { firstWeeklyRange, normalizeWeeklyAvailability, validateWeeklyAvailability } from "../../src/customUtils/weeklyAvailability";
+import { firstWeeklyRange, istClockToLegacyDate, normalizeWeeklyAvailability, validateWeeklyAvailability } from "../../src/customUtils/weeklyAvailability";
 import { sendWhatsAppConfirmation } from "./lib/communication";
 import { WHATSAPP_DOCTOR_CREDENTIALS_TEMPLATE } from "./utils/constants";
 import { getDoctorCredentialsMessageBody } from "./utils/whatsappMessageBodies";
@@ -486,11 +486,10 @@ function isWeeklyAvailabilityError(error) {
 function availabilitySummary(value) {
   const first = firstWeeklyRange(value);
   if (!first) return {};
-  const asUtcDate = (time) => {
-    const [hours, minutes] = time.split(":").map(Number);
-    return new Date(Date.UTC(1970, 0, 1, hours, minutes));
+  return {
+    slotStartTime: istClockToLegacyDate(first.startTime),
+    slotEndTime: istClockToLegacyDate(first.endTime),
   };
-  return { slotStartTime: asUtcDate(first.startTime), slotEndTime: asUtcDate(first.endTime) };
 }
 
 export const config = {

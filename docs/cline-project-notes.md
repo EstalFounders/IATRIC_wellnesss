@@ -906,4 +906,14 @@ Rendered in **three** places, always `<HowItWorks variant="booking" subtitle cta
 - **Sizes to check in a generated PDF:** Rx 34 px -> **9.9 x 9.9 mm**, logo 180x167 px -> **52.5 x 48.7 mm** (both already match their natural ratios, so `fitContain` is a no-op there), stamp name ~**2.6 mm** tall.
 - Still unchanged: a sheet taller than 297 mm is cropped (`finalHeight` clamp in `canvasToSinglePagePDF`) instead of paginated like `src/lib/invoice/invoicePdf.js`, and the body text stays a `scale: 2` raster (~174 DPI).
 
+## Playwright suite: 117 tests, and what actually fails - 2026-11-29
+
+- **How long a full run takes:** `npx playwright test` = **117 tests x 9 projects**, ~**10-16 min** locally (`--workers=4` against `npm run dev`); the site crawler alone is ~10 min per project because every route compiles on first visit. Serial re-runs (`--workers=2`) are ~12 min for a handful of tests.
+- **Three real defects it caught, all now fixed:**
+  1. `tests/appointment.spec.ts` asserted the old fallback-slot button label `Book` (exact) - `AvailableSlots.js` was rewritten to `Book this slot` (`avs.bookSlot`), so the test failed in all 9 projects while the app behaved correctly. Test updated.
+  2. `Demo5Doctors1.js` rotated a 3-doctor window over the roster (`doctors[(start + i) % doctors.length]`), so a **partial roster (<3 doctors during the first API load)** repeated a doctor and React warned "Encountered two children with the same key" - a crawler failure on `/appointment`. Window is now capped at the roster size and de-duplicated by `_id`/`email`.
+  3. `/nursing-staff` (bare) **404s**: `pages/nursing-staff/` only has `[id].js`. The new `AboutServices`/`AboutDoctors` components linked to it, so the crawl died on `/about-us`. Both now use `serviceDetailsPath({ name: "Nursing Care", service: "nursing-services" })` (the page that renders `NursingStaffSection` + the booking CTA).
+- **Known flakiness (not code):** with 4 workers the same page requests starve the single dev server - `ERR_NETWORK_IO_SUSPENDED`, `page.goto` 90 s timeouts on `/meeting/*`, and "crawling / did not respond within 360000ms - main thread looks blocked". Also `tests/appointment.spec.ts:451` (`getByText('Booking Summary')` → `Received: undefined`) can fire mid-navigation to `/payment/thankyou`. All of them pass on a serial re-run (`--workers=2`), so treat them as load-related, not regressions.
+- Re-run only what broke with `npx playwright test --last-failed --workers=2`.
+
 
