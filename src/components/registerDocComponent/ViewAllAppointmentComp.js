@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 import { price_symbol } from "../../constant";
+import { recordingUrls } from "../../utils/recordingUrls";
 import { formatData } from "./utils/helper";
 import { formatConsultationTypes } from "../../utils/consultationFee";
 import { useRouter } from "next/router";
@@ -109,17 +110,14 @@ const ViewAllAppointmentComp = () => {
                   {price_symbol}{appointment.consultationprice}
                 </td>
                 <td style={{ padding: "10px", border: "1px solid #ddd" }}>
-                  {appointment.recordingURL ? (
-                    <a
-                      href={appointment.recordingURL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      View recording
-                    </a>
-                  ) : (
-                    "—"
-                  )}
+                  {recordingUrls(appointment.recordingURL).length > 0 ? (
+                    recordingUrls(appointment.recordingURL).map((url, index, recordings) => (
+                      <span key={url}>
+                        <a href={url} target="_blank" rel="noopener noreferrer">View recording{recordings.length > 1 ? ` ${index + 1}` : ""}</a>
+                        {index < recordings.length - 1 ? ", " : ""}
+                      </span>
+                    ))
+                  ) : "—"}
                 </td>
               </tr>
             ))

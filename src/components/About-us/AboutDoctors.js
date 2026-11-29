@@ -1,6 +1,7 @@
 import Link from "next/link";
 import React from "react";
 import { useDoctors } from "../../customUtils/useDoctors";
+import { serviceDetailsPath } from "../../customUtils/serviceLinks";
 import DoctorCard from "../Common/DoctorCard";
 import { useLanguage } from "../../i18n/LanguageContext";
 import styles from "./css/AboutUs.module.css";
@@ -44,7 +45,16 @@ const AboutDoctors = () => {
         )}
 
         <div className={styles.teamFoot}>
-          <Link href="/nursing-staff" className={styles.ghost}>
+          {/* `/nursing-staff/[id]` is a profile route only, so a bare
+              `/nursing-staff` 404s: the roster lives on the nursing care service
+              page (`NursingStaffSection`). */}
+          <Link
+            href={serviceDetailsPath({
+              name: "Nursing Care",
+              service: "nursing-services",
+            })}
+            className={styles.ghost}
+          >
             {t("about.team.nursing")}
           </Link>
         </div>

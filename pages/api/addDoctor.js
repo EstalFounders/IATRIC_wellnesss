@@ -42,7 +42,11 @@ import {
 import bcrypt from "bcryptjs";
 import { generateTempPassword } from "../../src/utils/generateTempPassword";
 import Slot from "../../src/models/slots";
-import { generateSlotsForDoctor } from "../../src/lib/slotGeneration";
+import {
+  cleanupSlotsForDoctor,
+  generateSlotsForDoctor,
+  weeklyAvailabilitySignature,
+} from "../../src/lib/slotGeneration";
 import { logErrorToGoogleSheet } from "./helper";
 import {
   DOCUMENT_EXTENSIONS,
@@ -1140,26 +1144,21 @@ export default async function handler(req, res) {
         }
         console.log(updatedDoctor, "updated doctor");
 
-        // A moved slot window only reaches the panel through the `slots` rows,
-        // which are otherwise written by the 00:00 cron: without this the doctor
-        // keeps the old hours for up to a day. Old-window rows already generated
-        // are left alone (the cron removes them once they are in the past); the
-        // new window is added, never awaited - the panel's save must not wait for
-        // hundreds of upserts.
+        // Reconcile the rows asynchronously so saving the profile does not wait
+        // for hundreds of slot operations. Cleanup must precede generation: the
+        // latter only inserts missing rows and cannot remove narrowed windows.
         const slotWindowChanged =
-          String(existingDoctor.slotStartTime ?? "") !==
-            String(updatedDoctor.slotStartTime ?? "") ||
-          String(existingDoctor.slotEndTime ?? "") !==
-          String(updatedDoctor.slotEndTime ?? "") ||
-          JSON.stringify(existingDoctor.weeklyAvailability || []) !==
-            JSON.stringify(updatedDoctor.weeklyAvailability || []);
+          weeklyAvailabilitySignature(existingDoctor) !==
+          weeklyAvailabilitySignature(updatedDoctor);
         if (slotWindowChanged) {
-          generateSlotsForDoctor(updatedDoctor).catch((slotError) => {
+          cleanupSlotsForDoctor(updatedDoctor)
+            .then(() => generateSlotsForDoctor(updatedDoctor))
+            .catch((slotError) => {
             console.error(
-              `Slot generation failed for doctor ${updatedDoctor._id}:`,
+              `Slot cleanup/generation failed for doctor ${updatedDoctor._id}:`,
               slotError?.message || slotError
             );
-          });
+            });
         }
 
         // The document is saved: now delete the Storage objects it no longer

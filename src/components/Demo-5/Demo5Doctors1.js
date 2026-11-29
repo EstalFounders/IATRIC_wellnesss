@@ -14,12 +14,28 @@ const DoctorsSection = () => {
   const [startIndex, setStartIndex] = useState(0);
 
   // Rotate through the whole roster, 3 at a time, wrapping around.
+  // A rotation window can only repeat a doctor when the roster holds fewer than
+  // three of them (the reducer hands over a partial list while the API call is in
+  // flight), and two cards with the same `_id` reuse one React key - which React
+  // reports as "Encountered two children with the same key". So the window is
+  // capped to the roster size and de-duplicated by identity.
   const featuredDoctors = useMemo(() => {
-    if (!doctors.length) return [];
-    const count = 3;
+    const roster = [];
+    const seen = new Set();
+    doctors.forEach((doctor) => {
+      if (!doctor) return;
+      const identity = String(doctor._id || doctor.email || "");
+      if (identity) {
+        if (seen.has(identity)) return;
+        seen.add(identity);
+      }
+      roster.push(doctor);
+    });
+    if (!roster.length) return [];
+    const count = Math.min(3, roster.length);
     const next = [];
     for (let i = 0; i < count; i += 1) {
-      next.push(doctors[(startIndex + i) % doctors.length]);
+      next.push(roster[(startIndex + i) % roster.length]);
     }
     return next;
   }, [doctors, startIndex]);

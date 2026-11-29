@@ -57,7 +57,7 @@ export const uploadConsultationRecording = async (blob, { meetingId } = {}) => {
  * Persist the recording URL onto the appointment so the doctor and super-admin
  * panels can play it back.
  *
- * @param {{ appointmentId?: string, meetingId?: string, recordingURL: string }} payload
+ * @param {{ appointmentId?: string, meetingId?: string, recordingURL: string|string[] }} payload
  * @returns {Promise<object>} the API response body
  */
 export const saveRecordingUrl = async ({
