@@ -507,4 +507,17 @@
     transition: none;
     transform: none;
   }
+
+  .doctor-card:hover {
+    transform: none;
+  }
+
+  .doctor-avatar-img,
+  .doctor-card:hover .doctor-avatar-img,
+  .doctor-profile-link i,
+  .doctor-profile-link:hover i {
+    transition: none;
+    transform: none;
+  }
 }
+
