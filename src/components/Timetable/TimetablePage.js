@@ -4,6 +4,7 @@ import { useRouter } from "next/router";
 import { useSelector } from "react-redux";
 
 import styles from "./TimetablePage.module.css";
+import { formatWeeklyAvailability } from "../../customUtils/weeklyAvailability";
 import { formatTime } from "../helper";
 import { doctorDisplayName } from "../../utils/doctorName";
 import { WORK_DAYS, formatWorkDaysLabel } from "../../customUtils/workDays";
