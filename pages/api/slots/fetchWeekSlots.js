@@ -24,7 +24,7 @@ import Doctor from "../../../src/models/doctorModel";
 import Slot from "../../../src/models/slots";
 import { dbConnect } from "../../../src/lib/db";
 import { logErrorToGoogleSheet } from "../helper";
-import { getWeeklyAvailability } from "../../../src/customUtils/weeklyAvailability";
+import { getWeeklyAvailability, istClockToUtcDate, timeToMinutes } from "../../../src/customUtils/weeklyAvailability";
 import { WORK_DAYS } from "../../../src/customUtils/workDays";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -39,7 +39,6 @@ const startOfUtcDay = (value) => {
 
 const isoDay = (date) => date.toISOString().slice(0, 10);
 
-/** `slotStartTime` / `slotEndTime` are Dates whose UTC clock is the window. */
 /**
  * The 20-minute slots cron-jobs.js would create for `day`, in the same order and
  * with the same `Date.UTC(...)` clock.
@@ -51,20 +50,11 @@ const buildWindowSlots = (availability, day) => {
 
   const slots = [];
   for (const range of schedule.ranges) {
-    const [fromHours, fromMinutes] = range.startTime.split(":").map(Number);
-    const [toHours, toMinutes] = range.endTime.split(":").map(Number);
-    const from = fromHours * 60 + fromMinutes;
-    const to = toHours * 60 + toMinutes;
+    const from = timeToMinutes(range.startTime);
+    const to = timeToMinutes(range.endTime);
+    if (from === null || to === null) continue;
     for (let minute = from; minute + SLOT_MINUTES <= to; minute += SLOT_MINUTES) {
-    const startTime = new Date(
-      Date.UTC(
-        day.getUTCFullYear(),
-        day.getUTCMonth(),
-        day.getUTCDate(),
-        Math.floor(minute / 60),
-        minute % 60
-      )
-    );
+    const startTime = istClockToUtcDate(day, `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`);
     slots.push({
       startTime,
       endTime: new Date(startTime.getTime() + SLOT_MINUTES * 60000),

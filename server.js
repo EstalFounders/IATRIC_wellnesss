@@ -97,8 +97,8 @@ app.prepare().then(() => {
         role,
         userData: userData || {},
         joinedAt: new Date().toISOString(),
-        isVideoOn: false,
-        isAudioOn: false,
+        isVideoOn: null,
+        isAudioOn: null,
         isHandRaised: false,
       });
 

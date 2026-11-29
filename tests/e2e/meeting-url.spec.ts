@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   DOCTOR_DISPLAY_NAME,
   DOCTOR_SPECIALITY,
+  REMOTE_SOCKET_ID,
   MockMeetingSocket,
   PATIENT_NAME,
   consultationFixture,
@@ -125,6 +126,7 @@ test.describe('audio-only consultation', () => {
     // The camera track must never be requested for an audio-only consultation.
     await expect.poll(() => mediaPattern(page)).toEqual(['video:false|audio:true']);
     await waitForLocalMedia(page);
+    await expect.poll(() => socket.eventsOf('media-state-change').some((event) => event.type === 'audio' && event.value === true)).toBe(true);
 
     await expect(page.getByText('🎧 Audio Consultation')).toBeVisible();
     await expect(page.getByText(`ID: ${MEETING_ID}`)).toBeVisible();
@@ -185,19 +187,31 @@ test.describe('audio-only consultation', () => {
     await expect(page.getByTitle('Unmute')).toBeVisible();
     await expect(micOffIndicator(page)).toHaveCount(1);
     await expect(localBadge(page)).toContainText('🔇');
-    const [muteEvent] = await socket.waitForEvent('media-state-change');
-    expect(muteEvent).toEqual({ meetingId: MEETING_ID, type: 'audio', value: false });
+    await socket.waitForEvent('media-state-change', 2); // initial state plus mute
+    expect(socket.eventsOf('media-state-change').at(-1)).toEqual({ meetingId: MEETING_ID, type: 'audio', value: false });
 
     await page.getByTitle('Unmute').click();
     await expect(page.getByTitle('Mute')).toBeVisible();
     await expect(micOffIndicator(page)).toHaveCount(0);
     await expect(localBadge(page)).toContainText('🔊');
     await socket.waitForEvent('media-state-change', 2);
-    expect(socket.eventsOf('media-state-change')[1]).toEqual({
+    expect(socket.eventsOf('media-state-change').at(-1)).toEqual({
       meetingId: MEETING_ID,
       type: 'audio',
       value: true,
     });
+  });
+
+  test('remote mute events update only the remote audio badge', async ({ page }) => {
+    const socket = await openRoom(page, 'patient', 'Audio');
+    await waitForLocalMedia(page);
+    socket.emitFromServer('participant-media-change', {
+      socketId: REMOTE_SOCKET_ID,
+      type: 'audio',
+      value: false,
+    });
+    await expect(participantTiles(page).nth(0).locator('[class*="participantBadge"]')).toContainText('🔇');
+    await expect(localBadge(page)).toContainText('🔊');
   });
 
   test('patient: waits for the doctor, activates when they join and falls back when they leave', async ({
@@ -442,4 +456,3 @@ test.describe('meeting controls', () => {
     expect(recordedPayloads[0].recordingURL).toContain('/o/images%2FconsultationRecording%2Fmeeting');
   });
 });
-

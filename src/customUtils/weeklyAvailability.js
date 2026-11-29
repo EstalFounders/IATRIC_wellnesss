@@ -5,11 +5,40 @@ export const MINUTES = { min: 7 * 60, max: 22 * 60 };
 
 const DAY_INDEX = Object.fromEntries(WORK_DAYS.map((day, index) => [day, index]));
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+const IST_OFFSET_MINUTES = 5 * 60 + 30;
 
 export const timeToMinutes = (value) => {
   if (!TIME_PATTERN.test(String(value || ""))) return null;
   const [hours, minutes] = value.split(":").map(Number);
   return hours * 60 + minutes;
+};
+
+/** Convert an IST wall-clock value on a UTC calendar date into its instant. */
+export const istClockToUtcDate = (date, value) => {
+  const minutes = timeToMinutes(value);
+  if (minutes === null) return null;
+  const day = new Date(date);
+  return new Date(
+    Date.UTC(
+      day.getUTCFullYear(),
+      day.getUTCMonth(),
+      day.getUTCDate(),
+      Math.floor(minutes / 60),
+      minutes % 60
+    ) - IST_OFFSET_MINUTES * 60000
+  );
+};
+
+export const legacyClockValue = (value) => {
+  const date = value ? new Date(value) : null;
+  if (!date || Number.isNaN(date.getTime())) return "";
+  return `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`;
+};
+
+export const istClockToLegacyDate = (value) => {
+  const minutes = timeToMinutes(value);
+  if (minutes === null) return undefined;
+  return new Date(Date.UTC(1970, 0, 1, Math.floor(minutes / 60), minutes % 60));
 };
 
 const canonicalDay = (value) => {
@@ -65,10 +94,8 @@ export const validateWeeklyAvailability = (value) => {
 
 export const legacyWeeklyAvailability = (workDays, startTime, endTime) => {
   const days = parseWorkDays(workDays);
-  const start = startTime ? new Date(startTime) : null;
-  const end = endTime ? new Date(endTime) : null;
-  const startValue = start && !Number.isNaN(start.getTime()) ? `${String(start.getUTCHours()).padStart(2, "0")}:${String(start.getUTCMinutes()).padStart(2, "0")}` : "";
-  const endValue = end && !Number.isNaN(end.getTime()) ? `${String(end.getUTCHours()).padStart(2, "0")}:${String(end.getUTCMinutes()).padStart(2, "0")}` : "";
+  const startValue = legacyClockValue(startTime);
+  const endValue = legacyClockValue(endTime);
   if (!startValue || !endValue) return [];
   return days.map((day) => ({ day, ranges: [{ startTime: startValue, endTime: endValue }] }));
 };
