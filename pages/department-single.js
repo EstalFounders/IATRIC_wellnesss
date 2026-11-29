@@ -9,6 +9,8 @@ import { useEffect, useState } from "react";
 import FaqSection from "../src/components/Common/FaqSection";
 import { getFaqsForTopic } from "../data/faqs";
 import { normalizeDepartmentName } from "../src/components/Common/departmentIcons";
+import AnimatedSection from "../public/animation/animationSection/AnimatedSection";
+import HowItWorks from "../src/components/Appointment/common/HowItsWorks";
 
 // The speciality name comes from the URL and is copied verbatim from the DB, which
 // stores runs of spaces ("Neurology       (Brain & Spine)"), while the doctor row
@@ -44,6 +46,9 @@ const serviceMatches = (offeredService, serviceKey) => {
 // Card names that differ from the doctor's stored speciality spelling.
 const SPECIALITY_ALIASES = {
   "general medicine": "general physician",
+  // "Internal Medicine" is a marketing category with no doctors filed under it, so
+  // its page lists the general-physician roster rather than an empty grid.
+  "internal medicine": "general physician",
   paediatrics: "pediatrics",
   dermatology: "dermatologist",
 };
@@ -95,6 +100,16 @@ const DepartmentSingle = () => {
       />
       <DepartmentPage serviceName={service} id={id} />
       <DepartmentDoctors1 serviceName={service} doctors={filterDoctors} />
+      {/* Below the specialists list (and its "View All Doctors" button): the
+          visitor has seen who is available, so the 3 steps explain what happens
+          next. Kept above the department FAQ. */}
+      <AnimatedSection animation="fadeInUp" delay={0.1}>
+        <HowItWorks
+          variant="booking"
+          subtitle
+          cta="/appointment?service=Book_Consultation"
+        />
+      </AnimatedSection>
 
       {/* FAQs for this department only - copy straight from data/faqs.js, so it
           always matches the matching block on /faqs. */}

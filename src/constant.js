@@ -15,6 +15,9 @@ export const certificate_img_path = `${IMAGES_ROOT}/doctorCertificate/`;
 export const profilePicture_img_path = `${IMAGES_ROOT}/doctorPicture/`;
 export const doctorStamp_img_path = `${IMAGES_ROOT}/doctorStamp/`;
 export const doctorSignature_img_path = `${IMAGES_ROOT}/doctorSignature/`;
+// PAN card scan, uploaded from step 4 (Banking & statutory) of the Add Doctor
+// wizard. Kept out of the public doctor listing like every other payout field.
+export const panCard_img_path = `${IMAGES_ROOT}/doctorPanCard/`;
 export const prescription_img_path = `${IMAGES_ROOT}/prescription/`;
 export const invoice_img_path = `${IMAGES_ROOT}/invoice/`;
 export const staffProfilePicture_img_path = `${IMAGES_ROOT}/staff/profilePicture/`;
@@ -115,6 +118,7 @@ export const api = {
 
 export const speciality = [
   "General Physician",
+  "Internal Medicine",
   "Pediatrics",
   "Cardiology",
   "Dermatologist",
@@ -237,6 +241,9 @@ export const instagram_page_url =
   "https://www.instagram.com/healthpath.pvt/";
 export const Linkdn_url =
   "https://www.linkedin.com/company/ttanshehealthpath/?viewAsMember=true";
+// Doctor portal login (separate app, so it is an absolute URL and must be a
+// plain <a href>, never a Next <Link>/router.push - see Header1 + MobileMenu).
+export const doctor_login_url = "https://healthpath.co.in/registerDoc/login";
 export const color_schema = {
   green: "#3b5f1d",
   gold: "#916f38",

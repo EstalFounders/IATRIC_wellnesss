@@ -10,6 +10,7 @@ import {
   contact_no,
   instagram_page_url,
   Linkdn_url,
+  doctor_login_url,
   imageBlurDataUrl
 } from "../../constant";
 import { useRouter } from "next/router";
@@ -36,9 +37,9 @@ const BOOK_CONSULTATION_HREF = `/appointment?service=${encodeURIComponent(
   "Book_Consultation"
 )}`;
 const DOCTOR_CONSULTATION_LINKS = [
-  { type: "Audio", labelKey: "nav.audioConsultation" },
-  { type: "Video", labelKey: "nav.videoConsultation" },
-  { type: "Clinic", labelKey: "nav.clinicVisit" },
+  { type: "Audio", labelKey: "nav.audioConsultation", iconLabel: "Audio Consultation" },
+  { type: "Video", labelKey: "nav.videoConsultation", iconLabel: "Video Consultation" },
+  { type: "Clinic", labelKey: "nav.clinicVisit", iconLabel: "Clinic Visit" },
 ];
 
 // The standalone "Audio" / "Video" service rows are dropped from the Quick
@@ -77,6 +78,12 @@ const Header1 = ({ scrollToContact }) => {
     );
   };
 
+  // Bare glyph (no swatch) - used by the small consultation-type pills.
+  const NavServiceGlyph = ({ label }) => {
+    const Icon = resolveNavServiceIcon(label);
+    return <Icon width={14} height={14} />;
+  };
+
   // One row of the Services mega-menu. The merged lab service always shows its
   // single name plus the Coming Soon tag, whatever alias the DB row carries
   // ("Labtest" today), and always links to the canonical URL.
@@ -107,7 +114,7 @@ const Header1 = ({ scrollToContact }) => {
     );
   };
 
-  // One row of the Our Speciality mega-menu. This used to be
+  // One row of the Our Doctors mega-menu. This used to be
   // `<a href="#">` + an onClick redirect, so no crawler (and no middle-click,
   // no "open in new tab") ever saw a single speciality link. It is a real href
   // now, built from the SEO registry so it matches the page's canonical URL.
@@ -230,22 +237,69 @@ const Header1 = ({ scrollToContact }) => {
               <nav className="wsmenu">
                 <ul className="wsmenu-list font-weight-bold d-flex gap-4 mb-0">
                   <li><Link legacyBehavior href="/"><a className="nav-link">{t("nav.home")}</a></Link></li>
-                  {/* OUR SPECIALITY */}
+                  {/* OUR DOCTORS */}
                   <li aria-haspopup="true">
                     <Link legacyBehavior href="/all-departments">
-                      <a>{t("nav.ourSpeciality")} <span className="wsarrow" /></a>
+                      <a>{t("nav.ourDoctors")} <span className="wsarrow" /></a>
                     </Link>
                     <div className="wsmegamenu clearfix">
                       <div className="container">
                         <div className="row">
                           <ul className="col-12 nav-service-grid">
                             {specialityNames.map(renderSpeciality)}
+                            {/* "Book Consultation" + its three type pills, copied
+                                from the Services panel (same group markup) so the
+                                pills hang directly under the Book row. Only the
+                                label is shorter here - the Services menu keeps
+                                "Book Doctor Consultation". `--left` keeps the group
+                                in the left column so "All Doctors" can sit to its
+                                right on the same (bottom) row. */}
+                            <li className="nav-service-group nav-service-group--left">
+                              <Link legacyBehavior href={BOOK_CONSULTATION_HREF}>
+                                <a className="nav-service-link">
+                                  <NavServiceIcon
+                                    label={t("nav.bookConsultationShort")}
+                                  />
+                                  <span className="nav-service-label">
+                                    {t("nav.bookConsultationShort")}
+                                  </span>
+                                </a>
+                              </Link>
+                              <ul className="nav-service-sublinks">
+                                {DOCTOR_CONSULTATION_LINKS.map((link) => (
+                                  <li key={link.type}>
+                                    <Link
+                                      legacyBehavior
+                                      href={`${BOOK_CONSULTATION_HREF}&type=${link.type}`}
+                                    >
+                                      <a>
+                                        <NavServiceGlyph label={link.iconLabel} />
+                                        {t(link.labelKey)}
+                                      </a>
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
+                            </li>
+                            {/* "All Doctors" copied verbatim from the Pages menu;
+                                `--end` puts it in the right column of that bottom
+                                row, below the divider. */}
+                            <li className="nav-service-item nav-service-item--end">
+                              <Link legacyBehavior href="/all-doctors">
+                                <a className="nav-service-link">
+                                  <NavServiceIcon label="All Doctors" />
+                                  <span className="nav-service-label">
+                                    {t("nav.allDoctors")}
+                                  </span>
+                                </a>
+                              </Link>
+                            </li>
                           </ul>
                         </div>
                       </div>
                     </div>
                   </li>
-                  {/* END OUR SPECIALITY */}
+                  {/* END OUR DOCTORS */}
                   {/* SERVICES */}
                   <li aria-haspopup="true">
                     <Link legacyBehavior href="/all-services">
@@ -277,7 +331,10 @@ const Header1 = ({ scrollToContact }) => {
                                       legacyBehavior
                                       href={`${BOOK_CONSULTATION_HREF}&type=${link.type}`}
                                     >
-                                      <a>{t(link.labelKey)}</a>
+                                      <a>
+                                        <NavServiceGlyph label={link.iconLabel} />
+                                        {t(link.labelKey)}
+                                      </a>
                                     </Link>
                                   </li>
                                 ))}
@@ -313,6 +370,13 @@ const Header1 = ({ scrollToContact }) => {
                     </div>
                   </li>
                   <li><Link legacyBehavior href="/contacts-2"><a className="nav-link">{t("nav.contactUs")}</a></Link></li>
+                  {/* Doctor portal: absolute URL on another app, so a plain <a>
+                      (no Next router, no new tab - lands on the login page). */}
+                  <li className="nav-doctor-login">
+                    <a href={doctor_login_url} className="nav-link" rel="noopener noreferrer">
+                      {t("nav.doctorLogin")}
+                    </a>
+                  </li>
                 </ul>
               </nav>
             <div className="d-flex align-items-center gap-3">

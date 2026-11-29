@@ -30,6 +30,10 @@ export const SERVICE_SEO = [
       "General Medicine",
       "general medicine",
       "General Practitioner",
+      // Same page, second name: the homepage strip and the /all-departments grid
+      // publish this category on its own, so it reuses the GP SEO block.
+      "Internal Medicine",
+      "internal-medicine",
     ],
     h1: "General Physician & Internal Medicine",
     title: "General Physician Online Consultation | HealthPath",

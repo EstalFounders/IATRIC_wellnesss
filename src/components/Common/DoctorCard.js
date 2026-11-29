@@ -1,179 +1,334 @@
-import React, { useEffect, useRef, useState } from "react";
-import styles from "./css/ViewDoctorListComp.module.css";
+import React, { useEffect, useState } from "react";
 import Image from "next/image";
-import { imageBlurDataUrl } from "../../constant";
+import Link from "next/link";
 import { useRouter } from "next/router";
 import { useDispatch } from "react-redux";
+import styles from "./css/ViewDoctorListComp.module.css";
+import { imageBlurDataUrl } from "../../constant";
 import { setDoctorInfo } from "../../store/slices/bookingWebsite/allDoctorsPageSlice";
 import { ConsultationButton } from "./commonUi";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { doctorDisplayName } from "../../utils/doctorName";
-import { formatConsultationTypePrices } from "../../utils/consultationFee";
-import { formatEducationTrainingLabel } from "../../customUtils/educationTraining";
+import { toConsultationTypeEntries } from "../../utils/consultationFee";
+import { doctorSpecialities } from "../../utils/doctorSpeciality";
+import { formatWorkDaysLabel } from "../../customUtils/workDays";
+import { formatLocation } from "../../customUtils/indiaLocations";
+import {
+  parseEducationTraining,
+  formatDegreeLabel,
+  formatEducationTrainingLabel,
+} from "../../customUtils/educationTraining";
+import { parseTotalYearsOfExperience } from "../../customUtils/workExperience";
+import { isDoctorAvailableOn } from "../filterbar/filterDoctors";
 
-const DoctorCard = ({ doctor, index }) => {
+// How many fee rows fit on one card before the rest fold away - keeps every card
+// in a row the same height.
+const MAX_FEE_ROWS = 3;
+
+// Admin scaffolding that reaches the public card unfiltered ("Will update
+// later" is what the Add Doctor form seeds when nothing is known yet). Those
+// values read as data but mean "unknown", so the row is dropped instead.
+const PLACEHOLDER_VALUE =
+  /^(will update later|to be updated|update later|n\/?a|none|null|unknown|[-—–]+)$/i;
+
+// Panel-seeded consultation names are long ("Video call consultation"); the card
+// prints the short form. A custom name the panel does not know is shown as stored.
+const shortConsultationLabel = (name) =>
+  String(name || "")
+    .trim()
+    .replace(/\s+consultation$/i, "");
+
+// One glyph per consultation mode, matched on the stored name (legacy names in
+// caps or short form included).
+const CONSULTATION_ICONS = [
+  [/home/i, "fa-house-medical"],
+  [/video|online|tele/i, "fa-video"],
+  [/clinic|hospital|physical|offline|visit/i, "fa-hospital"],
+  [/audio|call|phone/i, "fa-phone"],
+  [/chat|message/i, "fa-comments"],
+];
+
+const consultationIcon = (name) => {
+  const value = String(name || "");
+  const match = CONSULTATION_ICONS.find(([pattern]) => pattern.test(value));
+  return match ? match[1] : "fa-stethoscope";
+};
+
+// AddDoctor wizard uses this same card as a live preview (`preview`), so what the
+// admin sees on step 6 is literally the card patients get on /all-doctors -
+// without navigating anywhere.
+const DoctorCard = ({ doctor, preview = false }) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const { t } = useLanguage();
 
   const doctorName = doctorDisplayName(doctor.name);
 
-  // Specialty — the doctor's offered services (the speciality names used across
-  // the site), joined into a short list.
-  const services = Array.isArray(doctor.serviceOffered)
-    ? doctor.serviceOffered
-        .map((service) =>
-          typeof service === "string"
-            ? service.trim()
-            : String(service?.name || "").trim()
-        )
-        .filter(Boolean)
+  // Speciality - the step-2 `expertise` pills, legacy `serviceOffered` as
+  // fallback. Printed as one comma separated fact row, so the full names are
+  // readable instead of being cut inside a pill.
+  const specialities = doctorSpecialities(doctor);
+  const specialityLabel = specialities.join(", ");
+
+  // Consultation mode + fee, one row each. Legacy documents carry a single
+  // `price` and no type list, which still gets a row.
+  const feeEntries = toConsultationTypeEntries(doctor.consultationType);
+  const legacyPrice = Number(doctor.price);
+  const feeRows = feeEntries.length
+    ? feeEntries.slice(0, MAX_FEE_ROWS).map((entry) => ({
+        name: shortConsultationLabel(entry.name),
+        icon: consultationIcon(entry.name),
+        price: entry.price,
+        // Optional per-type clinic typed in Add Doctor step 3 ("At HealthPath
+        // Clinic · Sector 45") - a second, muted line under the mode name.
+        note: [entry.clinicName, entry.clinicLocation]
+          .map((part) => String(part ?? "").trim())
+          .filter(Boolean)
+          .join(" · "),
+      }))
+    : Number.isFinite(legacyPrice) && legacyPrice > 0
+    ? [
+        {
+          name: t("doctor.consultationFee", "Consultation fee"),
+          icon: "fa-stethoscope",
+          price: legacyPrice,
+          note: "",
+        },
+      ]
     : [];
-  const designation =
-    services.join(" · ") ||
-    t("doctor.specialtyNotListed", "Specialty not listed");
 
-  // Full entries with the institutions ("MBBS - AIIMS · MD - CMC Vellore"), not
-  // the credential-only `formatDegreeLabel` used by the one-line roster cards in
-  // `HealthPathTeam` - the card clamps to two lines and keeps the full string in
-  // the `title` tooltip.
-  const qualificationsLabel = formatEducationTrainingLabel(doctor.educationTraining);
-
-  const feesLabel = formatConsultationTypePrices(doctor.consultationType);
-  const hasFee = Boolean(
-    feesLabel && feesLabel !== "Free" && !feesLabel.includes("₹0")
+  // Quick facts under the name: speciality, degree, years of practice and the
+  // city. Each row is printed only when the doctor really has that value - no
+  // "Not listed" rows cluttering the card.
+  const educationEntries = parseEducationTraining(doctor.educationTraining).filter(
+    (entry) => !PLACEHOLDER_VALUE.test(entry)
   );
-  const feeText = hasFee
-    ? feesLabel
-    : t("doctor.feeNotListed", "Fee details not listed");
+  const educationLabel = formatDegreeLabel(educationEntries);
+
+  const yearsOfExperience = parseTotalYearsOfExperience(
+    doctor.totalyearofexperience
+  );
+  const experienceLabel = yearsOfExperience
+    ? `${yearsOfExperience === 1 ? t("doctor.experienceYear", "1 year") : t("doctor.experienceYears", "{n} years", { n: yearsOfExperience })} ${t("doctor.experienceLabel", "Experience").toLowerCase()}`
+    : "";
+
+  const locationLabel = formatLocation(doctor.location);
+
+  const metaRows = [
+    {
+      key: "speciality",
+      icon: "fa-stethoscope",
+      text: specialityLabel,
+      title: specialityLabel,
+    },
+    {
+      key: "education",
+      icon: "fa-graduation-cap",
+      text: educationLabel,
+      // The row is one ellipsised line; hovering shows the full entry with the
+      // institution ("MBBS - Johns Hopkins University").
+      title: formatEducationTrainingLabel(educationEntries),
+    },
+    {
+      key: "experience",
+      icon: "fa-briefcase-medical",
+      text: experienceLabel,
+      title: experienceLabel,
+    },
+    {
+      key: "location",
+      icon: "fa-location-dot",
+      text: locationLabel,
+      title: locationLabel,
+    },
+  ].filter((row) => row.text && !PLACEHOLDER_VALUE.test(row.text));
+
+  // Availability is computed after mount: `new Date()` on the server would hydrate
+  // a different pill than the browser renders at midnight.
+  const [availableToday, setAvailableToday] = useState(false);
+  useEffect(() => {
+    setAvailableToday(isDoctorAvailableOn(doctor, new Date()));
+  }, [doctor]);
+
+  const workDaysLabel = formatWorkDaysLabel(doctor.workDays);
+  const availabilityText = availableToday
+    ? t("doctor.availableToday", "Available Today")
+    : workDaysLabel || t("doctor.availabilityNotListed", "Availability not listed");
 
   const [photoFailed, setPhotoFailed] = useState(false);
 
-  // "More / Less" toggle for the education line (clamped to two lines by default,
-  // so a long list of credentials does not push the rest of the card around).
-  const [educationExpanded, setEducationExpanded] = useState(false);
-  const [educationClamped, setEducationClamped] = useState(false);
-  const educationRef = useRef(null);
+  const photoSrc =
+    photoFailed || !doctor.profilePictureUrl
+      ? `https://placehold.co/640x640/edf3e6/3b5f1d?text=${encodeURIComponent(
+          doctorName.charAt(0)
+        )}`
+      : doctor.profilePictureUrl;
+  // A locally picked picture is a `blob:` URL (the Add Doctor preview), which the
+  // Next image optimiser cannot fetch - those are served as-is.
+  const isLocalPhoto = /^(blob|data):/.test(String(photoSrc));
 
-  useEffect(() => {
-    const el = educationRef.current;
-    if (!el || educationExpanded) return;
-    setEducationClamped(el.scrollHeight > el.clientHeight + 1);
-  }, [qualificationsLabel, educationExpanded]);
-
-  const toggleEducation = (event) => {
-    // The whole card is a link: keep the toggle from opening the profile.
-    event.preventDefault();
-    event.stopPropagation();
-    setEducationExpanded((previous) => !previous);
-  };
-
-  const handleViewProfile = () => {
+  // The profile page reads the doctor from redux, so the card has to hand it over
+  // before navigating; the signature/stamp files never travel to the client.
+  const rememberDoctor = () => {
     const { doctorSignatureUrl, doctorStampUrl, ...filteredDoctor } = doctor;
     dispatch(setDoctorInfo(filteredDoctor));
-    router.push(`/doctor-info`);
   };
 
-  const handleCardKeyDown = (event) => {
-    if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") {
+  const openProfile = () => {
+    if (preview) return;
+    rememberDoctor();
+    router.push("/doctor-info");
+  };
+
+  const handleNameLinkClick = (event) => {
+    if (preview) {
+      event.preventDefault();
       return;
     }
-    // Only react when the card itself is focused, not a nested control.
-    if (event.target !== event.currentTarget) return;
-    event.preventDefault();
-    handleViewProfile();
+    // <Link> performs the navigation; stopping here only keeps the card's own
+    // click handler from navigating a second time.
+    event.stopPropagation();
+    rememberDoctor();
   };
 
   const bookPath = `/appointment?doctorId=${doctor._id}`;
 
   return (
     <article
-      key={index}
       className={styles["doctor-card"]}
-      onClick={handleViewProfile}
-      onKeyDown={handleCardKeyDown}
-      role="link"
-      tabIndex={0}
-      aria-label={`${t("doctor.viewProfile", "View Profile")}: ${doctorName}`}
+      onClick={preview ? undefined : openProfile}
     >
-      <div className={styles["doctor-avatar"]}>
-        <Image
-          placeholder="blur"
-          blurDataURL={imageBlurDataUrl}
-          fill
-          sizes="96px"
-          src={
-            photoFailed || !doctor.profilePictureUrl
-              ? `https://placehold.co/640x640/edf3e6/3b5f1d?text=${encodeURIComponent(
-                  doctorName.charAt(0)
-                )}`
-              : doctor.profilePictureUrl
+      <div className={styles["doctor-card-media"]}>
+        <span
+          className={
+            availableToday
+              ? styles["doctor-status"]
+              : `${styles["doctor-status"]} ${styles["doctor-status--muted"]}`
           }
-          alt={doctorName}
-          className={styles["doctor-avatar-img"]}
-          onError={() => setPhotoFailed(true)}
-        />
+          title={workDaysLabel || undefined}
+        >
+          <i
+            className={`fas ${availableToday ? "fa-circle-check" : "fa-calendar-day"}`}
+            aria-hidden="true"
+          />
+          {availabilityText}
+        </span>
+
+        <div className={styles["doctor-avatar"]}>
+          <Image
+            placeholder="blur"
+            blurDataURL={imageBlurDataUrl}
+            fill
+            sizes="(max-width: 575px) 76px, 84px"
+            unoptimized={isLocalPhoto}
+            src={photoSrc}
+            alt={doctorName}
+            className={styles["doctor-avatar-img"]}
+            onError={() => setPhotoFailed(true)}
+          />
+        </div>
       </div>
 
-      <h2 className={styles["doctor-name"]}>{doctorName}</h2>
-      <p className={styles["doctor-specialty"]}>{designation}</p>
-
-      {qualificationsLabel && (
-        <>
-          <p
-            ref={educationRef}
-            className={
-              educationExpanded
-                ? `${styles["doctor-qualifications"]} ${styles["doctor-qualifications--expanded"]}`
-                : styles["doctor-qualifications"]
-            }
-            title={qualificationsLabel}
+      <div className={styles["doctor-card-body"]}>
+        {preview ? (
+          <h2 className={styles["doctor-name"]}>{doctorName}</h2>
+        ) : (
+          <Link
+            href="/doctor-info"
+            className={styles["doctor-name-link"]}
+            onClick={handleNameLinkClick}
           >
-            {qualificationsLabel}
-          </p>
-          {(educationClamped || educationExpanded) && (
-            <button
-              type="button"
-              className={styles["doctor-more-btn"]}
-              onClick={toggleEducation}
-              aria-expanded={educationExpanded}
-            >
-              {educationExpanded
-                ? t("doctor.showLess", "Show less")
-                : t("doctor.showMore", "More")}
-            </button>
-          )}
-        </>
-      )}
+            <h2 className={styles["doctor-name"]}>{doctorName}</h2>
+          </Link>
+        )}
 
-      <p className={hasFee ? styles["doctor-fee"] : styles["doctor-fee-muted"]}>
-        {feeText}
-      </p>
+        {metaRows.length ? (
+          <ul className={styles["doctor-meta"]}>
+            {metaRows.map((row) => (
+              <li
+                key={row.key}
+                className={styles["doctor-meta-row"]}
+                title={row.title || row.text}
+              >
+                <i className={`fas ${row.icon}`} aria-hidden="true" />
+                <span>{row.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+
+        {feeRows.length ? (
+          <>
+            <p className={styles["doctor-fees-title"]}>
+              {t("doctor.feesTitle", "Consultation fees")}
+            </p>
+            <ul className={styles["doctor-fees"]}>
+              {feeRows.map((row) => (
+                <li key={`${row.name}-${row.price}`} className={styles["doctor-fee-row"]}>
+                  <span className={styles["doctor-fee-name"]}>
+                    <i className={`fas ${row.icon}`} aria-hidden="true" />
+                    <span className={styles["doctor-fee-label"]}>
+                      <span className={styles["doctor-fee-text"]}>{row.name}</span>
+                      {row.note ? (
+                        <span className={styles["doctor-fee-note"]} title={row.note}>
+                          {row.note}
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                  <span
+                    className={
+                      row.price === 0
+                        ? `${styles["doctor-fee-price"]} ${styles["doctor-fee-price--free"]}`
+                        : styles["doctor-fee-price"]
+                    }
+                  >
+                    {row.price === null
+                      ? "—"
+                      : row.price === 0
+                      ? t("doctor.free", "Free")
+                      : `₹${row.price}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        ) : (
+          <p className={styles["doctor-fees-empty"]}>
+            {t("doctor.feeNotListed", "Fee details not listed")}
+          </p>
+        )}
+      </div>
 
       <div className={styles["doctor-card-footer"]}>
         <ConsultationButton
-          path={bookPath}
+          path={preview ? undefined : bookPath}
           className={styles["book-button"]}
           onClick={(event) => {
+            event.preventDefault();
             event.stopPropagation();
-            router.push(bookPath);
+            if (!preview) router.push(bookPath);
           }}
         >
-          {t("doctor.bookConsultation")}
+          {t("doctor.bookConsultation", "Book Now")}
         </ConsultationButton>
-        <ConsultationButton
-          variant="outline"
-          className={styles["profile-button"]}
+
+        <button
+          type="button"
+          className={styles["doctor-profile-link"]}
           onClick={(event) => {
+            event.preventDefault();
             event.stopPropagation();
-            handleViewProfile();
+            openProfile();
           }}
         >
           {t("doctor.viewProfile", "View Profile")}
-        </ConsultationButton>
+          <i className="fas fa-arrow-right" aria-hidden="true" />
+        </button>
       </div>
     </article>
   );
 };
 
 export default DoctorCard;
+

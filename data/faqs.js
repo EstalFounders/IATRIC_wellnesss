@@ -102,7 +102,15 @@ export const faqGroups = [
   },
   {
     title: "General Physician",
-    service: ["General Physician", "general-physician", "physician"],
+    service: [
+      "General Physician",
+      "general-physician",
+      "physician",
+      // The homepage strip and /all-departments publish this name on its own; it is
+      // the same department, so it shows the same FAQ block.
+      "Internal Medicine",
+      "internal-medicine",
+    ],
     items: [
       {
         question: "What does a General Physician treat?",

@@ -18,6 +18,51 @@
     box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
   }
 
+/* "No slots left today" dialog (AvailableSlotsModel). The overlay is a fixed
+   100vh box, so the dialog itself has to cap its height and scroll: three slot
+   cards plus a header overflow a 390x844 phone and used to be unreachable. */
+.slotsDialog {
+  position: relative;
+  max-width: 720px;
+  max-height: 90vh;
+  margin: 16px;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.slotsClose {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid #e5e7e1;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #4d5a41;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.slotsClose:hover {
+  background: #3b5f1d;
+  border-color: #3b5f1d;
+  color: #ffffff;
+}
+
+.slotsClose:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 2px;
+}
+
   .requestOtp {
 font-size: 32px;
 font-weight: 600;

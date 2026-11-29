@@ -34,6 +34,11 @@ import { doctorDisplayName } from "../../../utils/doctorName";
 const STAMP_INK = "#1a56db";
 const STAMP_INK_RGB = [26, 86, 219];
 
+// The stamp layout is measured in the caller's unit - millimetres for jsPDF,
+// which is what the PDF renderer uses - while jsPDF's `setFontSize` always
+// speaks points. One millimetre is 72/25.4 points.
+const MM_TO_PT = 72 / 25.4;
+
 /**
  * The lines printed on the standard stamp, top to bottom:
  * NAME / SPECIALIZATION / REG. NO. Every doctor profile gets the same stamp
@@ -284,7 +289,10 @@ export function drawStampOnPdf(doc, input, x, y, w = 40, h = 24, opts = {}) {
   // bold, specialization + registration number regular.
   layoutStampStack(input, w, h).forEach((block) => {
     doc.setFont("helvetica", block.weight === "bold" ? "bold" : "normal");
-    doc.setFontSize(block.fs);
+    // `block.fs` is millimetres (the stamp box unit), `setFontSize` is points.
+    // Passing millimetres straight through printed the stamp at a third of the
+    // preview size (2.6 pt instead of 7.4 pt) - i.e. almost invisible.
+    doc.setFontSize(block.fs * MM_TO_PT);
     block.lines.forEach((line, index) =>
       doc.text(line, cx, y + block.firstBaseline + index * block.lh, {
         align: "center",

@@ -125,6 +125,20 @@ const appointmentSchema = new mongoose.Schema({
     type: Date,
     default: null,
   },
+  // The reminder job stamps each leg on its own, so a failing doctor number
+  // cannot make the patient's reminder go out again on the next tick (the old
+  // single `reminderSentAt` did exactly that). `reminderSentAt` above stays the
+  // "nothing left to send" marker and is still written once both legs are done.
+  // `{field: null}` in a query also matches documents without the field, so no
+  // migration is needed for existing appointments.
+  patientReminderSentAt: {
+    type: Date,
+    default: null,
+  },
+  doctorReminderSentAt: {
+    type: Date,
+    default: null,
+  },
 });
 
 // Use a unique model identifier

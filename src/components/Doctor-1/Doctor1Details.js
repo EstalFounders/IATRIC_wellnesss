@@ -1,54 +1,83 @@
 import Image from "next/image";
-import { imageBlurDataUrl } from "../../constant";
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useSelector } from "react-redux";
 
-import { formatEducationTrainingLabel } from "../../customUtils/educationTraining";
+import { imageBlurDataUrl } from "../../constant";
+import { useLanguage } from "../../i18n/LanguageContext";
+import { parseEducationTraining } from "../../customUtils/educationTraining";
 import {
   documentKind,
   isPdfUrl,
   isPreviewableImageUrl,
 } from "../../customUtils/imageUpload";
-import { formatWorkExperienceLabel } from "../../customUtils/workExperience";
-import { formatLanguagesLabel } from "../../customUtils/languages";
+import { parseLanguages } from "../../customUtils/languages";
+import {
+  parseTotalYearsOfExperience,
+  parseWorkExperience,
+} from "../../customUtils/workExperience";
 import { formatWorkDaysLabel } from "../../customUtils/workDays";
+import { isDoctorAvailableOn } from "../filterbar/filterDoctors";
+import { formatTime } from "../helper";
 import { doctorDisplayName } from "../../utils/doctorName";
-import { formatConsultationTypePrices } from "../../utils/consultationFee";
+import { toConsultationTypeEntries } from "../../utils/consultationFee";
+import {
+  doctorSpecialities,
+  doctorSpecialityLabel,
+} from "../../utils/doctorSpeciality";
+import styles from "./Doctor1Details.module.css";
 
 /** Missing / unreadable picture: the bundled avatar instead of a broken image. */
 const FALLBACK_PHOTO = "images/doctor-1.jpg";
 
+/** "₹345", or the localised "Free" for a consultation the doctor gives away. */
+const priceLabel = (value, freeLabel) =>
+  value === 0 ? freeLabel : `₹${value}`;
+
 /**
- * A certificate stored as a PDF (or any other document) cannot be rendered by
- * `next/image`, so it becomes a card that opens the file in a new tab. The link
- * is the whole card, so nothing is hidden behind a tiny target.
+ * One white card per topic. Every block goes through it so the page keeps the
+ * same rhythm whether a profile is full or only carries an overview.
  */
-const documentCardStyle = {
-  display: "flex",
-  flexDirection: "column",
-  alignItems: "center",
-  justifyContent: "center",
-  gap: "6px",
-  minHeight: "200px",
-  padding: "18px 14px",
-  border: "1px solid #dbe3ea",
-  borderRadius: "10px",
-  background: "#f7fafc",
-  color: "#1d4ed8",
-  textAlign: "center",
-  textDecoration: "none",
-};
+const DetailSection = ({ icon, title, children }) => (
+  <section className={styles.section}>
+    <h2 className={styles.sectionHeading}>
+      <span className={styles.sectionIcon} aria-hidden="true">
+        <i className={`fas ${icon}`} />
+      </span>
+      {title}
+    </h2>
+    {children}
+  </section>
+);
 
 const Doctor1Details = () => {
   const doctorInfo = useSelector((state) => state.allDoctorS.doctorInfo) || {};
+  const { t } = useLanguage();
+  // The speciality captured in Add Doctor step 2 (`expertise`), falling back to the
+  // legacy services list - the exact accessor the public doctor cards use, so the
+  // card and this page always name the same speciality.
+  const specialities = doctorSpecialities(doctorInfo);
+  const specialityLabel = doctorSpecialityLabel(doctorInfo);
   // A stored object can still be a document (legacy records uploaded before the
   // API refused them) or fail to load, so the <img> needs a fallback.
   const [photoFailed, setPhotoFailed] = useState(false);
   const [brokenCertificates, setBrokenCertificates] = useState([]);
+  // `{ url, index }` while a certificate is enlarged, `null` at rest. Kept in
+  // component state so Esc / a backdrop click can close it.
+  const [lightbox, setLightbox] = useState(null);
+  const closeLightbox = useCallback(() => setLightbox(null), []);
+
+  useEffect(() => {
+    if (!lightbox) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") closeLightbox();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [lightbox, closeLightbox]);
+
   const {
     name,
-    expertise,
     overview,
     educationTraining,
     workExperience,
@@ -58,218 +87,494 @@ const Doctor1Details = () => {
     doctorRegistrationNo,
     price,
     profilePictureUrl,
-    serviceOffered,
     slotStartTime,
     slotEndTime,
     consultationType,
+    totalyearofexperience,
   } = doctorInfo;
 
-  const feesLabel =
-    formatConsultationTypePrices(consultationType) ||
-    (price ? `₹${price}` : "");
+  const doctorName = name ? doctorDisplayName(name) : "";
+  const freeLabel = t("doctor.free", "Free");
 
-  console.log("Doctor Info: in doctor details page", doctorInfo);
+  const languages = parseLanguages(language);
+  const education = parseEducationTraining(educationTraining);
+  const experience = parseWorkExperience(workExperience);
+  const experienceYears = parseTotalYearsOfExperience(totalyearofexperience);
+  const workDaysLabel = formatWorkDaysLabel(workDays);
+  // `slotStartTime` / `slotEndTime` are stored as full ISO strings, so they go
+  // through the same `formatTime` helper the timetable uses (IST, 12-hour).
+  const slotsLabel =
+    slotStartTime && slotEndTime
+      ? `${formatTime(slotStartTime)} – ${formatTime(slotEndTime)}`
+      : "";
+
+  // One row per consultation type with a configured price, so the fee is never
+  // crammed into a sentence again. `toConsultationTypeEntries` already resolves
+  // the doctor override -> type default -> ₹0 order.
+  const feeRows = toConsultationTypeEntries(consultationType).filter(
+    (row) => row.price !== null
+  );
+  const startingPrice = feeRows.length
+    ? Math.min(...feeRows.map((row) => row.price))
+    : null;
+  const legacyFeeLabel = !feeRows.length && price ? `₹${price}` : "";
+
+  const bookingHref = `/appointment?doctorId=${doctorInfo._id || ""}`;
+  const slotsHref = `/timetable?doctorId=${doctorInfo._id || ""}`;
+  const availableToday = isDoctorAvailableOn(doctorInfo, new Date());
+
+  const certificates = Array.isArray(diplomasCertificatesUrls)
+    ? diplomasCertificatesUrls.filter(Boolean)
+    : [];
+
+  // Compact "At a glance" cards - only the facts that exist, so the section
+  // disappears instead of printing "Not provided".
+  const glanceRows = [
+    {
+      key: "expertise",
+      icon: "fa-user-md",
+      label: t("doctorInfo.glanceExpertise", "Areas of expertise"),
+      values: specialities,
+    },
+    {
+      key: "languages",
+      icon: "fa-language",
+      label: t("doctorInfo.glanceLanguages", "Languages"),
+      values: languages,
+    },
+    {
+      key: "registration",
+      icon: "fa-id-badge",
+      label: t("doctorInfo.glanceRegistration", "Registration no."),
+      values: doctorRegistrationNo ? [doctorRegistrationNo] : [],
+    },
+    {
+      key: "workdays",
+      icon: "fa-calendar-check",
+      label: t("doctorInfo.glanceWorkDays", "Working days"),
+      values: workDaysLabel ? [workDaysLabel] : [],
+    },
+  ].filter((row) => row.values.length);
 
   // Opening the page directly (refresh, bookmark) leaves no doctor in the store.
   if (!name) {
     return (
-      <div style={{ padding: "80px 20px", textAlign: "center" }}>
-        <p>This doctor profile could not be found.</p>
-        <Link href="/all-doctors">View all doctors</Link>
+      <div className={`${styles.page} ${styles.missing}`}>
+        <p>{t("doctorInfo.missing", "This doctor profile could not be found.")}</p>
+        <Link href="/all-doctors" className={styles.primaryCta}>
+          {t("doctorInfo.backToDoctors", "View all doctors")}
+        </Link>
       </div>
     );
   }
 
   return (
-    <>
-      <section
-        id="doctor-breadcrumbs"
-        className="bg-fixed doctor-details-section division"
-      >
-        <div className="container">
-          <div className="row">
-            <div className="col-md-7 offset-md-5">
-              <div className="doctor-data white-color">
-                {/* Name */}
-                <h2 className="h2-xs">{doctorDisplayName(name)}</h2>
-                <h5 className="h5-md">{expertise}</h5>
+    <div className={styles.page}>
+      {/* ------------------------------------------------------- identity --- */}
+      <section className={styles.header}>
+        <div className={styles.container}>
+          <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+            <Link href="/">{t("doctorInfo.breadcrumbHome", "Home")}</Link>
+            <span aria-hidden="true">/</span>
+            <Link href="/all-doctors">
+              {t("doctorInfo.breadcrumbDoctors", "Our Doctors")}
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className={styles.breadcrumbCurrent} aria-current="page">
+              {doctorName}
+            </span>
+          </nav>
+
+          <div className={styles.identity}>
+            <div className={styles.photoWrap}>
+              <Image
+                placeholder="blur"
+                blurDataURL={imageBlurDataUrl}
+                width={320}
+                height={320}
+                sizes="(max-width: 575px) 96px, (max-width: 991px) 132px, 180px"
+                className={styles.photo}
+                src={
+                  isPreviewableImageUrl(profilePictureUrl) && !photoFailed
+                    ? profilePictureUrl
+                    : FALLBACK_PHOTO
+                }
+                alt={doctorName}
+                onError={() => setPhotoFailed(true)}
+              />
+            </div>
+
+            <div className={styles.identityBody}>
+              <h1 className={styles.name}>{doctorName}</h1>
+              {specialities.length ? (
+                <ul className={styles.specialities}>
+                  {specialities.map((speciality, index) => (
+                    <li
+                      key={`${speciality}-${index}`}
+                      className={styles.specialityChip}
+                    >
+                      {speciality}
+                    </li>
+                  ))}
+                </ul>
+              ) : specialityLabel ? (
+                <p className={styles.specialityFallback}>{specialityLabel}</p>
+              ) : null}
+              <div className={styles.metaRow}>
+                <span
+                  className={styles.availability}
+                  data-available={availableToday ? "true" : "false"}
+                >
+                  <span className={styles.availabilityDot} aria-hidden="true" />
+                  {availableToday
+                    ? t("doctor.availableToday", "Available Today")
+                    : t(
+                        "doctor.availabilityNotListed",
+                        "Availability not listed"
+                      )}
+                </span>
+                {workDaysLabel ? (
+                  <span className={styles.metaItem}>
+                    <i className="far fa-clock" aria-hidden="true" />
+                    {workDaysLabel}
+                    {slotsLabel ? ` · ${slotsLabel}` : ""}
+                  </span>
+                ) : null}
+                {experienceYears > 0 ? (
+                  <span className={styles.metaItem}>
+                    <i className="fas fa-briefcase" aria-hidden="true" />
+                    {t("doctor.experienceYears", "{n} years", {
+                      n: experienceYears,
+                    })}{" "}
+                    {t("doctorInfo.experienceSuffix", "experience")}
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>
-          {/* End row */}
         </div>
-        {/* End container */}
       </section>
-      <section
-        id="doctor-1-details"
-        className="doctor-details-section division"
-      >
-        <div className="container">
-          <div className="row">
-            {/* DOCTOR PHOTO */}
-            <div className="col-md-5">
-              <div className="doctor-photo mb-40">
-                {/* Photo */}
-                <Image
-                  placeholder="blur"
-                  blurDataURL={imageBlurDataUrl}
-                  width={300}
-                  height={300}
-                  className="img-fluid rounded-circle"
-                  src={
-                    isPreviewableImageUrl(profilePictureUrl) && !photoFailed
-                      ? profilePictureUrl
-                      : FALLBACK_PHOTO
-                  }
-                  alt="doctor-foto"
-                  onError={() => setPhotoFailed(true)}
-                />
-                {/* Doctor Info */}
-                <div className="doctor-info">
-                  <table className="table table-striped">
-                    <tbody>
-                      <tr>
-                        <td>Areas of Expertise</td>
-                        <td>
-                          {serviceOffered.map((service, index) => (
-                            <span key={index}>
-                              <i className="fas fa-angle-double-right" />
-                              {service}
+
+      {/* --------------------------------------------------------- details --- */}
+      <section className={styles.body}>
+        <div className={styles.container}>
+          <div className={styles.layout}>
+            {/* Fee + actions. Sticky on desktop, first in the flow on mobile. */}
+            <aside className={styles.bookingColumn}>
+              <div className={styles.bookingCard}>
+                <h2 className={styles.bookingTitle}>
+                  {t("doctorInfo.bookTitle", "Book a consultation")}
+                </h2>
+                <p className={styles.bookingNote}>
+                  {t(
+                    "doctorInfo.bookNote",
+                    "Pick a consultation type to see the price and continue."
+                  )}
+                </p>
+
+                <div className={styles.feeList}>
+                  {feeRows.length ? (
+                    feeRows.map((row, index) => (
+                      <Link
+                        key={`${row.name}-${index}`}
+                        href={`${bookingHref}&type=${encodeURIComponent(
+                          row.name
+                        )}`}
+                        className={styles.feeRow}
+                      >
+                        <span className={styles.feeName}>
+                          {row.name}
+                          {row.clinicName || row.clinicLocation ? (
+                            <small className={styles.feeNote}>
+                              {[row.clinicName, row.clinicLocation]
+                                .filter(Boolean)
+                                .join(" · ")}
+                            </small>
+                          ) : null}
+                        </span>
+                        <span className={styles.feePrice}>
+                          {priceLabel(row.price, freeLabel)}
+                          <i className="fas fa-chevron-right" aria-hidden="true" />
+                        </span>
+                      </Link>
+                    ))
+                  ) : (
+                    <p className={styles.emptyNote}>
+                      {legacyFeeLabel ||
+                        t("doctor.feeNotListed", "Fee details not listed")}
+                    </p>
+                  )}
+                </div>
+
+                <div className={styles.hours}>
+                  <i className="far fa-clock" aria-hidden="true" />
+                  <span>
+                    {workDaysLabel ||
+                      t(
+                        "doctor.availabilityNotListed",
+                        "Availability not listed"
+                      )}
+                    {slotsLabel ? ` · ${slotsLabel}` : ""}
+                  </span>
+                </div>
+
+                <Link href={bookingHref} className={styles.primaryCta}>
+                  {t("doctorInfo.bookCta", "Book an appointment")}
+                </Link>
+                <Link href={slotsHref} className={styles.secondaryCta}>
+                  {t("doctorInfo.slotsCta", "View available slots")}
+                </Link>
+                <p className={styles.trust}>
+                  <i className="fas fa-award" aria-hidden="true" />
+                  {t(
+                    "doctorInfo.trust",
+                    "Verified doctor · prescription after every consultation"
+                  )}
+                </p>
+              </div>
+            </aside>
+
+            <div className={styles.content}>
+              {overview ? (
+                <DetailSection
+                  icon="fa-stethoscope"
+                  title={t("doctorInfo.overview", "Overview")}
+                >
+                  <p className={styles.prose}>{overview}</p>
+                </DetailSection>
+              ) : null}
+
+              {glanceRows.length ? (
+                <DetailSection
+                  icon="fa-list-ul"
+                  title={t("doctorInfo.glanceTitle", "At a glance")}
+                >
+                  <div className={styles.glanceGrid}>
+                    {glanceRows.map((row) => (
+                      <div key={row.key} className={styles.glanceItem}>
+                        <span className={styles.glanceLabel}>
+                          <i className={`fas ${row.icon}`} aria-hidden="true" />
+                          {row.label}
+                        </span>
+                        <div className={styles.chipRow}>
+                          {row.values.map((value) => (
+                            <span key={value} className={styles.chip}>
+                              {value}
                             </span>
                           ))}
-                        </td>
-                      </tr>
-                      <tr>
-                        <td>Consultation Fee</td>
-                        <td>{feesLabel || "Not provided"}</td>
-                      </tr>
-                      <tr>
-                        <td>Language(s)</td>
-                        <td>{formatLanguagesLabel(language)}</td>
-                      </tr>
-                      <tr>
-                        <td>Registration No.</td>
-                        <td>{doctorRegistrationNo || "Not provided"}</td>
-                      </tr>
-                      <tr className="last-tr">
-                        <td>Work Days</td>
-                        <td>{formatWorkDaysLabel(workDays) || "Not specified"}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                {/* End Doctor Info */}
-                {/* Doctor Contacts */}
-
-                {/* Buttons */}
-                <div className="doctor-photo-btn text-center">
-                  <Link
-                    legacyBehavior
-                    href={`/appointment?doctorId=${doctorInfo._id || ""}`}
-                  >
-                    <a className="btn btn-md btn-blue blue-hover">
-                      Book an Appointment
-                    </a>
-                  </Link>
-                  <Link
-                    legacyBehavior
-                    href={`/timetable?doctorId=${doctorInfo._id || ""}`}
-                  >
-                    <a className="btn btn-md btn-tra-grey grey-hover">
-                      View Available Slot
-                    </a>
-                  </Link>
-                </div>
-              </div>
-            </div>
-            {/* END DOCTOR PHOTO */}
-            {/* DOCTOR'S BIO */}
-            <div className="col-md-7">
-              <div className="doctor-bio">
-                {/* Title */}
-                <h5 className="h5-md blue-color">Overview</h5>
-                {/* Text - doctor's overview from the API response */}
-                <p>{overview || "Not provided"}</p>
-
-                {/* Title */}
-                <h5 className="h5-md blue-color">Education + Trainings</h5>
-                {/* Text - `educationTraining` is an array of entries */}
-                <p>{formatEducationTrainingLabel(educationTraining)}</p>
-
-                <h5 className="h5-md blue-color">Work Experience</h5>
-                {/* Text - `workExperience` is an array of entries */}
-                <p>{formatWorkExperienceLabel(workExperience)}</p>
-
-                {/* CERTIFICATES */}
-                <div className="certificates">
-                  {/* Title */}
-                  <h5 className="h5-md blue-color">
-                    Diplomas and Certificates
-                  </h5>
-                  {/* Certificate Preview */}
-                  <div className="row">
-                    {/* Certificate Image, or a card for a PDF/document */}
-                    {(diplomasCertificatesUrls || []).map((url, index) => (
-                      <div className="col-md-4" key={index}>
-                        <div className="certificate-preview mb-30">
-                          {documentKind(url) === "image" &&
-                          !brokenCertificates.includes(index) ? (
-                            <Image
-                              placeholder="blur"
-                              blurDataURL={imageBlurDataUrl}
-                              width={300}
-                              height={200}
-                              className="img-fluid"
-                              src={url}
-                              alt={`Certificate ${index + 1}`}
-                              onError={() =>
-                                setBrokenCertificates((previous) =>
-                                  previous.includes(index)
-                                    ? previous
-                                    : [...previous, index]
-                                )
-                              }
-                            />
-                          ) : (
-                            <a
-                              href={url}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={documentCardStyle}
-                            >
-                              <i
-                                className={`fas ${
-                                  isPdfUrl(url)
-                                    ? "fa-file-pdf"
-                                    : "fa-file-alt"
-                                }`}
-                                style={{ fontSize: "34px" }}
-                              />
-                              <span className="fw-semibold">
-                                Certificate {index + 1}
-                              </span>
-                              <small>
-                                {isPdfUrl(url) ? "PDF document" : "Document"} -
-                                open in a new tab
-                              </small>
-                            </a>
-                          )}
                         </div>
                       </div>
                     ))}
                   </div>
-                </div>
-                {/* END CERTIFICATES */}
-              </div>
+                </DetailSection>
+              ) : null}
+
+
+              {education.length ? (
+                <DetailSection
+                  icon="fa-graduation-cap"
+                  title={t("doctorInfo.education", "Education & Training")}
+                >
+                  <ul className={styles.bulletList}>
+                    {education.map((entry) => (
+                      <li key={entry}>
+                        <i
+                          className="fas fa-angle-double-right"
+                          aria-hidden="true"
+                        />
+                        <span>{entry}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </DetailSection>
+              ) : null}
+
+              {experience.length ? (
+                <DetailSection
+                  icon="fa-briefcase"
+                  title={t("doctorInfo.workExperience", "Work Experience")}
+                >
+                  <ul className={styles.bulletList}>
+                    {experience.map((entry) => (
+                      <li key={entry}>
+                        <i
+                          className="fas fa-angle-double-right"
+                          aria-hidden="true"
+                        />
+                        <span>{entry}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </DetailSection>
+              ) : null}
+
+              {certificates.length ? (
+                <DetailSection
+                  icon="fa-certificate"
+                  title={t(
+                    "doctorInfo.certificates",
+                    "Diplomas & Certificates"
+                  )}
+                >
+                  <div className={styles.certGrid}>
+                    {certificates.map((url, index) => {
+                      const isImage =
+                        documentKind(url) === "image" &&
+                        !brokenCertificates.includes(index);
+                      const certificateName = `${t(
+                        "doctorInfo.certificate",
+                        "Certificate"
+                      )} ${index + 1}`;
+
+                      // A PDF (or a document that failed to load) opens in a new
+                      // tab; only real images get the lightbox.
+                      if (!isImage) {
+                        return (
+                          <a
+                            key={`${url}-${index}`}
+                            href={url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className={styles.docCard}
+                          >
+                            <i
+                              className={`fas ${
+                                isPdfUrl(url)
+                                  ? "fa-file-pdf"
+                                  : "fa-file-alt"
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className={styles.docTitle}>
+                              {certificateName}
+                            </span>
+                            <small>
+                              {isPdfUrl(url)
+                                ? t("doctorInfo.pdfDocument", "PDF document")
+                                : t("doctorInfo.document", "Document")}{" "}
+                              · {t("doctorInfo.opensNewTab", "opens in a new tab")}
+                            </small>
+                          </a>
+                        );
+                      }
+
+                      return (
+                        <button
+                          type="button"
+                          key={`${url}-${index}`}
+                          className={styles.certButton}
+                          onClick={() => setLightbox({ url, index })}
+                          aria-label={`${t(
+                            "doctorInfo.enlarge",
+                            "Enlarge"
+                          )} ${certificateName}`}
+                        >
+                          <Image
+                            placeholder="blur"
+                            blurDataURL={imageBlurDataUrl}
+                            width={400}
+                            height={300}
+                            sizes="(max-width: 575px) 45vw, 240px"
+                            className={styles.certImage}
+                            src={url}
+                            alt={certificateName}
+                            onError={() =>
+                              setBrokenCertificates((previous) =>
+                                previous.includes(index)
+                                  ? previous
+                                  : [...previous, index]
+                              )
+                            }
+                          />
+                          <span className={styles.zoomBadge} aria-hidden="true">
+                            <i className="fas fa-search-plus" />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </DetailSection>
+              ) : null}
+
+              {!overview &&
+              !glanceRows.length &&
+              !education.length &&
+              !experience.length &&
+              !certificates.length ? (
+                <DetailSection
+                  icon="fa-info-circle"
+                  title={t("doctorInfo.glanceTitle", "At a glance")}
+                >
+                  <p className={styles.emptyNote}>
+                    {t(
+                      "doctorInfo.emptyDetails",
+                      "This doctor's profile details will be updated soon."
+                    )}
+                  </p>
+                </DetailSection>
+              ) : null}
             </div>
-            {/* END DOCTOR BIO */}
           </div>
-          {/* End row */}
         </div>
-        {/* End container */}
       </section>
-    </>
+
+
+      {/* Mobile-only action bar: price + one tap to book. */}
+      <div className={styles.mobileBar}>
+        <div className={styles.mobilePrice}>
+          <span className={styles.mobilePriceValue}>
+            {startingPrice !== null
+              ? priceLabel(startingPrice, freeLabel)
+              : legacyFeeLabel || "—"}
+          </span>
+          <span className={styles.mobilePriceLabel}>
+            {startingPrice !== null
+              ? t("doctorInfo.startingFrom", "starting from")
+              : t("doctor.feeNotListed", "Fee details not listed")}
+          </span>
+        </div>
+        <Link href={bookingHref} className={styles.mobileCta}>
+          {t("doctorInfo.bookCtaShort", "Book appointment")}
+        </Link>
+      </div>
+
+      {lightbox ? (
+        <div
+          className={styles.lightbox}
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${t("doctorInfo.certificate", "Certificate")} ${
+            lightbox.index + 1
+          }`}
+          onClick={closeLightbox}
+        >
+          <button
+            type="button"
+            className={styles.lightboxClose}
+            onClick={closeLightbox}
+            aria-label={t("doctorInfo.close", "Close")}
+          >
+            <i className="fas fa-times" aria-hidden="true" />
+          </button>
+          <figure
+            className={styles.lightboxFrame}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <Image
+              src={lightbox.url}
+              alt={`${t("doctorInfo.certificate", "Certificate")} ${
+                lightbox.index + 1
+              }`}
+              fill
+              sizes="94vw"
+              className={styles.lightboxImage}
+            />
+          </figure>
+        </div>
+      ) : null}
+    </div>
   );
 };
 
 export default Doctor1Details;
+

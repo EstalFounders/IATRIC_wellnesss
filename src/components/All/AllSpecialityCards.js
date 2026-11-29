@@ -28,6 +28,7 @@ import { useDoctors } from "../../customUtils/useDoctors";
 const ICON_BY_NAME = {
   "general physician": GeneralPhysician,
   "general medicine": GeneralPhysician,
+  "internal medicine": GeneralPhysician,
   pediatrics: PediatricsIcon,
   paediatrics: PediatricsIcon,
   cardiology: CardiologyIcon,
@@ -116,13 +117,25 @@ export const DEFAULT_SPECIALITIES = [
     icon: "pulmonology",
   },
   {
-    id: "general-medicine",
-    slug: "general-medicine",
-    name: "General Medicine",
-    description: "Everyday check-ups, diagnosis and primary care.",
+    id: "general-physician",
+    slug: "general-physician",
+    name: "General Physician",
+    description: "Everyday check-ups, fever, BP, diabetes and primary care.",
     doctors: 18,
     color: "#0b7285",
-    icon: "general-medicine",
+    icon: "general physician",
+  },
+  {
+    // A separate card (not a rename of the one above) because patients search for
+    // both names. It lists the same doctors through SPECIALITY_ALIASES below.
+    id: "internal-medicine",
+    slug: "internal-medicine",
+    name: "Internal Medicine",
+    description:
+      "Adult medicine: complex symptoms, chronic disease and specialist referrals.",
+    doctors: 18,
+    color: "#0b7285",
+    icon: "internal medicine",
   },
   {
     id: "gynaecology",
@@ -242,6 +255,9 @@ const serviceMatches = (offeredService, serviceKey) => {
 // Card names that differ from the doctor's `serviceOffered` spelling.
 const SPECIALITY_ALIASES = {
   "general medicine": "general physician",
+  // No doctor is filed under "Internal Medicine" yet, so the card reuses the
+  // general-physician roster instead of always showing 0.
+  "internal medicine": "general physician",
   paediatrics: "pediatrics",
   dermatology: "dermatologist",
 };

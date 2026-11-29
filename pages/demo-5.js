@@ -44,6 +44,17 @@ const Demo5 = () => {
         <AnimatedSection animation="fadeInUp" delay={0.1}>
           <HealthPathTeam />
         </AnimatedSection>
+        {/* The 3 booking steps sit right under "OUR HEALTHPATH EXPERTS": the visitor
+            has just seen who is available, so this explains what happens next.
+            Not between the hero and About: `#about-2` is pulled up -120px over the
+            hero (public/css/style.css) and would overlap this block instead. */}
+        <AnimatedSection animation="fadeInUp" delay={0.1}>
+          <HowItWorks
+            variant="booking"
+            subtitle
+            cta="/appointment?service=Book_Consultation"
+          />
+        </AnimatedSection>
         <AnimatedSection animation="fadeInUp" delay={0.1}>
           <CommonHealthConcerns />
         </AnimatedSection>

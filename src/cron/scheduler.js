@@ -92,7 +92,14 @@ const startCronJobs = ({ hostname, port, jobList = jobs }) => {
     );
     scheduledTasks.set(job.name, task);
     started.push(job.name);
-    console.log(`[CRON] ${job.name} scheduled "${job.schedule}" -> ${job.path}`);
+    // The timezone is printed because a missing one used to make node-cron read
+    // the (UTC) VPS clock: "0,20,40 9-23 * * *" then ran 14:30-05:00 IST and no
+    // morning reminder was ever sent. Seeing it in the boot log proves the fix.
+    console.log(
+      `[CRON] ${job.name} scheduled "${job.schedule}" (${
+        job.timezone || "process clock"
+      }) -> ${job.path}`,
+    );
   }
 
   console.log(
