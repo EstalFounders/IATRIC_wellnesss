@@ -18,6 +18,7 @@ import { appointment_status, price_symbol } from "../../../../constant";
 import { extractTime, formatIstDate } from "../../utils/helper";
 import { statusLabel, statusPillClass } from "../appointmentStatus";
 import styles from "../../css/HomePage.module.css";
+import { recordingUrls } from "../../../../utils/recordingUrls";
 
 const PRESCRIPTION_ROUTE = "/registerDoc/prescription";
 const VIEW_ALL_ROUTE = "/registerDoc/viewAllAppointment";
@@ -190,17 +191,11 @@ const AppointmentsTable = ({
                             >
                               Prescription
                             </button>
-                            {appointment.recordingURL ? (
-                              <a
-                                className={styles.rowBtn}
-                                href={appointment.recordingURL}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title="Watch the consultation recording"
-                              >
-                                Recording
+                            {recordingUrls(appointment.recordingURL).map((url, index, recordings) => (
+                              <a key={url} className={styles.rowBtn} href={url} target="_blank" rel="noopener noreferrer" title="Watch the consultation recording">
+                                Recording{recordings.length > 1 ? ` ${index + 1}` : ""}
                               </a>
-                            ) : null}
+                            ))}
                           </div>
                         </td>
                       </tr>

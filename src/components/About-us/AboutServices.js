@@ -13,6 +13,7 @@ import {
 } from "@mui/icons-material";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { contact_no } from "../../constant";
+import { serviceDetailsPath } from "../../customUtils/serviceLinks";
 import { openSupportWhatsAppChat } from "../../helper";
 import styles from "./css/AboutUs.module.css";
 
@@ -28,7 +29,14 @@ const SERVICES = [
   { id: "svc2", href: "/all-departments", icon: <LocalHospital fontSize="small" /> },
   { id: "svc3", href: "/labTest/homepage", icon: <Biotech fontSize="small" /> },
   { id: "svc4", href: "/medicine/homepage", icon: <Medication fontSize="small" /> },
-  { id: "svc5", href: "/nursing-staff", icon: <HomeWork fontSize="small" /> },
+  // Nurses have no list page of their own - `pages/nursing-staff/[id].js` is a
+  // profile route, so a bare `/nursing-staff` 404s. The nursing care service page
+  // hosts the roster (`NursingStaffSection`) and the booking CTA.
+  {
+    id: "svc5",
+    href: serviceDetailsPath({ name: "Nursing Care", service: "nursing-services" }),
+    icon: <HomeWork fontSize="small" />,
+  },
   { id: "svc6", href: "/all-services", icon: <Assignment fontSize="small" /> },
 ];
 
