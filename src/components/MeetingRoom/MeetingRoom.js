@@ -376,6 +376,10 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   const remoteAudioRef = useRef(null);
   const localStreamRef = useRef(null);
   const peerConnectionRef = useRef(null);
+  const remoteMediaStreamRef = useRef(null);
+  const activePeerSocketIdRef = useRef(null);
+  const peerSocketIdRef = useRef(null);
+  const reconnectTimerRef = useRef(null);
   // ICE candidates that arrive before the remote SDP description is applied
   // get buffered here and flushed right after setRemoteDescription(). Without
   // this, trickle candidates are dropped with InvalidStateError and media
@@ -454,10 +458,12 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     // ---- Room members: identifiers for the deterministic handshake ----
     const extractPeers = (participants) => {
       if (!participants || participants.length < 2) {
+        peerSocketIdRef.current = null;
         setPeerSocketId(null);
         return;
       }
       const other = participants.find((p) => p.socketId !== socket.id);
+      peerSocketIdRef.current = other?.socketId || null;
       setPeerSocketId(other?.socketId || null);
       if (other) {
         if (typeof other.isAudioOn === "boolean") setRemoteAudioOn(other.isAudioOn);
@@ -582,14 +588,23 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           peerConnectionRef.current.close();
         } catch {}
         peerConnectionRef.current = null;
+        activePeerSocketIdRef.current = null;
+        remoteMediaStreamRef.current = null;
+        pendingIceCandidatesRef.current = [];
+        if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
         setIsWebRTCConnected(false);
         setRemoteStream(null);
+      }
+      if (newCount < 2) {
+        peerSocketIdRef.current = null;
+        if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       }
     });
 
     // ---- WebRTC: receive offer (I am the ANSWERER) ----
     socket.on("webrtc-offer", async ({ offer, from }) => {
       if (from === socket.id) return; // ignore own messages
+      if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       console.log("Received WebRTC offer (I am the ANSWERER)", {
         myRole: userType,
         peerRole: from,
@@ -599,17 +614,20 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         // before answering. Without this, a slow audio-only ("Call") user
         // would never connect and the two parties could not talk.
         let waitedMs = 0;
-        for (let i = 0; i < 20 && !localStreamRef.current; i++) {
+        for (let i = 0; i < 40 && !localStreamRef.current; i++) {
           await new Promise((r) => setTimeout(r, 250));
           waitedMs += 250;
         }
         if (!localStreamRef.current) {
-          // DIAGNOSTIC: this silent bail is a top suspect for one-way audio
-          // (no answer is ever sent back to the offerer).
           console.error(
-            `[WebRTC-DIAG] ANSWERER BAILED: no local media after ${waitedMs}ms — ` +
-              "no answer sent, offerer will not receive our audio/media.",
+            `[WebRTC-DIAG] ANSWERER RETRY NEEDED: no local media after ${waitedMs}ms`,
           );
+          if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+          reconnectTimerRef.current = setTimeout(() => {
+            if (localStreamRef.current && peerSocketIdRef.current === from) {
+              socket.emit("webrtc-offer-retry", { meetingId: mid, to: from });
+            }
+          }, 1000);
           return;
         }
         const localAudio = localStreamRef.current.getAudioTracks();
@@ -619,7 +637,8 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           videoTracks: localVideo.length,
           audioEnabled: localAudio[0]?.enabled,
         });
-        const pc = createPeerConnection();
+        const pc = createPeerConnection(from);
+        if (pc.signalingState !== "stable" && pc.signalingState !== "have-remote-offer") return;
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
         await flushPendingIceCandidates(pc);
         const answer = await pc.createAnswer();
@@ -633,13 +652,14 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     // ---- WebRTC: receive answer (I am the OFFERER) ----
     socket.on("webrtc-answer", async ({ answer, from }) => {
       if (from === socket.id) return;
+      if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       console.log("Received WebRTC answer (I am the OFFERER)", {
         myRole: userType,
         peerRole: from,
       });
       try {
         const pc = peerConnectionRef.current;
-        if (pc) {
+        if (pc && pc.signalingState === "have-local-offer") {
           await pc.setRemoteDescription(new RTCSessionDescription(answer));
           await flushPendingIceCandidates(pc);
         }
@@ -654,6 +674,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     // offer/answer has been applied above.
     socket.on("webrtc-ice-candidate", async ({ candidate, from }) => {
       if (from === socket.id) return;
+      if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       try {
         const pc = peerConnectionRef.current;
         if (!pc || !candidate) return;
@@ -725,8 +746,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       socket.off("user-typing");
       socket.off("receive-file");
       socket.off("participant-left");
-       socket.off("participant-media-change", handleParticipantMediaChange);
+      socket.off("participant-media-change", handleParticipantMediaChange);
       socket.off("participant-camera-toggle");
+      if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
     };
   }, [mid, userType, isDoctor, consultation]);
 
@@ -741,12 +763,13 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   }, [mid]);
 
   // ---- Create RTCPeerConnection helper ----
-  const createPeerConnection = useCallback(() => {
-    // Close existing connection
-    if (peerConnectionRef.current) {
-      peerConnectionRef.current.close();
-      peerConnectionRef.current = null;
+  const createPeerConnection = useCallback((peerId = peerSocketId) => {
+    if (peerConnectionRef.current && activePeerSocketIdRef.current === peerId) {
+      return peerConnectionRef.current;
     }
+    if (peerConnectionRef.current) peerConnectionRef.current.close();
+    pendingIceCandidatesRef.current = [];
+    remoteMediaStreamRef.current = new MediaStream();
 
     const pc = new RTCPeerConnection({
       iceServers: [
@@ -755,29 +778,40 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       ],
     });
 
-    // Add local tracks
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => {
-        pc.addTrack(track, localStreamRef.current);
-      });
+    const localStream = localStreamRef.current;
+    const audioTrack = localStream?.getAudioTracks().find((track) => track.readyState === "live");
+    const videoTrack = localStream?.getVideoTracks().find((track) => track.readyState === "live");
+    const audioTransceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
+    audioTransceiver.sender.replaceTrack(audioTrack || null);
+    if (!isAudioOnly) {
+      const videoTransceiver = pc.addTransceiver("video", { direction: videoTrack ? "sendrecv" : "recvonly" });
+      videoTransceiver.sender.replaceTrack(videoTrack || null);
     }
+    console.log("[WebRTC-DIAG] local transceivers", {
+      audio: { track: audioTrack?.readyState || "none", enabled: audioTrack?.enabled ?? false },
+      video: { track: videoTrack?.readyState || "none", enabled: videoTrack?.enabled ?? false },
+    });
 
     // Handle incoming remote stream
     pc.ontrack = (event) => {
-      const incomingStream = event.streams[0];
+      const incomingStream = remoteMediaStreamRef.current;
+      const incomingTrack = event.track;
+      if (!incomingStream || !incomingTrack) return;
+      if (!incomingStream.getTracks().some((track) => track.id === incomingTrack.id)) {
+        incomingStream.addTrack(incomingTrack);
+      }
       console.log("[WebRTC-DIAG] ontrack fired", {
-        hasRemoteStream: !!incomingStream,
-        audioTrackCount: incomingStream?.getAudioTracks?.().length || 0,
-        videoTrackCount: incomingStream?.getVideoTracks?.().length || 0,
+        hasRemoteStream: true,
+        audioTrackCount: incomingStream.getAudioTracks().length,
+        videoTrackCount: incomingStream.getVideoTracks().length,
         myRole: isDoctor ? "doctor" : "patient",
       });
-      const [remoteStream] = event.streams;
-      setRemoteStream(remoteStream);
+      setRemoteStream(incomingStream);
       if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = remoteStream;
+        remoteVideoRef.current.srcObject = incomingStream;
       }
       if (remoteAudioRef.current) {
-        remoteAudioRef.current.srcObject = remoteStream;
+        remoteAudioRef.current.srcObject = incomingStream;
         remoteAudioRef.current.play().catch((err) => {
           console.warn("Remote audio playback requires interaction:", err);
           setRemoteAudioPlaybackError(true);
@@ -786,15 +820,10 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       setIsWebRTCConnected(true);
 
       // Keep remote camera/mic UI state in sync with the actual incoming tracks
-      const videoTrack = remoteStream?.getVideoTracks?.()[0];
-      const audioTrack = remoteStream?.getAudioTracks?.()[0];
-      if (videoTrack) {
-        videoTrack.addEventListener("ended", () => setRemoteVideoOn(false));
-      }
-      if (audioTrack) {
-        audioTrack.addEventListener("ended", () => setRemoteAudioPlaybackError(true));
-        audioTrack.addEventListener("mute", () => console.warn("Remote audio track muted by transport"));
-        audioTrack.addEventListener("unmute", () => setRemoteAudioPlaybackError(false));
+      incomingTrack.addEventListener("ended", () => console.warn(`[WebRTC-DIAG] remote ${incomingTrack.kind} track ended`), { once: true });
+      if (incomingTrack.kind === "audio") {
+        incomingTrack.addEventListener("mute", () => console.warn("Remote audio track muted by transport"));
+        incomingTrack.addEventListener("unmute", () => setRemoteAudioPlaybackError(false));
       }
     };
 
@@ -826,17 +855,32 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         console.warn("[WebRTC-DIAG] ICE connection lost; resetting peer state");
         if (peerConnectionRef.current === pc) {
           peerConnectionRef.current = null;
+          activePeerSocketIdRef.current = null;
           pendingIceCandidatesRef.current = [];
+          remoteMediaStreamRef.current = null;
           setIsWebRTCConnected(false);
           setRemoteStream(null);
+          if (participantCount >= 2 && localStreamRef.current && peerSocketIdRef.current) {
+            if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+            const reconnectPeerId = peerSocketIdRef.current;
+            reconnectTimerRef.current = setTimeout(() => {
+              setPeerSocketId(null);
+              peerSocketIdRef.current = null;
+              setTimeout(() => {
+                peerSocketIdRef.current = reconnectPeerId;
+                setPeerSocketId(reconnectPeerId);
+              }, 0);
+            }, 500);
+          }
         }
         if (pc.iceConnectionState !== "closed") pc.close();
       }
     };
 
     peerConnectionRef.current = pc;
+    activePeerSocketIdRef.current = peerId;
     return pc;
-  }, [mid, isDoctor]);
+  }, [mid, isDoctor, isAudioOnly, peerSocketId, participantCount]);
 
   // ---- Initialize local camera/mic ----
   // Video consultations request camera + mic.
@@ -849,6 +893,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         const stream = await navigator.mediaDevices.getUserMedia(
           isAudioOnly ? { video: false, audio: true } : { video: true, audio: true }
         );
+        stream.getTracks().forEach((track) => {
+          if (track.readyState === "live") track.enabled = true;
+        });
         localStreamRef.current = stream;
         const audioTrack = stream.getAudioTracks()[0];
         const audioEnabled = Boolean(audioTrack && audioTrack.readyState === "live" && audioTrack.enabled);
@@ -878,13 +925,19 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
               video: false,
               audio: true,
             });
+            audioOnlyStream.getTracks().forEach((track) => {
+              if (track.readyState === "live") track.enabled = true;
+            });
             localStreamRef.current = audioOnlyStream;
             setIsVideoOn(false);
             const audioTrack = audioOnlyStream.getAudioTracks()[0];
             const audioEnabled = Boolean(audioTrack && audioTrack.readyState === "live" && audioTrack.enabled);
             setIsAudioOn(audioEnabled);
             const socket = getSocket();
-            if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: audioEnabled });
+            if (mid) {
+              socket.emit("media-state-change", { meetingId: mid, type: "audio", value: audioEnabled });
+              socket.emit("media-state-change", { meetingId: mid, type: "video", value: false });
+            }
             setLocalMediaReady(true);
             if (cameraToastTimerRef.current) clearTimeout(cameraToastTimerRef.current);
             setCameraToast({
