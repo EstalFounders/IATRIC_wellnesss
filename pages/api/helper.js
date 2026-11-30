@@ -645,11 +645,14 @@ export const bookConsultation = async ({
 
   console.log(slot, "updated slot");
 
-  // Ensure meeting URLs have https:// prefix before storing
+  // Ensure meeting URLs have https:// prefix before storing, and collapse the
+  // doubled slashes a trailing-slash base produces ("co.in//meeting/patient/...").
+  // Next.js has no route for "//meeting/...", so such a link 404s for the patient.
   const ensureHttps = (url) => {
     if (!url || typeof url !== "string") return url;
-    if (/^https?:\/\//i.test(url)) return url;
-    return `https://${url}`;
+    const withScheme = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    // The negative lookbehind-free form: keep "https://" (preceded by ':') intact.
+    return withScheme.replace(/([^:])\/{2,}/g, "$1/");
   };
 
   // Step 2: Create the appointment
@@ -1196,9 +1199,22 @@ export async function handlePostConsultation(reqBody, res) {
       fallback: consultationprice,
     });
 
+    // The env value is configured as "staging.healthpath.co.in/" (trailing slash,
+    // no scheme), so interpolating it directly produced
+    // "staging.healthpath.co.in//meeting/patient/<id>" - a protocol-less URL with a
+    // double slash. The patient link therefore never opened the room. Normalise the
+    // base here (scheme kept as configured, trailing slashes stripped) so the stored
+    // URL is always "https://<host>/meeting/<role>/<id>".
+    const rawMeetingBase = String(development_production_url || "").trim();
+    const meetingScheme = /^https?:\/\//i.test(rawMeetingBase)
+      ? rawMeetingBase.match(/^https?:\/\//i)[0]
+      : "https://";
+    const meetingBaseUrl = `${meetingScheme}${rawMeetingBase
+      .replace(/^https?:\/\//i, "")
+      .replace(/\/+$/, "")}`;
     let patientMeetingUrl, doctorMeetingUrl;
-    patientMeetingUrl = `${development_production_url}/meeting/patient/${meetingId}`;
-    doctorMeetingUrl = `${development_production_url}/meeting/doctor/${meetingId}`;
+    patientMeetingUrl = `${meetingBaseUrl}/meeting/patient/${meetingId}`;
+    doctorMeetingUrl = `${meetingBaseUrl}/meeting/doctor/${meetingId}`;
 
     const bookConsultationParams = {
       meetingId,
