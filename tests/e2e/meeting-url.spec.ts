@@ -101,6 +101,32 @@ async function stubFirebaseStorage(page: Page): Promise<void> {
   });
 }
 
+async function stubConsultationFileUpload(page: Page): Promise<void> {
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+    'access-control-allow-headers': '*',
+    'access-control-expose-headers': '*',
+  };
+  await page.route('**/firebasestorage.googleapis.com/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: cors, body: '' });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { ...cors, 'content-type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        bucket: 'e2e.appspot.com',
+        name: 'images/consultationFiles/e2e-meeting/file.txt',
+        fullPath: 'images/consultationFiles/e2e-meeting/file.txt',
+        contentType: 'text/plain',
+        downloadTokens: 'e2e-file-token',
+      }),
+    });
+  });
+}
+
 /** Mocks API + socket, opens the URL and waits for the room to be interactive. */
 async function openRoom(
   page: Page,
@@ -363,6 +389,36 @@ test.describe('video consultation', () => {
 /* -------------------------------------------------------------------------- */
 
 test.describe('meeting controls', () => {
+  test('patient: shares a file with a durable URL and receives remote file actions', async ({ page }) => {
+    await stubConsultationFileUpload(page);
+    const socket = await openRoom(page, 'patient', 'Video');
+    await page.getByTitle('Files').click();
+    await expect(page.getByText('No files shared yet')).toBeVisible();
+
+    const fileChooserPromise = page.waitForEvent('filechooser');
+    await page.getByText('Drag & drop files here').click();
+    const fileChooser = await fileChooserPromise;
+    await fileChooser.setFiles({ name: 'care-plan.txt', mimeType: 'text/plain', buffer: Buffer.from('plan') });
+
+    const [shared] = await socket.waitForEvent('file-shared');
+    expect(shared.fileData.name).toBe('care-plan.txt');
+    expect(shared.fileData.url).toMatch(/^https:\/\//);
+    expect(shared.fileData.url).not.toMatch(/^(blob:|data:)/);
+    await expect(page.getByText('care-plan.txt')).toBeVisible();
+
+    socket.emitFromServer('receive-file', {
+      name: 'scan.pdf',
+      size: 4,
+      type: 'application/pdf',
+      url: 'https://firebasestorage.googleapis.com/v0/b/e2e/o/scan.pdf?alt=media&token=e2e',
+      uploadedBy: 'doctor',
+    });
+    await expect(page.getByText('scan.pdf')).toBeVisible();
+    const scan = page.locator('[class*="fileItem"]').filter({ hasText: 'scan.pdf' });
+    await expect(scan.getByTitle('Preview')).toBeVisible();
+    await expect(scan.getByTitle('Download')).toBeVisible();
+  });
+
   test('patient: exposes the full toolset and a closable side panel', async ({ page }) => {
     await openRoom(page, 'patient', 'Video');
 

@@ -23,6 +23,8 @@ export const invoice_img_path = `${IMAGES_ROOT}/invoice/`;
 export const staffProfilePicture_img_path = `${IMAGES_ROOT}/staff/profilePicture/`;
 // Consultation recordings uploaded by the meeting room (MediaRecorder blob).
 export const consultation_recording_folder = `${IMAGES_ROOT}/consultationRecording`;
+// Files shared during an active consultation. Each meeting has its own folder.
+export const consultation_file_folder = `${IMAGES_ROOT}/consultationFiles`;
 
 // Marketing panel media (homepage banner object + blog covers).
 export const banner_img_path = `${METADATA_ROOT}/img.png`;

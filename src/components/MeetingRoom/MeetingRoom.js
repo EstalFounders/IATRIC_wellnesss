@@ -7,6 +7,7 @@ import fileStyles from "../../../styles/components/FileShare.module.css";
 import infoStyles from "../../../styles/components/ParticipantInfo.module.css";
 import { getSocket } from "../../lib/socket";
 import { doctorDisplayName } from "../../utils/doctorName";
+import { uploadConsultationFile } from "../../services/consultationFile";
 import useConsultationRecorder from "./useConsultationRecorder";
 
 const formatFileSize = (bytes) => {
@@ -16,6 +17,7 @@ const formatFileSize = (bytes) => {
 };
 
 const getFileIcon = (type) => {
+  type = type || "application/octet-stream";
   if (type.startsWith("image/")) return { emoji: "🖼️", className: fileStyles.fileIconImage };
   if (type === "application/pdf") return { emoji: "📄", className: fileStyles.fileIconPdf };
   if (type.includes("document") || type.includes("sheet") || type.includes("text")) return { emoji: "📝", className: fileStyles.fileIconDoc };
@@ -230,7 +232,7 @@ const SidePanel = ({ activeTab, onTabChange, onClose, consultation, messages, on
                 {uploadProgress.map((p, i) => (
                   <div key={i} className={fileStyles.progressItem}>
                     <div className={fileStyles.progressBar}><div className={fileStyles.progressFill} style={{ width: `${p.progress}%` }} /></div>
-                    <span className={fileStyles.progressText}>{p.progress}%</span>
+                    <span className={fileStyles.progressText}>{p.error || `${p.progress}%`}</span>
                   </div>
                 ))}
               </div>
@@ -252,10 +254,12 @@ const SidePanel = ({ activeTab, onTabChange, onClose, consultation, messages, on
                         <div className={fileStyles.fileMeta}>{formatFileSize(file.size)}</div>
                       </div>
                       <div className={fileStyles.fileActions}>
-                        {file.type.startsWith("image/") && (
-                          <button className={fileStyles.fileActionBtn} onClick={() => window.open(file.url, "_blank")} title="Preview">👁️</button>
+                        {(file.type.startsWith("image/") || file.type === "application/pdf") && (
+                          <button type="button" className={fileStyles.fileActionBtn} onClick={() => {
+                            if (file.url) window.open(file.url, "_blank", "noopener,noreferrer");
+                          }} title="Preview">👁️</button>
                         )}
-                        <button className={fileStyles.fileActionBtn} onClick={() => onFileDownload(file)} title="Download">⬇️</button>
+                        <button type="button" className={fileStyles.fileActionBtn} onClick={() => onFileDownload(file)} title="Download">⬇️</button>
                       </div>
                     </div>
                   );
@@ -829,7 +833,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         id: Date.now().toString(),
         name: data.name,
         size: data.size,
-        type: data.type,
+        type: data.type || "application/octet-stream",
         url: data.url,
         uploadDate: data.uploadDate || new Date().toISOString(),
         uploadedBy: data.uploadedBy || data.role,
@@ -2095,34 +2099,43 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   };
 
   // ---- File sharing ----
-  const handleFileUpload = (file, setProgress) => {
-    const reader = new FileReader();
-    reader.onprogress = (e) => {
-      if (e.lengthComputable) setProgress((prev) => [...prev, { name: file.name, progress: Math.round((e.loaded / e.total) * 100) }]);
-    };
-    reader.onload = () => {
+  const handleFileUpload = async (file, setProgress) => {
+    const id = typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setProgress((prev) => [...prev, { id, name: file.name, progress: 0 }]);
+    try {
+      const url = await uploadConsultationFile(file, { meetingId: mid });
       const newFile = {
-        id: Date.now().toString(),
+        id,
         name: file.name,
         size: file.size,
-        type: file.type,
-        url: URL.createObjectURL(file),
+        type: file.type || "application/octet-stream",
+        url,
         uploadDate: new Date().toISOString(),
       };
       setFiles((prev) => [...prev, newFile]);
-      setProgress((prev) => prev.filter((p) => p.name !== file.name));
-      // Share file via socket
       const socket = getSocket();
       if (mid) socket.emit("file-shared", { meetingId: mid, fileData: newFile });
-    };
-    reader.readAsDataURL(file);
+      setProgress((prev) => prev.filter((p) => p.id !== id));
+    } catch (error) {
+      console.error("Failed to upload consultation file:", error);
+      setProgress((prev) => prev.map((p) => p.id === id
+        ? { ...p, progress: 0, error: "Upload failed. Please try again." }
+        : p));
+    }
   };
 
   const handleFileDownload = (file) => {
+    if (!file?.url || !/^https?:\/\//i.test(file.url)) return;
     const a = document.createElement("a");
     a.href = file.url;
     a.download = file.name;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
     a.click();
+    a.remove();
   };
 
   const doctorName =
