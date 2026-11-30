@@ -205,6 +205,14 @@ app.prepare().then(() => {
       socket.to(meetingId).emit("webrtc-ice-candidate", { candidate, from: socket.id });
     });
 
+    // The answering side had no live media in time and needs a fresh offer.
+    // Without this relay the retry request was silently dropped and the call
+    // stayed one-way (no audio) until one participant reloaded.
+    socket.on("webrtc-offer-retry", ({ meetingId, to }) => {
+      if (!meetingId) return;
+      socket.to(meetingId).emit("webrtc-offer-retry", { from: socket.id, to });
+    });
+
     // ---- FILE SHARED ----
     socket.on("file-shared", ({ meetingId, fileData }) => {
       if (!meetingId || !fileData) return;
