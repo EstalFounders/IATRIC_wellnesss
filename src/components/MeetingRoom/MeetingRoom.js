@@ -628,6 +628,11 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   // Peer id for which we already tried the "our audio m-line is recvonly"
   // renegotiation, so a failing repair cannot loop offers forever.
   const audioRepairRef = useRef(null);
+  // Repair budget of the two-way audio watchdog (see the effect below). The
+  // negotiation-time checks run once, so a direction that dies afterwards used to
+  // stay silent until a reload; this budget caps the automatic rebuilds *per peer*
+  // (kept across reconnects, otherwise an unfixable case would rebuild forever).
+  const twoWayRepairRef = useRef({ peer: null, count: 0, gaveUp: false });
   // Microphone tracks that already have the watchdog listeners attached.
   const watchedMicTracksRef = useRef(null);
   if (watchedMicTracksRef.current === null) watchedMicTracksRef.current = new WeakSet();
@@ -1621,6 +1626,174 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     }, 5000);
     return () => clearTimeout(timer);
   }, [isWebRTCConnected, isDoctor]);
+
+  // ---- Two-way audio watchdog ----
+  // Every guarantee for audio above runs *once*, at negotiation time (answerer
+  // self-check, offerer self-check, attachLocalTracks). If a direction dies a
+  // moment later - a `recvonly` audio m-line, a sender whose track was replaced by
+  // the OS/iOS audio session, a Safari re-negotiation - nothing re-checks it, so
+  // one side hears the other and stays permanently unheard. That is the reported
+  // "doctor reaches the patient, patient never reaches the doctor".
+  // Sample the RTP counters and rebuild the negotiation through the paths that
+  // already exist (local reset when we are the designated offerer, otherwise the
+  // `webrtc-offer-retry` relay). 3s of audio is ~150 packets, so a delta of 0 is a
+  // dead direction, never jitter. The same loop also rescues a handshake that never
+  // completed at all (microphone granted after the offerer gave up waiting).
+  useEffect(() => {
+    if (participantCount < 2 || !mid || !peerSocketId) return undefined;
+    let sent = 0;
+    let received = 0;
+    let ticks = 0;
+    let stalls = 0;
+    let stopped = false;
+    if (twoWayRepairRef.current.peer !== peerSocketId) {
+      twoWayRepairRef.current = { peer: peerSocketId, count: 0, gaveUp: false };
+    }
+
+    const readAudioPackets = async (pc) => {
+      const report = await pc.getStats();
+      let out = 0;
+      let inc = 0;
+      report.forEach((stat) => {
+        if (stat.type === "outbound-rtp" && stat.kind === "audio") out += stat.packetsSent || 0;
+        if (stat.type === "inbound-rtp" && stat.kind === "audio") inc += stat.packetsReceived || 0;
+      });
+      return { out, inc };
+    };
+
+    const repair = (direction) => {
+      const iAmOfferer = Boolean(
+        mySocketId && peerSocketId && String(mySocketId) < String(peerSocketId),
+      );
+      // A handshake that never completed is the answerer's to escalate: it asks for
+      // a fresh offer through the relay and the offerer answers by re-offering. An
+      // offerer that tore its own pending offer down here would keep resetting a
+      // call the answerer was about to accept.
+      if (direction === "stalled" && iAmOfferer) return;
+      if (twoWayRepairRef.current.count >= 2) {
+        if (!twoWayRepairRef.current.gaveUp) {
+          twoWayRepairRef.current.gaveUp = true;
+          console.warn(`[WebRTC-DIAG] watchdog gave up repairing ${direction} after 2 attempts`);
+        }
+        return;
+      }
+      twoWayRepairRef.current.count += 1;
+      console.warn(
+        `[WebRTC-DIAG] watchdog repair: ${direction} (attempt ${twoWayRepairRef.current.count})`,
+      );
+      if (iAmOfferer) {
+        // Same reset the offer-retry handler performs: dropping the peer
+        // connection and bouncing `peerSocketId` makes the offer effect build a
+        // fresh SDP with sendrecv m-lines and the live tracks.
+        if (peerConnectionRef.current) peerConnectionRef.current.close();
+        peerConnectionRef.current = null;
+        activePeerSocketIdRef.current = null;
+        remoteMediaStreamRef.current = null;
+        pendingIceCandidatesRef.current = [];
+        setIsWebRTCConnected(false);
+        setRemoteStream(null);
+        const retryPeerId = peerSocketIdRef.current;
+        peerSocketIdRef.current = null;
+        setPeerSocketId(null);
+        setTimeout(() => {
+          peerSocketIdRef.current = retryPeerId;
+          setPeerSocketId(retryPeerId);
+        }, 0);
+      } else if (mid) {
+        getSocket().emit("webrtc-offer-retry", { meetingId: mid, to: peerSocketIdRef.current });
+      }
+    };
+
+    const timer = setInterval(async () => {
+      if (stopped) return;
+      const pc = peerConnectionRef.current;
+      const connected =
+        pc &&
+        pc.signalingState !== "closed" &&
+        (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed");
+      if (!connected) {
+        // Stalled handshake: the answerer gives up on an offer after ~10s without
+        // local media and only asks for a retry if the microphone happens to show
+        // up within that extra second. Anyone who gets media later (or whose
+        // permission prompt was answered late) then sits in a call where neither
+        // side can hear anything and nothing re-offers. Recover it the same way.
+        stalls += 1;
+        if (stalls >= 4 && localMediaReady) {
+          stalls = 0;
+          repair("stalled");
+        }
+        return;
+      }
+      stalls = 0;
+      if (pc.signalingState === "closed") return;
+      let now = null;
+      try {
+        now = await readAudioPackets(pc);
+      } catch (err) {
+        console.error("[WebRTC-DIAG] watchdog getStats failed:", err);
+        return;
+      }
+      if (!now) return;
+      // First sample is the baseline; deltas are meaningless before it.
+      if (sent === 0 && received === 0) {
+        sent = now.out;
+        received = now.inc;
+        return;
+      }
+      const sentDelta = now.out - sent;
+      const receivedDelta = now.inc - received;
+      sent = now.out;
+      received = now.inc;
+      ticks += 1;
+
+      // The negotiated audio m-line is the one with a mid; the transceivers
+      // created up front stay unassociated (mid === null) and carry nothing.
+      const audioLine =
+        pc.getTransceivers().find(
+          (transceiver) => transceiverKind(transceiver) === "audio" && transceiver.mid !== null,
+        ) || null;
+      const stream = localStreamRef.current;
+      const mic = stream?.getAudioTracks().find((track) => track.readyState === "live");
+      // A sender holding a stopped track looks "on" in the UI while sending
+      // nothing - put the live track back before judging the direction.
+      if (audioLine && mic && audioLine.sender?.track?.readyState !== "live") {
+        console.warn("[WebRTC-DIAG] watchdog re-attaching the live mic to the negotiated sender");
+        await attachTrack(audioLine, mic, stream);
+      }
+
+      // `currentDirection` is null until the SDP is applied; only judge a m-line
+      // once the negotiated direction is known, otherwise every fresh call would
+      // look "not sending" for one tick.
+      const sending = audioLine?.currentDirection
+        ? audioLine.currentDirection.includes("send")
+        : null;
+      if (mic?.enabled && sending === false) {
+        repair("outbound");
+        ticks = 0;
+        sent = 0;
+        received = 0;
+        return;
+      }
+      if (mic?.enabled && sending === true && sentDelta === 0 && ticks >= 2) {
+        repair("outbound");
+        ticks = 0;
+        sent = 0;
+        received = 0;
+        return;
+      }
+      if (remoteAudioOn && receivedDelta === 0 && ticks >= 2) {
+        repair("inbound");
+        ticks = 0;
+        sent = 0;
+        received = 0;
+      }
+    }, 3000);
+
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [participantCount, mySocketId, peerSocketId, mid, localMediaReady, remoteAudioOn]);
 
   // ---- Initiate WebRTC (glare-free) when both participants + media are ready ----
   // Uses state (localMediaReady / mySocketId / peerSocketId) so React re-runs
