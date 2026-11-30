@@ -609,6 +609,101 @@
   white-space: nowrap;
 }
 
+/* ---- Persistent media problem banner ---- */
+/* Explains why the mic/camera are unavailable (in-app browser, http link,
+   blocked permission, busy device) and keeps a retry on screen. */
+.mediaBanner {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 210;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  width: min(560px, calc(100% - 24px));
+  padding: 12px 14px;
+  background: #fffaf0;
+  border: 1px solid #ffd59e;
+  border-left: 4px solid #ffa502;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px rgba(59, 95, 29, 0.16);
+  animation: cameraToastIn 0.3s ease-out;
+}
+
+.mediaBannerBody {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.mediaBannerTitle {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1a202c;
+}
+
+.mediaBannerDetail {
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #4a5568;
+}
+
+.mediaBannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.mediaBannerButton,
+.mediaBannerButtonPrimary {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mediaBannerButton {
+  background: #ffffff;
+  border: 1px solid #dcecd0;
+  color: #3b5f1d;
+}
+
+.mediaBannerButton:hover {
+  background: #f4f9ef;
+}
+
+.mediaBannerButtonPrimary {
+  background: #70b340;
+  border: 1px solid #70b340;
+  color: #ffffff;
+}
+
+.mediaBannerButtonPrimary:hover {
+  background: #5e9a34;
+}
+
+.mediaBannerClose {
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #718096;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mediaBannerClose:hover {
+  background: #f4f9ef;
+  color: #3b5f1d;
+}
+
 /* ---- Responsive ---- */
 @media (max-width: 768px) {
   .sidePanel {

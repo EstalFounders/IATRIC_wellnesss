@@ -42,8 +42,19 @@ export const email = "customercare@healthpath.co.in";
 export const staff_support_no = "+91 81306 54581";
 export const staff_support_email = "hrhealthpath@gmail.com";
 export const countryCode = "+91";
-export const development_production_url =
-  process.env.NEXT_PUBLIC_DEVELOPMENT_PRODUCTION_URL || "staging.healthpath.co.in/";
+// Absolute origin (no scheme-less host, no trailing slash) for links we hand to
+// other systems - meeting links, redirects, invoices. Normalised here so a value
+// configured as "staging.healthpath.co.in/" or "https://host/" can never produce
+// "host//path" (which Next.js does not route) in any consumer.
+const rawDevelopmentProductionUrl = String(
+  process.env.NEXT_PUBLIC_DEVELOPMENT_PRODUCTION_URL || "staging.healthpath.co.in",
+).trim();
+const developmentProductionScheme = /^https?:\/\//i.test(rawDevelopmentProductionUrl)
+  ? rawDevelopmentProductionUrl.match(/^https?:\/\//i)[0]
+  : "https://";
+export const development_production_url = `${developmentProductionScheme}${rawDevelopmentProductionUrl
+  .replace(/^https?:\/\//i, "")
+  .replace(/\/+$/, "")}`;
 export const doctor_info_local_storage = "doctor_info";
 export const super_admin_info_local_sotrage = "super_admin_info";
 export const marketing_info_local_storage = "marketing_info";
