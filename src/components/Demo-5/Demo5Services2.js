@@ -47,6 +47,8 @@ import {
 // shift the wrong icon onto a card (previously index-based).
 const ICON_BY_NAME = {
   "general physician": GeneralPhysician,
+  "general medicine": GeneralPhysician,
+  "internal medicine": GeneralPhysician,
   pediatrics: PediatricsIcon,
   cardiology: CardiologyIcon,
   dermatologist: DermatologistIcon,

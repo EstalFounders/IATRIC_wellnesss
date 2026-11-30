@@ -23,6 +23,8 @@ export const invoice_img_path = `${IMAGES_ROOT}/invoice/`;
 export const staffProfilePicture_img_path = `${IMAGES_ROOT}/staff/profilePicture/`;
 // Consultation recordings uploaded by the meeting room (MediaRecorder blob).
 export const consultation_recording_folder = `${IMAGES_ROOT}/consultationRecording`;
+// Files shared during an active consultation. Each meeting has its own folder.
+export const consultation_file_folder = `${IMAGES_ROOT}/consultationFiles`;
 
 // Marketing panel media (homepage banner object + blog covers).
 export const banner_img_path = `${METADATA_ROOT}/img.png`;
@@ -42,8 +44,19 @@ export const email = "customercare@healthpath.co.in";
 export const staff_support_no = "+91 81306 54581";
 export const staff_support_email = "hrhealthpath@gmail.com";
 export const countryCode = "+91";
-export const development_production_url =
-  process.env.NEXT_PUBLIC_DEVELOPMENT_PRODUCTION_URL || "staging.healthpath.co.in/";
+// Absolute origin (no scheme-less host, no trailing slash) for links we hand to
+// other systems - meeting links, redirects, invoices. Normalised here so a value
+// configured as "staging.healthpath.co.in/" or "https://host/" can never produce
+// "host//path" (which Next.js does not route) in any consumer.
+const rawDevelopmentProductionUrl = String(
+  process.env.NEXT_PUBLIC_DEVELOPMENT_PRODUCTION_URL || "staging.healthpath.co.in",
+).trim();
+const developmentProductionScheme = /^https?:\/\//i.test(rawDevelopmentProductionUrl)
+  ? rawDevelopmentProductionUrl.match(/^https?:\/\//i)[0]
+  : "https://";
+export const development_production_url = `${developmentProductionScheme}${rawDevelopmentProductionUrl
+  .replace(/^https?:\/\//i, "")
+  .replace(/\/+$/, "")}`;
 export const doctor_info_local_storage = "doctor_info";
 export const super_admin_info_local_sotrage = "super_admin_info";
 export const marketing_info_local_storage = "marketing_info";
@@ -118,6 +131,7 @@ export const api = {
 
 export const speciality = [
   "General Physician",
+  "Internal Medicine",
   "Pediatrics",
   "Cardiology",
   "Dermatologist",
@@ -240,6 +254,9 @@ export const instagram_page_url =
   "https://www.instagram.com/healthpath.pvt/";
 export const Linkdn_url =
   "https://www.linkedin.com/company/ttanshehealthpath/?viewAsMember=true";
+// Doctor portal login (separate app, so it is an absolute URL and must be a
+// plain <a href>, never a Next <Link>/router.push - see Header1 + MobileMenu).
+export const doctor_login_url = "https://healthpath.co.in/registerDoc/login";
 export const color_schema = {
   green: "#3b5f1d",
   gold: "#916f38",

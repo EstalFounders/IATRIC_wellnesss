@@ -50,6 +50,15 @@ const A4_WIDTH_MM = 210; // A4 width in mm - used to map DOM rects into PDF unit
 const STAMP_FALLBACK_MM = { x: 150, y: 248, w: 45, h: 27 };
 const SIGNATURE_FALLBACK_MM = { x: 150, y: 222, w: 42, h: 25 };
 
+// The two marks that are embedded into the PDF as real images instead of being
+// left to the html2canvas raster (html2canvas stretched/mis-sized the next/image
+// copies and ignored their `mix-blend-mode`). The natural pixel size keeps their
+// aspect ratio on the page, whatever the DOM box happens to be.
+const LOGO_SRC = "/images/Doctor/prescriptionlogo.jpg";
+const LOGO_NATURAL = { w: 893, h: 828 };
+const RX_SRC = "/images/Doctor/RXIcon.png";
+const RX_NATURAL = { w: 512, h: 512 };
+
 // Section labels on the sheet (Patient id / HOPI / Known Case of / Provisional
 // diagnosis / History of known allergy / Advice / Test advices) print bold, so
 // they stay readable on a printed or scanned copy of the prescription.
@@ -83,6 +92,17 @@ const getMmRect = (node, container) => {
     w: r.width * scale,
     h: r.height * scale,
   };
+};
+
+// Fit a `naturalW x naturalH` image inside `box` (millimetres) without ever
+// stretching it: the mark keeps its own aspect ratio and is centred in the box,
+// so a distorted DOM box can never produce a stretched mark in the PDF.
+const fitContain = (box, naturalW, naturalH) => {
+  if (!box || !naturalW || !naturalH) return box;
+  const scale = Math.min(box.w / naturalW, box.h / naturalH);
+  const w = naturalW * scale;
+  const h = naturalH * scale;
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
 };
 
 // Never capture before images finish loading - on mobile a slow blob would come out blank.
@@ -140,12 +160,19 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
   const [signNstampLoader, setSignNstampLoader] = useState(false);
   const [signatureUrl, setSignatureUrl] = useState(null);
   const [signaturePng, setSignaturePng] = useState(null);
+  // Letterhead logo + Rx mark as transparent PNG data URLs (white paper knocked
+  // out), embedded straight into the PDF so html2canvas can't stretch or drop them.
+  const [logoPng, setLogoPng] = useState(null);
+  const [rxPng, setRxPng] = useState(null);
   const [stampUrl, setStampUrl] = useState(null);
   const [previewScale, setPreviewScale] = useState(1);
 
   // DOM anchors used to place the vector stamp / transparent signature in the PDF.
   const stampRef = useRef(null);
   const signatureRef = useRef(null);
+  // DOM anchors of the two marks drawn as images on the page (see LOGO_SRC/RX_SRC).
+  const logoRef = useRef(null);
+  const rxRef = useRef(null);
 
   // The patient's copy is only released signed: `signPrescription` fetches the
   // signature and draws the stamp, so while either is missing they are the two
@@ -161,6 +188,39 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     updateScale();
     window.addEventListener("resize", updateScale);
     return () => window.removeEventListener("resize", updateScale);
+  }, []);
+
+  // Prepare the letterhead logo and the Rx mark once: fetch the original files
+  // (not the down-scaled `/_next/image` variant) and knock the white paper out,
+  // exactly like the signature. The PDF then gets a crisp, correctly proportioned
+  // image at the measured DOM box instead of an html2canvas raster of a
+  // `next/image` copy. A failed fetch simply leaves the old capture path in place.
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadMark = async (src) => {
+      try {
+        const response = await fetch(src);
+        if (!response.ok) return null;
+        const objectUrl = URL.createObjectURL(await response.blob());
+        const png = await urlToTransparentPngDataUrl(objectUrl);
+        URL.revokeObjectURL(objectUrl);
+        return png;
+      } catch (error) {
+        console.warn(`Prescription mark ${src} could not be prepared:`, error);
+        return null;
+      }
+    };
+
+    Promise.all([loadMark(LOGO_SRC), loadMark(RX_SRC)]).then(([logo, rx]) => {
+      if (cancelled) return;
+      setLogoPng(logo);
+      setRxPng(rx);
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const signPrescription = () => {
@@ -221,12 +281,23 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     // millimetre mapping matches the captured (untransformed) layout exactly.
     const stampRect = getMmRect(stampRef.current, element);
     const signatureRect = getMmRect(signatureRef.current, element);
+    // Only measured for marks that really will be embedded as images - if the
+    // fetch failed they stay in the raster like they used to.
+    const logoRect = logoPng ? getMmRect(logoRef.current, element) : null;
+    const rxRect = rxPng ? getMmRect(rxRef.current, element) : null;
 
-    // Hide the DOM copies: the PDF gets a crisp vector stamp + pre-multiplied
-    // signature instead (html2canvas clips/mis-sizes <img> SVGs and ignores
-    // mix-blend-mode, which is what made the stamp look cut off).
+    // Hide the DOM copies: the PDF gets a crisp vector stamp, a pre-multiplied
+    // signature and the logo/Rx as high-resolution PNGs instead (html2canvas
+    // clips/mis-sizes <img> SVGs, ignores mix-blend-mode and stretched the
+    // next/image copies, which is what made the stamp look cut off and the Rx
+    // print at the wrong size).
     const hidden = [];
-    [stampRef.current, signatureRef.current].forEach((node) => {
+    [
+      stampRef.current,
+      signatureRef.current,
+      logoRect && logoRef.current,
+      rxRect && rxRef.current,
+    ].forEach((node) => {
       if (node) {
         hidden.push([node, node.style.visibility]);
         node.style.visibility = "hidden";
@@ -250,7 +321,10 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
       element.style.transform = originalTransform;
     }
 
-    return { canvas, stampRect, signatureRect };
+    return {
+      canvas,
+      rects: { stampRect, signatureRect, logoRect, rxRect },
+    };
   };
 
   const canvasToSinglePagePDF = (canvas, rects = {}) => {
@@ -271,6 +345,20 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
       pdfWidth,
       finalHeight,
     );
+
+    // ── Letterhead logo + Rx mark: embedded PNGs at the measured DOM boxes ──────
+    // Full-resolution source (893 / 512 px) fitted with `contain`, so the marks
+    // keep their aspect ratio and can never come out stretched like the
+    // html2canvas copies did. The logo's white paper is already knocked out, so
+    // it sits on the watermark exactly like the preview's `multiply`.
+    if (logoPng && rects.logoRect) {
+      const logoBox = fitContain(rects.logoRect, LOGO_NATURAL.w, LOGO_NATURAL.h);
+      doc.addImage(logoPng, "PNG", logoBox.x, logoBox.y, logoBox.w, logoBox.h);
+    }
+    if (rxPng && rects.rxRect) {
+      const rxBox = fitContain(rects.rxRect, RX_NATURAL.w, RX_NATURAL.h);
+      doc.addImage(rxPng, "PNG", rxBox.x, rxBox.y, rxBox.w, rxBox.h);
+    }
 
     // ── Stamp: drawn as real PDF vectors, positioned from the DOM rect ──────────
     // Immune to the raster-capture sizing/clipping that hit the SVG <img>.
@@ -306,8 +394,8 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     }
     setLoading(true);
     try {
-      const { canvas, stampRect, signatureRect } = await generateCanvas();
-      const doc = canvasToSinglePagePDF(canvas, { stampRect, signatureRect });
+      const { canvas, rects } = await generateCanvas();
+      const doc = canvasToSinglePagePDF(canvas, rects);
       const blob = doc.output("blob");
 
       const blobUrl = URL.createObjectURL(blob);
@@ -348,8 +436,8 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     }
     setLoading(true);
     try {
-      const { canvas, stampRect, signatureRect } = await generateCanvas();
-      const doc = canvasToSinglePagePDF(canvas, { stampRect, signatureRect });
+      const { canvas, rects } = await generateCanvas();
+      const doc = canvasToSinglePagePDF(canvas, rects);
       const blob = doc.output("blob");
 
       const prescriptionUrl = await sendPrescriptionToFirebase(blob, {
@@ -570,21 +658,26 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
               {/* Intrinsic 893x828; the props carry the real ratio so `height:
                   auto` keeps the logo at 180x167 like the original <img> did.
                   (height={300} + CSS width only made next/image print a 300px
-                  tall, stretched logo that pushed the whole sheet down.) */}
-              <Image
-                src="/images/Doctor/prescriptionlogo.jpg"
-                alt="HealthPath Logo"
-                width={893}
-                height={828}
-                priority={false}
-                loading="lazy"
-                style={{
-                  width: "180px",
-                  height: "auto",
-                  display: "block",
-                  mixBlendMode: "multiply",
-                }}
-              />
+                  tall, stretched logo that pushed the whole sheet down.) The
+                  wrapper is the anchor the PDF measures; `objectFit` keeps the
+                  preview mark unstretched too. */}
+              <div ref={logoRef} style={{ lineHeight: 0 }}>
+                <Image
+                  src={LOGO_SRC}
+                  alt="HealthPath Logo"
+                  width={LOGO_NATURAL.w}
+                  height={LOGO_NATURAL.h}
+                  priority={false}
+                  loading="lazy"
+                  style={{
+                    width: "180px",
+                    height: "auto",
+                    objectFit: "contain",
+                    display: "block",
+                    mixBlendMode: "multiply",
+                  }}
+                />
+              </div>
               <div style={{ textAlign: "right", lineHeight: "1.5" }}>
                 <div
                   style={{ fontSize: "16px", fontWeight: 700, color: "#111" }}
@@ -673,21 +766,25 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
               {/* 512x512 source, printed at 34x34. Both dimensions must be set:
                   next/image emits the width/height props as HTML attributes, so a
                   CSS width alone left the 300px attribute height in place and the
-                  mark stretched into a full-page-height black strip. */}
-              <Image
-                src="/images/Doctor/RXIcon.png"
-                alt="Rx"
-                width={34}
-                height={34}
-                priority={false}
-                loading="lazy"
-                style={{
-                  width: "34px",
-                  height: "34px",
-                  display: "block",
-                  mixBlendMode: "multiply",
-                }}
-              />
+                  mark stretched into a full-page-height black strip. The
+                  inline-block wrapper is the box the PDF measures. */}
+              <div ref={rxRef} style={{ lineHeight: 0, display: "inline-block" }}>
+                <Image
+                  src={RX_SRC}
+                  alt="Rx"
+                  width={34}
+                  height={34}
+                  priority={false}
+                  loading="lazy"
+                  style={{
+                    width: "34px",
+                    height: "34px",
+                    objectFit: "contain",
+                    display: "block",
+                    mixBlendMode: "multiply",
+                  }}
+                />
+              </div>
             </div>
 
             {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

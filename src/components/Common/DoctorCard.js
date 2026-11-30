@@ -12,12 +12,24 @@ import { doctorDisplayName } from "../../utils/doctorName";
 import { toConsultationTypeEntries } from "../../utils/consultationFee";
 import { doctorSpecialities } from "../../utils/doctorSpeciality";
 import { formatWorkDaysLabel } from "../../customUtils/workDays";
+import { formatLocation } from "../../customUtils/indiaLocations";
+import {
+  parseEducationTraining,
+  formatDegreeLabel,
+  formatEducationTrainingLabel,
+} from "../../customUtils/educationTraining";
+import { parseTotalYearsOfExperience } from "../../customUtils/workExperience";
 import { isDoctorAvailableOn } from "../filterbar/filterDoctors";
 
-// How many speciality pills and fee rows fit on one card before the rest fold
-// away - keeps every card in a row the same height.
-const MAX_SPECIALITY_PILLS = 2;
+// How many fee rows fit on one card before the rest fold away - keeps every card
+// in a row the same height.
 const MAX_FEE_ROWS = 3;
+
+// Admin scaffolding that reaches the public card unfiltered ("Will update
+// later" is what the Add Doctor form seeds when nothing is known yet). Those
+// values read as data but mean "unknown", so the row is dropped instead.
+const PLACEHOLDER_VALUE =
+  /^(will update later|to be updated|update later|n\/?a|none|null|unknown|[-—–]+)$/i;
 
 // Panel-seeded consultation names are long ("Video call consultation"); the card
 // prints the short form. A custom name the panel does not know is shown as stored.
@@ -52,9 +64,11 @@ const DoctorCard = ({ doctor, preview = false }) => {
 
   const doctorName = doctorDisplayName(doctor.name);
 
-  // Speciality - the step-2 `expertise` pills, legacy `serviceOffered` as fallback.
+  // Speciality - the step-2 `expertise` pills, legacy `serviceOffered` as
+  // fallback. Printed as one comma separated fact row, so the full names are
+  // readable instead of being cut inside a pill.
   const specialities = doctorSpecialities(doctor);
-  const extraSpecialities = Math.max(specialities.length - MAX_SPECIALITY_PILLS, 0);
+  const specialityLabel = specialities.join(", ");
 
   // Consultation mode + fee, one row each. Legacy documents carry a single
   // `price` and no type list, which still gets a row.
@@ -65,6 +79,12 @@ const DoctorCard = ({ doctor, preview = false }) => {
         name: shortConsultationLabel(entry.name),
         icon: consultationIcon(entry.name),
         price: entry.price,
+        // Optional per-type clinic typed in Add Doctor step 3 ("At HealthPath
+        // Clinic · Sector 45") - a second, muted line under the mode name.
+        note: [entry.clinicName, entry.clinicLocation]
+          .map((part) => String(part ?? "").trim())
+          .filter(Boolean)
+          .join(" · "),
       }))
     : Number.isFinite(legacyPrice) && legacyPrice > 0
     ? [
@@ -72,9 +92,56 @@ const DoctorCard = ({ doctor, preview = false }) => {
           name: t("doctor.consultationFee", "Consultation fee"),
           icon: "fa-stethoscope",
           price: legacyPrice,
+          note: "",
         },
       ]
     : [];
+
+  // Quick facts under the name: speciality, degree, years of practice and the
+  // city. Each row is printed only when the doctor really has that value - no
+  // "Not listed" rows cluttering the card.
+  const educationEntries = parseEducationTraining(doctor.educationTraining).filter(
+    (entry) => !PLACEHOLDER_VALUE.test(entry)
+  );
+  const educationLabel = formatDegreeLabel(educationEntries);
+
+  const yearsOfExperience = parseTotalYearsOfExperience(
+    doctor.totalyearofexperience
+  );
+  const experienceLabel = yearsOfExperience
+    ? `${yearsOfExperience === 1 ? t("doctor.experienceYear", "1 year") : t("doctor.experienceYears", "{n} years", { n: yearsOfExperience })} ${t("doctor.experienceLabel", "Experience").toLowerCase()}`
+    : "";
+
+  const locationLabel = formatLocation(doctor.location);
+
+  const metaRows = [
+    {
+      key: "speciality",
+      icon: "fa-stethoscope",
+      text: specialityLabel,
+      title: specialityLabel,
+    },
+    {
+      key: "education",
+      icon: "fa-graduation-cap",
+      text: educationLabel,
+      // The row is one ellipsised line; hovering shows the full entry with the
+      // institution ("MBBS - Johns Hopkins University").
+      title: formatEducationTrainingLabel(educationEntries),
+    },
+    {
+      key: "experience",
+      icon: "fa-briefcase-medical",
+      text: experienceLabel,
+      title: experienceLabel,
+    },
+    {
+      key: "location",
+      icon: "fa-location-dot",
+      text: locationLabel,
+      title: locationLabel,
+    },
+  ].filter((row) => row.text && !PLACEHOLDER_VALUE.test(row.text));
 
   // Availability is computed after mount: `new Date()` on the server would hydrate
   // a different pill than the browser renders at midnight.
@@ -152,7 +219,7 @@ const DoctorCard = ({ doctor, preview = false }) => {
             placeholder="blur"
             blurDataURL={imageBlurDataUrl}
             fill
-            sizes="(max-width: 575px) 92px, 104px"
+            sizes="(max-width: 575px) 76px, 84px"
             unoptimized={isLocalPhoto}
             src={photoSrc}
             alt={doctorName}
@@ -175,52 +242,57 @@ const DoctorCard = ({ doctor, preview = false }) => {
           </Link>
         )}
 
-        {specialities.length ? (
-          <ul className={styles["doctor-specialities"]}>
-            {specialities.slice(0, MAX_SPECIALITY_PILLS).map((speciality) => (
-              <li key={speciality} className={styles["doctor-speciality-chip"]}>
-                {speciality}
+        {metaRows.length ? (
+          <ul className={styles["doctor-meta"]}>
+            {metaRows.map((row) => (
+              <li
+                key={row.key}
+                className={styles["doctor-meta-row"]}
+                title={row.title || row.text}
+              >
+                <i className={`fas ${row.icon}`} aria-hidden="true" />
+                <span>{row.text}</span>
               </li>
             ))}
-            {extraSpecialities > 0 && (
-              <li
-                className={`${styles["doctor-speciality-chip"]} ${styles["doctor-speciality-chip--more"]}`}
-                title={specialities.join(" · ")}
-              >
-                {t("doctor.moreSpecialities", "+{n} more", { n: extraSpecialities })}
-              </li>
-            )}
           </ul>
-        ) : (
-          <p className={styles["doctor-speciality-missing"]}>
-            {t("doctor.specialtyNotListed", "Specialty not listed")}
-          </p>
-        )}
+        ) : null}
 
         {feeRows.length ? (
-          <ul className={styles["doctor-fees"]}>
-            {feeRows.map((row) => (
-              <li key={`${row.name}-${row.price}`} className={styles["doctor-fee-row"]}>
-                <span className={styles["doctor-fee-name"]}>
-                  <i className={`fas ${row.icon}`} aria-hidden="true" />
-                  <span>{row.name}</span>
-                </span>
-                <span
-                  className={
-                    row.price === 0
-                      ? `${styles["doctor-fee-price"]} ${styles["doctor-fee-price--free"]}`
-                      : styles["doctor-fee-price"]
-                  }
-                >
-                  {row.price === null
-                    ? "—"
-                    : row.price === 0
-                    ? t("doctor.free", "Free")
-                    : `₹${row.price}`}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className={styles["doctor-fees-title"]}>
+              {t("doctor.feesTitle", "Consultation fees")}
+            </p>
+            <ul className={styles["doctor-fees"]}>
+              {feeRows.map((row) => (
+                <li key={`${row.name}-${row.price}`} className={styles["doctor-fee-row"]}>
+                  <span className={styles["doctor-fee-name"]}>
+                    <i className={`fas ${row.icon}`} aria-hidden="true" />
+                    <span className={styles["doctor-fee-label"]}>
+                      <span className={styles["doctor-fee-text"]}>{row.name}</span>
+                      {row.note ? (
+                        <span className={styles["doctor-fee-note"]} title={row.note}>
+                          {row.note}
+                        </span>
+                      ) : null}
+                    </span>
+                  </span>
+                  <span
+                    className={
+                      row.price === 0
+                        ? `${styles["doctor-fee-price"]} ${styles["doctor-fee-price--free"]}`
+                        : styles["doctor-fee-price"]
+                    }
+                  >
+                    {row.price === null
+                      ? "—"
+                      : row.price === 0
+                      ? t("doctor.free", "Free")
+                      : `₹${row.price}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
           <p className={styles["doctor-fees-empty"]}>
             {t("doctor.feeNotListed", "Fee details not listed")}

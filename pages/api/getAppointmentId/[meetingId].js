@@ -3,7 +3,13 @@ import Appointment from "../../../src/models/appointmentSchema";
 import Doctor from "../../../src/models/doctorModel";
 
 export default async function handler(req, res) {
-  const  meetingId  = req.query.meetingId;
+  const queryMeetingId = req.query?.meetingId;
+  const meetingId =
+    typeof queryMeetingId === "string"
+      ? queryMeetingId.trim()
+      : Array.isArray(queryMeetingId) && typeof queryMeetingId[0] === "string"
+        ? queryMeetingId[0].trim()
+        : "";
 
   if (!meetingId) {
     return res.status(400).json({ error: "meetingId is required" });
@@ -33,6 +39,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       ...appointment,
+      meetingId: appointment.meetingId,
       doctorDetails: doctor,
     });
   } catch (error) {

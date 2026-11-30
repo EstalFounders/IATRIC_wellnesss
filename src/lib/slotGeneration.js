@@ -18,6 +18,56 @@ export const SLOT_MINUTES = 20;
 /** How many days ahead the rolling window is kept. */
 export const SLOT_WINDOW_DAYS = 7;
 
+const DAY_MS = 86400000;
+
+/** Stable signature for availability independent of day/range ordering. */
+export function weeklyAvailabilitySignature(doctor) {
+  return JSON.stringify(
+    getWeeklyAvailability(doctor)
+      .map(({ day, ranges }) => ({
+        day,
+        ranges: ranges
+          .map(({ startTime, endTime }) => ({ startTime, endTime }))
+          .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime)),
+      }))
+      .sort((a, b) => WORK_DAYS.indexOf(a.day) - WORK_DAYS.indexOf(b.day))
+  );
+}
+
+/** Remove future unbooked rows that no longer match the doctor's schedule. */
+export async function cleanupSlotsForDoctor(doctor, start = new Date(), numDays = SLOT_WINDOW_DAYS) {
+  const availability = getWeeklyAvailability(doctor);
+  const unavailableDates = new Set(doctor.unavailableDates || []);
+  const validStartTimes = [];
+
+  for (let i = 0; i < numDays; i += 1) {
+    const date = new Date(start.getTime() + i * DAY_MS);
+    const dateKey = date.toISOString().slice(0, 10);
+    if (unavailableDates.has(dateKey)) continue;
+    const dayName = WORK_DAYS[(date.getUTCDay() + 6) % 7];
+    const daySchedule = availability.find((entry) => entry.day === dayName);
+    if (!daySchedule) continue;
+    for (const range of daySchedule.ranges) {
+      const rangeStart = timeToMinutes(range.startTime);
+      const rangeEnd = timeToMinutes(range.endTime);
+      if (rangeStart === null || rangeEnd === null) continue;
+      for (let minute = rangeStart; minute + SLOT_MINUTES <= rangeEnd; minute += SLOT_MINUTES) {
+        validStartTimes.push(new Date(Date.UTC(
+          date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
+          Math.floor(minute / 60), minute % 60
+        )));
+      }
+    }
+  }
+
+  const result = await Slot.deleteMany({
+    doctorId: doctor._id,
+    startTime: { $gte: start, $nin: validStartTimes },
+    isBooked: false,
+  });
+  return result.deletedCount || 0;
+}
+
 /**
  * Upserts the 20-minute slots of one doctor for `numDays` days starting `start`.
  *
@@ -42,7 +92,7 @@ export async function generateSlotsForDoctor(
 
   // Generate slots for specified number of days
   for (let i = 0; i < numDays; i += 1) {
-    const date = new Date(start.getTime() + i * 86400000);
+    const date = new Date(start.getTime() + i * DAY_MS);
     const dateKey = date.toISOString().slice(0, 10);
     if (unavailableDates.has(dateKey)) continue;
     const dayName = WORK_DAYS[(date.getUTCDay() + 6) % 7];

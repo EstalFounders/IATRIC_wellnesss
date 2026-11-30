@@ -55,6 +55,45 @@ export const revalidateGlobalData = (dispatch) => {
   return revalidation;
 };
 
+// Categories the panel list must always carry. The homepage "Our Speciality" strip,
+// the header mega-menu, the mobile drawer and the /appointment speciality <select>
+// all read `specialityNames`, so pinning a name here keeps every one of those
+// surfaces identical instead of patching four components separately. A name already
+// returned by the panel is left untouched (the DB row wins, position included);
+// `before` names the row a pinned name is inserted above, so it does not always land
+// at the tail (Internal Medicine sits right after General Physician, above Pulmonology).
+const PINNED_SPECIALITIES = [
+  { name: "General Physician" },
+  { name: "Internal Medicine", before: "Pulmonology" },
+];
+
+const withPinnedSpecialities = (list) => {
+  const source = Array.isArray(list) ? [...list] : [];
+  const seen = new Set(
+    source.map((item) => String(item?.name || "").trim().toLowerCase())
+  );
+  const missing = PINNED_SPECIALITIES.filter(
+    (entry) => !seen.has(entry.name.trim().toLowerCase())
+  );
+
+  if (!missing.length) return source;
+
+  return missing.reduce((acc, entry) => {
+    const anchor = String(entry.before || "").trim().toLowerCase();
+    const index = anchor
+      ? acc.findIndex(
+          (item) => String(item?.name || "").trim().toLowerCase() === anchor
+        )
+      : -1;
+
+    // Anchor row removed in the panel -> fall back to the tail, never hide the card.
+    if (index === -1) acc.push({ name: entry.name });
+    else acc.splice(index, 0, { name: entry.name });
+
+    return acc;
+  }, source);
+};
+
 // Blended source of truth: the globalData slice wins when populated, otherwise the
 // static lists act as fallback/first paint so the initial HTML keeps service names.
 export const useGlobalData = () => {
@@ -68,9 +107,11 @@ export const useGlobalData = () => {
 
   return useMemo(() => {
     const serviceList = services?.length ? services : servicesData;
-    const specialityList = speciality?.length
-      ? speciality
-      : SPECIALITY_FALLBACK.map((name) => ({ name }));
+    const specialityList = withPinnedSpecialities(
+      speciality?.length
+        ? speciality
+        : SPECIALITY_FALLBACK.map((name) => ({ name }))
+    );
 
     return {
       services: serviceList,

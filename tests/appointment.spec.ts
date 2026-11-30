@@ -610,11 +610,12 @@ test.describe('Appointment booking (sandbox payment)', () => {
       patientMobNo: TEST_MOBILE,
     });
 
-    // ── 2. Fallback slots: one card, one direct "Book" button each ──
+    // ── 2. Fallback slots: one card, one direct "Book this slot" button each ──
     await expect(page.getByText(FALLBACK_MESSAGE)).toBeVisible({
       timeout: PAGE_READY_TIMEOUT,
     });
-    const bookButtons = page.getByRole('button', { name: 'Book', exact: true });
+    // One bookable button per card, labelled "Book this slot" (`avs.bookSlot`).
+    const bookButtons = page.getByRole('button', { name: 'Book this slot', exact: true });
     await expect(bookButtons).toHaveCount(ALTERNATIVE_SLOTS.length);
     // No extra "Select"/calendar controls on these cards.
     await expect(page.getByRole('button', { name: 'Select', exact: true })).toHaveCount(0);

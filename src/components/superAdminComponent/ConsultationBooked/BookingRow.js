@@ -17,6 +17,7 @@ import {
 } from "../../registerDocComponent/utils/helper";
 import { isClosed, paymentBadge, paymentStatusOf } from "./consultationFlags";
 import styles from "../css/ConsultationBooked.module.css";
+import { recordingUrls } from "../../../utils/recordingUrls";
 
 // The statuses the super-admin may set. `OPEN` leads the list because it is the
 // state every freshly booked consultation starts in (pages/api/helper.js writes
@@ -128,6 +129,7 @@ const BookingRow = ({ appointment, doctor, onUpdateStatus, busy }) => {
   // tooltip instead of flooding the column with 24 hex characters.
   const bookingId = String(appointment._id || "");
   const payment = paymentBadge(appointment);
+  const recordings = recordingUrls(appointment.recordingURL);
   const department =
     doctor?.expertise ||
     (Array.isArray(doctor?.serviceOffered)
@@ -194,17 +196,11 @@ const BookingRow = ({ appointment, doctor, onUpdateStatus, busy }) => {
         {closed ? (
           <span className={styles.closedTag}>Prescription shared</span>
         ) : null}
-        {appointment.recordingURL ? (
-          <a
-            className={styles.recordingLink}
-            href={appointment.recordingURL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Watch the consultation recording"
-          >
-            ▶ Recording
+        {recordings.map((url, index) => (
+          <a key={url} className={styles.recordingLink} href={url} target="_blank" rel="noopener noreferrer" title="Watch the consultation recording">
+            ▶ Recording{recordings.length > 1 ? ` ${index + 1}` : ""}
           </a>
-        ) : null}
+        ))}
       </td>
       <td className={styles.td}>
         <div className={styles.statusStack}>

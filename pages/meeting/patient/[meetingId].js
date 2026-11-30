@@ -15,14 +15,19 @@ export default function PatientMeetingPage() {
     typeof queryMeetingId === "string"
       ? queryMeetingId
       : Array.isArray(queryMeetingId)
-        ? queryMeetingId[0]
+        ? queryMeetingId[0].trim()
         : "";
   const [consultation, setConsultation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useLayoutEffect(() => {
-    if (!meetingId) return;
+    if (!router.isReady) return;
+    if (!meetingId) {
+      setLoading(false);
+      setError("A valid meeting ID is required");
+      return;
+    }
 
     const fetchConsultation = async () => {
       try {
@@ -38,7 +43,7 @@ export default function PatientMeetingPage() {
     };
 
     fetchConsultation();
-  }, [meetingId]);
+  }, [meetingId, router.isReady]);
 
   if (loading) {
     return (

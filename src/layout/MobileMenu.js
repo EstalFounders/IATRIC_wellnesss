@@ -4,7 +4,7 @@ import { useGlobalData, mergeServiceLists } from "../customUtils/useGlobalData";
 import { serviceDetailsPath, isComingSoonService, isConsultationService, isLabService, LAB_SERVICE_KEY, LAB_SERVICE_NAME } from "../customUtils/serviceLinks";
 import { demo5ServiceHighlights } from "../../data/services";
 import { resolveNavServiceIcon } from "../../public/svgIcon/nav-service-icons";
-import { color_schema } from "../constant";
+import { color_schema, doctor_login_url } from "../constant";
 import { PAGE_MENU_ITEMS } from "./navigationItems";
 import { useLanguage } from "../i18n/LanguageContext";
 import { handleServiceClick } from "../components/Common/commonMethod";
@@ -41,10 +41,12 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
 
   const menuItems = [
     { label: "Home", href: "/", icon: "🏠" },
-    // "Our Speciality" mirrors the desktop mega-menu (Header1) as an in-place
-    // accordion; each entry opens the same department page.
+    // "Our Doctors" mirrors the desktop mega-menu (Header1) as an in-place
+    // accordion; each entry opens the same department page, and the panel ends
+    // with the same "All Doctors" row + "Book Consultation" group the
+    // Pages and Services menus carry.
     {
-      label: t("nav.ourSpeciality"),
+      label: t("nav.ourDoctors"),
       href: "#speciality",
       icon: "🩺",
       expandable: true,
@@ -150,7 +152,7 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
     closeMenu();
   };
 
-  // Same handler as the desktop "Our Speciality" mega-menu rows (Header1), plus
+  // Same handler as the desktop "Our Doctors" mega-menu rows (Header1), plus
   // closing the mobile drawer afterwards.
   const handleSpecialityNavigation = (name, index) => {
     handleServiceClick(name, index, router);
@@ -185,14 +187,21 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
           flex: "0 0 30px",
           width: 30,
           height: 30,
-          borderRadius: 8,
+          borderRadius: 10,
           backgroundColor: "rgba(59, 95, 29, 0.08)",
+          boxShadow: "inset 0 0 0 1px rgba(59, 95, 29, 0.12)",
           color: color_schema.green,
         }}
       >
         <Icon width={18} height={18} />
       </span>
     );
+  };
+
+  // Bare glyph (no swatch) for the small consultation-type rows.
+  const ServiceIconGlyph = ({ label, size = 16 }) => {
+    const Icon = resolveNavServiceIcon(label);
+    return <Icon width={size} height={size} />;
   };
 
   // One icon + label row inside the accordion. `minWidth: 0` on the label lets a
@@ -215,6 +224,57 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
     minWidth: 0,
     overflowWrap: "anywhere",
   };
+
+  // "Book ... Consultation" row + its three consultation-type pills. The
+  // Services panel calls it with its original English label, the "Our Doctors"
+  // panel with the shorter translated one (matching the desktop mega-menu).
+  const renderConsultationRows = (bookLabel) => (
+    <>
+      <div
+        onClick={() => handleNavigation(BOOK_CONSULTATION_HREF)}
+        style={{
+          ...serviceRowStyle,
+          fontWeight: "600",
+          color: color_schema.green,
+        }}
+      >
+        <ServiceIcon label="Doctor Consultation" />
+        <span style={serviceLabelStyle}>{bookLabel}</span>
+      </div>
+
+      {DOCTOR_CONSULTATION_LINKS.map((service) => (
+        <div
+          key={`consultation-${service.type}`}
+          onClick={() =>
+            handleNavigation(`${BOOK_CONSULTATION_HREF}&type=${service.type}`)
+          }
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 10,
+            padding: "10px 16px 10px 60px",
+            fontSize: "14px",
+            color: "#333",
+            cursor: "pointer",
+            borderBottom: "1px solid #f4f5f2",
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              display: "inline-flex",
+              flexShrink: 0,
+              color: color_schema.green,
+            }}
+          >
+            <ServiceIconGlyph label={service.label} />
+          </span>
+          <span style={serviceLabelStyle}>{service.label}</span>
+        </div>
+      ))}
+    </>
+  );
+
 
   return (
     <div
@@ -386,8 +446,9 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
                         ← Back to main menu
                       </div>
 
-                      {isSpecialityItem
-                        ? specialityNames.map((name, index) => (
+                      {isSpecialityItem ? (
+                        <>
+                          {specialityNames.map((name, index) => (
                             <div
                               key={name}
                               onClick={() => handleSpecialityNavigation(name, index)}
@@ -396,8 +457,23 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
                               <ServiceIcon label={name} />
                               <span style={serviceLabelStyle}>{name}</span>
                             </div>
-                          ))
-                        : isPagesItem
+                          ))}
+                          {/* Same "All Doctors" entry the Pages panel offers, so
+                              this panel matches the desktop mega-menu. */}
+                          <div
+                            onClick={() => handleNavigation("/all-doctors")}
+                            style={serviceRowStyle}
+                          >
+                            <ServiceIcon label={t("nav.allDoctors")} />
+                            <span style={serviceLabelStyle}>
+                              {t("nav.allDoctors")}
+                            </span>
+                          </div>
+                          {/* Same "Book Consultation" row + pills as the Services
+                              panel, only with the shorter label. */}
+                          {renderConsultationRows(t("nav.bookConsultationShort"))}
+                        </>
+                      ) : isPagesItem
                         ? PAGE_MENU_ITEMS.map((page) => (
                             <div
                               key={page.href}
@@ -431,47 +507,7 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
 
                       {!isPagesItem && !isSpecialityItem && (
                         <>
-                          <div
-                            onClick={() =>
-                              handleNavigation(BOOK_CONSULTATION_HREF)
-                            }
-                            style={{
-                              ...serviceRowStyle,
-                              fontWeight: "600",
-                              color: color_schema.green,
-                            }}
-                          >
-                            <ServiceIcon label="Doctor Consultation" />
-                            <span style={serviceLabelStyle}>
-                              Book Doctor Consultation
-                            </span>
-                          </div>
-
-                          {DOCTOR_CONSULTATION_LINKS.map((service) => (
-                            <div
-                              key={`consultation-${service.type}`}
-                              onClick={() =>
-                                handleNavigation(
-                                  `${BOOK_CONSULTATION_HREF}&type=${service.type}`
-                                )
-                              }
-                              style={{
-                                display: "flex",
-                                alignItems: "center",
-                                gap: 10,
-                                padding: "10px 16px 10px 60px",
-                                fontSize: "14px",
-                                color: "#333",
-                                cursor: "pointer",
-                                borderBottom: "1px solid #f4f5f2",
-                              }}
-                            >
-                              <span aria-hidden="true" style={{ color: color_schema.green }}>
-                                •
-                              </span>
-                              <span style={serviceLabelStyle}>{service.label}</span>
-                            </div>
-                          ))}
+                          {renderConsultationRows("Book Doctor Consultation")}
 
                           <div
                             onClick={() => handleNavigation("/all-services")}
@@ -520,6 +556,21 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
                 </li>
               );
             })}
+            {/* Doctor portal: absolute URL on another app, so a plain <a> (never
+                router.push) that only closes the drawer on tap. */}
+            <li style={{ borderBottom: "1px solid #f0f0f0" }}>
+              <a
+                href={doctor_login_url}
+                onClick={closeMenu}
+                style={{
+                  ...rowStyle(false),
+                  color: color_schema.green,
+                  fontWeight: 600,
+                }}
+              >
+                👨‍⚕️ {t("nav.doctorLogin")}
+              </a>
+            </li>
           </ul>
         </nav>
       </div>

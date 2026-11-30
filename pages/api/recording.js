@@ -16,8 +16,10 @@ export default async function handler(req, res) {
   }
 
   const { recordingURL, appointmentId, meetingId } = req.body || {};
+  const urls = (Array.isArray(recordingURL) ? recordingURL : [recordingURL])
+    .filter((url) => typeof url === "string" && /^https?:\/\//.test(url));
 
-  if (typeof recordingURL !== "string" || !/^https?:\/\//.test(recordingURL)) {
+  if (urls.length === 0) {
     return res.status(400).json({ error: "A valid recordingURL is required" });
   }
 
@@ -46,7 +48,30 @@ export default async function handler(req, res) {
 
     const appointment = await Appointment.findOneAndUpdate(
       query,
-      { recordingURL },
+      [
+        {
+          $set: {
+            recordingURL: {
+              $setUnion: [
+                {
+                  $cond: [
+                    { $isArray: "$recordingURL" },
+                    "$recordingURL",
+                    {
+                      $cond: [
+                        { $and: [{ $ne: ["$recordingURL", null] }, { $ne: ["$recordingURL", ""] }] },
+                        ["$recordingURL"],
+                        [],
+                      ],
+                    },
+                  ],
+                },
+                urls,
+              ],
+            },
+          },
+        },
+      ],
       { new: true }
     ).lean();
 
@@ -57,7 +82,11 @@ export default async function handler(req, res) {
     return res.status(200).json({
       status: "saved",
       appointmentId: appointment._id,
-      recordingURL: appointment.recordingURL,
+      recordingURL: Array.isArray(appointment.recordingURL)
+        ? appointment.recordingURL
+        : appointment.recordingURL
+          ? [appointment.recordingURL]
+          : [],
     });
   } catch (error) {
     console.error("Error saving recording URL:", error);

@@ -1,0 +1,983 @@
+/* About page (`/about-us`) - one stylesheet for the whole route.
+
+   Visual language matches the doctor cards: brand green #3b5f1d, deep #22401a,
+   tint #eef6e4 / #f4f8ef, hairline #e7ebe1, 16px radii and one soft shadow.
+   The template's `.division` (80px) + `mb-80` spacing is deliberately not used:
+   every section owns a single `clamp()` block of vertical padding instead, so
+   the page has a rhythm that survives from 360px to 1440px. */
+
+.page {
+  /* Wrapper exists so the heading colours below can out-specify the template's
+     `.demo h1..h6` rule (see `02. TYPOGRAPHY` in public/css/style.css, which
+     paints every heading #222 and beats a single class). */
+  display: block;
+}
+
+.shell {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+/* ── Hero ────────────────────────────────────────────────────────────────── */
+
+.hero {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(16px, 2.2vw, 26px) 0 clamp(46px, 6vw, 78px);
+  background: linear-gradient(180deg, #f5faf0 0%, #fbfdf8 48%, #ffffff 100%);
+}
+
+/* Two soft brand halos behind the collage - pure decoration. */
+.hero::before,
+.hero::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.hero::before {
+  top: -140px;
+  right: -110px;
+  width: 420px;
+  height: 420px;
+  background: radial-gradient(circle, rgba(59, 95, 29, 0.12) 0%, rgba(59, 95, 29, 0) 68%);
+}
+
+.hero::after {
+  bottom: -180px;
+  left: -140px;
+  width: 380px;
+  height: 380px;
+  background: radial-gradient(circle, rgba(145, 111, 56, 0.1) 0%, rgba(145, 111, 56, 0) 70%);
+}
+
+.heroInner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+/* Breadcrumb line - the route no longer uses the shared `#breadcrumb` banner
+   (its background JPEG has the wordmark baked in, so every page showed the logo
+   twice). Same words, one quiet line. */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 clamp(20px, 3vw, 32px);
+  padding: 0;
+  list-style: none;
+  color: #7d8a80;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.crumbs a {
+  color: #3b5f1d;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.crumbs a:hover,
+.crumbs a:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.crumbSep {
+  color: #c3ccc2;
+}
+
+.heroGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(26px, 4vw, 54px);
+  align-items: center;
+}
+
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0 0 0.8rem;
+  color: #3b5f1d;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 26px;
+  height: 2px;
+  background: #3b5f1d;
+  border-radius: 2px;
+}
+
+/* The page H1 carries the SEO title, which is long by design - it is sized to
+   read as a headline, never as a banner. */
+.page .title {
+  margin: 0 0 1rem;
+  color: #14251a;
+  font-size: clamp(1.7rem, 3.1vw, 2.55rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.16;
+  text-transform: none;
+}
+
+.lead {
+  margin: 0 0 0.7rem;
+  color: #3f4c43;
+  font-size: clamp(0.98rem, 1.15vw, 1.06rem);
+  line-height: 1.7;
+}
+
+.note {
+  margin: 0 0 1.25rem;
+  color: #55625a;
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.72rem;
+  color: #2f4a17;
+  font-size: 0.79rem;
+  font-weight: 600;
+  line-height: 1.3;
+  background: #fff;
+  border: 1px solid #e2ead8;
+  border-radius: 999px;
+}
+
+.chip svg {
+  flex: 0 0 auto;
+  color: #3b5f1d;
+  font-size: 0.95rem;
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+/* `.consultation-btn` is a fixed-piece shared button (see customStyle.css); the
+   wrapper only caps how wide it may grow. */
+.primary {
+  width: 100%;
+  max-width: 320px;
+}
+
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.72rem 1.25rem;
+  color: #2f4a17;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid rgba(59, 95, 29, 0.32);
+  border-radius: 8px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.ghost:hover,
+.ghost:focus-visible {
+  color: #22401a;
+  text-decoration: none;
+  background: #eef6e4;
+  border-color: rgba(59, 95, 29, 0.55);
+}
+
+.ghost:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 2px;
+}
+
+/* Collage: one portrait with a specialities badge. */
+.heroMedia {
+  position: relative;
+}
+
+.frame {
+  position: relative;
+  overflow: hidden;
+  background: #eef6e4;
+  border: 1px solid #e7ebe1;
+  border-radius: 22px;
+  box-shadow: 0 28px 52px -36px rgba(16, 32, 8, 0.55);
+}
+
+.portrait {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 540 / 617;
+  object-fit: cover;
+}
+
+.badge {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 0.42rem 0.8rem;
+  color: #2f4a17;
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.2;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(59, 95, 29, 0.22);
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgba(16, 32, 8, 0.08);
+}
+
+/* ── Stat band ───────────────────────────────────────────────────────────── */
+
+.stats {
+  padding: 0 0 clamp(40px, 5.5vw, 64px);
+  background: #fff;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 18px);
+}
+
+.statCard {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  padding: clamp(0.95rem, 1.4vw, 1.25rem);
+  background: #fff;
+  border: 1px solid #e7ebe1;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(16, 32, 8, 0.04),
+    0 18px 34px -30px rgba(16, 32, 8, 0.45);
+}
+
+.statIcon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  color: #3b5f1d;
+  background: #eef6e4;
+  border-radius: 11px;
+}
+
+.statValue {
+  margin: 0;
+  color: #22401a;
+  font-size: clamp(1.15rem, 1.6vw, 1.45rem);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.statLabel {
+  margin: 0.15rem 0 0;
+  color: #6b7a6f;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+/* ── Shared section shell ────────────────────────────────────────────────── */
+
+.section {
+  padding: clamp(44px, 6vw, 78px) 0;
+}
+
+.tint {
+  background: #f7faf3;
+  border-top: 1px solid #eef2e8;
+  border-bottom: 1px solid #eef2e8;
+}
+
+.page .sectionTitle {
+  margin: 0 0 0.85rem;
+  color: #14251a;
+  font-size: clamp(1.5rem, 2.6vw, 2.15rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-transform: none;
+}
+
+.sectionText {
+  margin: 0;
+  color: #4d5a52;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+/* ── Mission + values ────────────────────────────────────────────────────── */
+
+.missionGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+  gap: clamp(26px, 4vw, 52px);
+  align-items: center;
+}
+
+.missionMedia {
+  position: relative;
+  overflow: hidden;
+  background: #eef6e4;
+  border: 1px solid #e7ebe1;
+  border-radius: 22px;
+  box-shadow: 0 28px 52px -38px rgba(16, 32, 8, 0.55);
+}
+
+.missionMedia img {
+  display: block;
+  width: 100%;
+  height: auto;
+  /* The source is 700x800; the section only needs a supporting picture, so it
+     is cropped a little to keep the copy beside it from floating in air. */
+  aspect-ratio: 540 / 540;
+  object-fit: cover;
+}
+
+.valuesLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: clamp(28px, 4vw, 44px) 0 1rem;
+  color: #3b5f1d;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.valuesLabel::before {
+  content: "";
+  width: 22px;
+  height: 2px;
+  background: #3b5f1d;
+  border-radius: 2px;
+}
+
+.valueGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 18px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.valueCard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(1rem, 1.4vw, 1.2rem);
+  background: #fff;
+  border: 1px solid #e7ebe1;
+  border-radius: 16px;
+}
+
+.valueIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  color: #3b5f1d;
+  background: #eef6e4;
+  border-radius: 10px;
+}
+
+.page .valueTitle {
+  margin: 0.75rem 0 0.35rem;
+  color: #22301f;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+.valueBody {
+  margin: 0;
+  color: #55625a;
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* ── How it works panel (reuses Appointment/common/HowItsWorks) ──────────── */
+
+.steps {
+  padding: 0 0 clamp(44px, 6vw, 78px);
+  background: #f7faf3;
+}
+
+.stepsPanel {
+  padding: clamp(26px, 4vw, 44px) 8px clamp(18px, 2.6vw, 28px);
+  background: #fff;
+  border: 1px solid #e8f0dd;
+  border-radius: 26px;
+  box-shadow: 0 1px 2px rgba(16, 32, 8, 0.04),
+    0 26px 50px -40px rgba(16, 32, 8, 0.4);
+}
+
+/* HowItsWorks ships its own `container mt-4 mb-5`; inside the panel the block
+   padding above already provides that breathing room. */
+.stepsPanel :global(.container) {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+.page .stepsPanel h3 {
+  color: #14251a;
+}
+
+/* ── Services + care-team panel ──────────────────────────────────────────── */
+
+.servicesHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: clamp(20px, 2.6vw, 30px);
+}
+
+.servicesHeadCopy {
+  max-width: 60ch;
+}
+
+.servicesSub {
+  margin: 0.55rem 0 0;
+  color: #55625a;
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+.inlineLink {
+  color: #3b5f1d;
+  font-weight: 700;
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 2px;
+  white-space: nowrap;
+}
+
+.inlineLink:hover,
+.inlineLink:focus-visible {
+  color: #916f38;
+  text-decoration: none;
+}
+
+.svcGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(12px, 1.6vw, 20px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.svcCard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: clamp(1.05rem, 1.5vw, 1.35rem);
+  color: inherit;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid #e7ebe1;
+  border-radius: 16px;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.svcCard:hover {
+  color: inherit;
+  text-decoration: none;
+  transform: translateY(-3px);
+  border-color: rgba(59, 95, 29, 0.3);
+  box-shadow: 0 6px 14px rgba(16, 32, 8, 0.07),
+    0 26px 46px -30px rgba(59, 95, 29, 0.45);
+}
+
+.svcCard:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 2px;
+}
+
+.svcIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  color: #3b5f1d;
+  background: #eef6e4;
+  border-radius: 12px;
+}
+
+.page .svcTitle {
+  margin: 0.9rem 0 0.35rem;
+  color: #22301f;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+  text-transform: none;
+}
+
+.svcBody {
+  margin: 0 0 0.9rem;
+  color: #55625a;
+  font-size: 0.92rem;
+  line-height: 1.6;
+}
+
+.svcArrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: auto;
+  color: #3b5f1d;
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: transform 0.2s ease;
+}
+
+.svcCard:hover .svcArrow {
+  transform: translateX(3px);
+}
+
+/* Care-team panel: replaces the old gold "Convenient Path" hours table (the
+   hours already live in the footer and on /contacts-1). */
+.carePanel {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  overflow: hidden;
+  margin-top: clamp(20px, 2.6vw, 30px);
+  padding: clamp(1.3rem, 2.4vw, 2rem);
+  color: #f3f8ec;
+  background: radial-gradient(120% 160% at 0% 0%, #34551a 0%, #22401a 58%, #1b3315 100%);
+  border-radius: 20px;
+}
+
+.carePanel::after {
+  content: "";
+  position: absolute;
+  top: -70px;
+  right: -70px;
+  width: 230px;
+  height: 230px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0));
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.careCopy {
+  position: relative;
+  z-index: 1;
+  max-width: 52ch;
+}
+
+.careEyebrow {
+  margin: 0 0 0.35rem;
+  color: #cfe3b8;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.page .careTitle {
+  margin: 0 0 0.45rem;
+  color: #fff;
+  font-size: clamp(1.15rem, 1.9vw, 1.5rem);
+  font-weight: 700;
+  line-height: 1.25;
+  text-transform: none;
+}
+
+.careBody {
+  margin: 0;
+  color: #dbead0;
+  font-size: 0.95rem;
+  line-height: 1.65;
+}
+
+.carePhone {
+  display: block;
+  margin-top: 0.7rem;
+  color: #cfe3b8;
+  font-size: 0.85rem;
+}
+
+.carePhone a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.careActions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.careBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.68rem 1.1rem;
+  color: #22401a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  background: #fff;
+  border: 1px solid #fff;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.careBtn:hover,
+.careBtn:focus-visible {
+  color: #22401a;
+  text-decoration: none;
+  background: #eef6e4;
+}
+
+.careBtnGhost {
+  color: #fff;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.careBtnGhost:hover,
+.careBtnGhost:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.8);
+}
+
+.careBtn:focus-visible,
+.careBtnGhost:focus-visible {
+  outline: 2px solid #cfe3b8;
+  outline-offset: 2px;
+}
+
+/* ── Team strip (reuses HealthPathTeam) ──────────────────────────────────── */
+
+.team {
+  padding: clamp(30px, 4.2vw, 52px) 0 clamp(20px, 3vw, 32px);
+  background: #fff;
+}
+
+.teamFoot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: clamp(16px, 2vw, 24px);
+}
+
+/* Same responsive card grid as /all-doctors (1 → 2 → 3), without the shared
+   module's own 1.5rem inset - the section shell already provides that. */
+.doctorGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.2rem;
+  align-items: stretch;
+}
+
+.teamNote {
+  margin: 0;
+  padding: 1.4rem;
+  color: #5f6b7a;
+  font-size: 0.95rem;
+  text-align: center;
+  background: #f7faf3;
+  border: 1px dashed #dbe5cf;
+  border-radius: 16px;
+}
+
+/* ── Closing band (replaces Banner-5's bare photo) ───────────────────────── */
+
+.end {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(50px, 7vw, 88px) 0;
+  background: radial-gradient(120% 150% at 8% 0%, #2f4f18 0%, #22401a 46%, #162a12 100%);
+}
+
+/* Gold halo in the corner, same treatment as the care panel. */
+.end::before,
+.end::after {
+  content: "";
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.end::before {
+  top: -120px;
+  right: -80px;
+  width: 340px;
+  height: 340px;
+  background: radial-gradient(circle, rgba(145, 111, 56, 0.28), rgba(145, 111, 56, 0));
+}
+
+.end::after {
+  bottom: -160px;
+  left: -120px;
+  width: 320px;
+  height: 320px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0));
+}
+
+.endInner {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  gap: clamp(24px, 4vw, 48px);
+  align-items: center;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+  box-sizing: border-box;
+}
+
+.endEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  color: #cfe3b8;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.endEyebrow::before {
+  content: "";
+  width: 26px;
+  height: 2px;
+  background: #cfe3b8;
+  border-radius: 2px;
+}
+
+.page .endTitle {
+  margin: 0.75rem 0 0.8rem;
+  color: #fff;
+  font-size: clamp(1.55rem, 3vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.18;
+  text-transform: none;
+}
+
+.endBody {
+  max-width: 52ch;
+  margin: 0 0 1.3rem;
+  color: #dbead0;
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.endCtas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+}
+
+.endCtas .ghost {
+  color: #fff;
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+.endCtas .ghost:hover,
+.endCtas .ghost:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #fff;
+}
+
+.endPanel {
+  position: relative;
+  z-index: 2;
+  padding: clamp(1.05rem, 2vw, 1.5rem);
+  background: rgba(9, 22, 6, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 18px;
+}
+
+.endRow {
+  display: flex;
+  gap: 0.7rem;
+  align-items: flex-start;
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.2);
+}
+
+.endRow:first-child {
+  padding-top: 0;
+}
+
+.endRow:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.endRow svg {
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+  color: #cfe3b8;
+}
+
+.endRow strong {
+  display: block;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.endRow span {
+  display: block;
+  margin-top: 0.1rem;
+  color: #cfe3b8;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+
+@media (max-width: 991.98px) {
+  .heroGrid,
+  .missionGrid,
+  .endInner {
+    grid-template-columns: 1fr;
+  }
+
+  /* The collage sits under the copy on tablets, so it is capped instead of
+     stretching to the full column width. */
+  .heroMedia {
+    max-width: 520px;
+  }
+
+  .statGrid,
+  .valueGrid,
+  .svcGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .doctorGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .endPanel {
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .badge {
+    top: 10px;
+    right: 10px;
+  }
+
+  .stepsPanel {
+    border-radius: 20px;
+  }
+
+  .carePanel {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .careActions {
+    width: 100%;
+  }
+
+  .careActions .careBtn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .primary,
+  .ghost {
+    width: 100%;
+    max-width: none;
+    justify-content: center;
+  }
+
+  .ctaRow,
+  .endCtas {
+    gap: 0.55rem;
+  }
+
+  /* Four short numbers fit two-up on a phone; the value/service cards do not. */
+  .valueGrid,
+  .svcGrid,
+  .doctorGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Everything that moves here is decoration (hover lift, arrow nudge), so the
+   whole set can be switched off. */
+@media (prefers-reduced-motion: reduce) {
+  .svcCard,
+  .svcArrow,
+  .ghost,
+  .careBtn {
+    transition: none;
+  }
+
+  .svcCard:hover {
+    transform: none;
+  }
+
+  .svcCard:hover .svcArrow {
+    transform: none;
+  }
+}

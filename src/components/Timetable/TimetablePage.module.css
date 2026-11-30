@@ -1,14 +1,25 @@
-/* Weekly timetable for one doctor (/timetable?doctorId=...).
+/* Available slots for one doctor (/timetable?doctorId=...).
    Brand palette only: #3b5f1d on white cards, greys for booked / passed time -
-   the same language as the doctor profile and the doctor panels. */
+   the same language as the doctor profile and the doctor panels.
+
+   Layout: a week of day pills on top, one day's slots below. The previous
+   seven-column grid gave every day a 460px inner scrollbar, so six of the seven
+   days were mostly empty and the one week the patient could book scrolled
+   inside a 1/7th-wide column. */
+
+.page {
+  padding-bottom: 8px;
+}
+
+/* ── Doctor header ─────────────────────────────────────────────────────── */
 
 .shell {
   background: #ffffff;
   border: 1px solid #e5e7e1;
   border-radius: 14px;
-  padding: 22px 24px;
+  padding: 20px 22px;
   box-shadow: 0 8px 24px rgba(31, 42, 23, 0.05);
-  margin-bottom: 22px;
+  margin-bottom: 16px;
 }
 
 .head {
@@ -16,7 +27,7 @@
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 18px;
+  gap: 16px;
 }
 
 .identity {
@@ -32,11 +43,15 @@
   color: #3b5f1d;
 }
 
-.doctor-name {
-  margin: 6px 0 2px;
-  font-size: 1.5rem;
-  line-height: 1.25;
-  color: #1f2a17;
+/* `.demo h1..h6` (public/demo/style.css) outranks a single module class, so the
+   properties it sets are forced here. */
+.doctorName {
+  margin: 6px 0 2px !important;
+  font-size: 1.5rem !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  color: #1f2a17 !important;
 }
 
 .speciality {
@@ -63,11 +78,46 @@
   color: #3b5f1d;
 }
 
-.week-nav {
+.totals {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: baseline;
   gap: 8px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #f6f8f2;
+  border: 1px solid #e7ecdf;
+}
+
+.totalFree {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #3b5f1d;
+}
+
+.totalBooked,
+.totalNote {
+  font-size: 0.8rem;
+  color: #8d8d88;
+}
+
+/* ── Week toolbar + day strip ──────────────────────────────────────────── */
+
+.picker {
+  background: #ffffff;
+  border: 1px solid #e5e7e1;
+  border-radius: 14px;
+  padding: 16px 18px 18px;
+  box-shadow: 0 8px 24px rgba(31, 42, 23, 0.05);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 14px;
 }
 
 .range {
@@ -76,12 +126,12 @@
   color: #1f2a17;
 }
 
-.nav-buttons {
+.navButtons {
   display: inline-flex;
   gap: 8px;
 }
 
-.nav-btn {
+.navBtn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -97,178 +147,284 @@
     border-color 0.18s ease;
 }
 
-.nav-btn:hover:not(:disabled) {
+.navBtn:hover:not(:disabled) {
   background: #3b5f1d;
   border-color: #3b5f1d;
   color: #ffffff;
 }
 
-.nav-btn:disabled {
+.navBtn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-.summary {
-  font-size: 0.82rem;
-  color: #717171;
-}
-
-.summary strong {
-  color: #3b5f1d;
-}
-
-.legend {
+/* Seven pills, one per day: the count under each date is the whole point -
+   it tells the patient which day to open without opening any of them. */
+.strip {
   display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-top: 18px;
+  gap: 8px;
+  padding: 2px 2px 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.pill {
+  position: relative;
+  display: flex;
+  flex: 1 0 82px;
+  /* Past days are filtered out, so late in the week the strip can hold one or
+     two pills; without a cap they would stretch into full-width slabs. */
+  max-width: 168px;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 9px 8px 8px;
+  border: 1px solid #e1e6d9;
+  border-radius: 12px;
+  background: #fbfcf8;
+  color: #4d5a41;
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition: background-color 0.16s ease, border-color 0.16s ease,
+    color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.pill:hover {
+  border-color: #3b5f1d;
+  background: #f1f6ea;
+}
+
+.pill:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 2px;
+}
+
+.pillDay {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #7b8670;
+}
+
+.pillDate {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  color: #1f2a17;
+}
+
+.pillMeta {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #7b8670;
+  white-space: nowrap;
+}
+
+.pillActive {
+  background: #3b5f1d;
+  border-color: #3b5f1d;
+  box-shadow: 0 6px 16px rgba(47, 77, 23, 0.22);
+}
+
+.pillActive .pillDay,
+.pillActive .pillDate {
+  color: #ffffff;
+}
+
+.pillActive .pillMeta {
+  color: #d9e6c8;
+}
+
+/* "Today" is a ring, not another line of text: the pill is 82px wide. */
+.pillToday:not(.pillActive) {
+  border-color: #3b5f1d;
+  box-shadow: inset 0 0 0 1px #3b5f1d;
+}
+
+.pillOff .pillDate {
+  color: #a8a8a4;
+}
+
+.pillOff .pillMeta {
+  color: #b5b5b1;
+}
+
+
+/* ── Day panel ─────────────────────────────────────────────────────────── */
+
+.panel {
+  margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid #eef0ea;
 }
 
-.legend-item {
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.panelHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  min-width: 240px;
+}
+
+.panelTitle {
+  margin: 0 !important;
+  font-size: 1.1rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.3 !important;
+  color: #1f2a17 !important;
+}
+
+.badge {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #f1f6ea;
+  border: 1px solid #dbe5cd;
+  color: #4d6a2e;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badgeToday {
+  background: #3b5f1d;
+  border-color: #3b5f1d;
+  color: #ffffff;
+}
+
+.panelNote {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.86rem;
+  color: #717171;
+}
+
+.jump {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid #3b5f1d;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #3b5f1d;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.jump:hover {
+  background: #3b5f1d;
+  color: #ffffff;
+}
+
+.pastRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 9px 12px;
+  border: 1px dashed #e0e0da;
+  border-radius: 10px;
+  background: #fafaf8;
+}
+
+.pastLabel {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   font-size: 0.8rem;
-  color: #717171;
+  font-weight: 600;
+  color: #9a9a95;
 }
 
-.dot {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+.pastRange {
+  font-size: 0.78rem;
+  color: #b5b5b1;
+  font-variant-numeric: tabular-nums;
 }
 
-.dot-available {
-  background: #3b5f1d;
-}
-
-.dot-booked {
-  background: #8d8d8d;
-}
-
-.dot-past {
-  background: #d5d5d0;
-}
-
-/* ── Week grid ─────────────────────────────────────────────────────────── */
-
-.week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  align-items: start;
-  gap: 12px;
-}
-
-.day {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow: hidden;
-  background: #ffffff;
-  border: 1px solid #e5e7e1;
+.empty {
+  margin: 0;
+  padding: 26px 10px;
+  text-align: center;
+  font-size: 0.9rem;
+  color: #8d8d88;
+  background: #fafaf7;
+  border: 1px dashed #e3e3dd;
   border-radius: 12px;
 }
 
-.day-today {
-  border-color: #3b5f1d;
-  box-shadow: 0 6px 18px rgba(59, 95, 29, 0.12);
+.group + .group {
+  margin-top: 16px;
 }
 
-.day-off {
-  background: #fafaf7;
-}
-
-.day-head {
+.groupHead {
   display: flex;
   align-items: baseline;
-  gap: 7px;
-  padding: 12px 14px;
-  background: #f6f8f2;
-  border-bottom: 1px solid #eef0ea;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 
-.day-off .day-head {
-  background: #f3f3f0;
-}
-
-.day-name {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+.groupName {
+  margin: 0 !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.1em !important;
   text-transform: uppercase;
-  color: #3b5f1d;
+  color: #4d5a41 !important;
 }
 
-.day-off .day-name {
-  color: #8d8d88;
+.groupCount {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #7b8670;
 }
 
-.day-date {
-  font-size: 0.8rem;
-  color: #717171;
-}
-
-.today-badge {
-  margin-left: auto;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #3b5f1d;
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 700;
-}
-
-/* One row per 20-minute slot means a full day is ~33 rows (the page used to
-   print ~6 merged two-hour bands), so the column scrolls instead of stretching
-   the whole week: header and day footer stay visible, the grid keeps its size. */
-.day-body {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
+/* 148px fits "11:00–11:20 AM" on one line; auto-fill keeps three to five chips
+   per row on desktop and two on a phone. */
+.chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
   gap: 8px;
-  max-height: 460px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 10px;
-  scrollbar-width: thin;
-  scrollbar-color: #cfd6c3 #f4f5f0;
 }
 
-.day-body::-webkit-scrollbar {
-  width: 6px;
-}
-
-.day-body::-webkit-scrollbar-thumb {
-  background: #cfd6c3;
-  border-radius: 999px;
-}
-
-.day-body::-webkit-scrollbar-track {
-  background: #f4f5f0;
-}
-
-.block {
+.chip {
   display: flex;
-  width: 100%;
+  min-height: 46px;
   flex-direction: column;
-  gap: 2px;
-  /* The day body is a scrolling flex column: without this the 33 chips shrink
-     to a few pixels each instead of overflowing into the scroll area. */
-  flex: 0 0 auto;
+  justify-content: center;
+  gap: 1px;
   padding: 8px 10px;
-  border: 0;
-  border-left: 3px solid;
-  border-radius: 6px;
-  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 10px;
   font: inherit;
   text-align: left;
 }
 
-.block-time {
-  font-size: 0.85rem;
+.chipTime {
+  font-size: 0.86rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -276,165 +432,186 @@
   text-overflow: ellipsis;
 }
 
-.block-meta {
-  font-size: 0.76rem;
+.chipMeta {
+  font-size: 0.7rem;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.block-available {
+.chipAvailable {
   background: #eef4e6;
-  border-color: #3b5f1d;
+  border-color: #d3e2c3;
 }
 
-.block-available .block-time {
+.chipAvailable .chipTime {
   color: #2f4d17;
 }
 
-.block-available .block-meta {
-  color: #4d6a2e;
+.chipBooked {
+  background: #f3f3f1;
+  border-color: #e6e6e1;
 }
 
-.block-booked {
-  background: #f1f1ef;
-  border-color: #8d8d8d;
-}
-
-.block-booked .block-time {
-  color: #5f5f5c;
-}
-
-.block-booked .block-meta {
+.chipBooked .chipTime {
   color: #8d8d88;
+  text-decoration: line-through;
 }
 
-.block-past {
-  background: #fafaf8;
-  border-color: #dcdcd8;
-}
-
-.block-past .block-time {
+.chipBooked .chipMeta {
   color: #a8a8a4;
 }
 
-.block-past .block-meta {
-  color: #b5b5b1;
+.chipPast {
+  background: #fafaf8;
+  border-color: #ecece7;
 }
 
-/* Bookable bands: they lift on hover so the week reads as pickable. */
-.block-pickable {
+.chipPast .chipTime {
+  color: #b5b5b1;
+  text-decoration: line-through;
+}
+
+.chipPast .chipMeta {
+  color: #c0c0bc;
+}
+
+.chipPickable {
   cursor: pointer;
   transition: transform 0.15s ease, box-shadow 0.15s ease,
     background-color 0.15s ease;
 }
 
-.block-pickable:hover {
+.chipPickable:hover {
   background: #e3eed6;
-  box-shadow: 0 4px 10px rgba(59, 95, 29, 0.18);
+  box-shadow: 0 4px 10px rgba(59, 95, 29, 0.16);
   transform: translateY(-1px);
 }
 
-.block-pickable:focus-visible {
+.chipPickable:focus-visible {
   outline: 2px solid #3b5f1d;
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
-/* The band "Book an Appointment" will use (tapped, or the next free one). */
-.block-selected,
-.block-selected:hover {
-  background: #3b5f1d;
-  border-color: #2f4d17;
-  box-shadow: 0 4px 12px rgba(47, 77, 23, 0.28);
+/* The slot "Book an appointment" will use when nothing was tapped. */
+.chipNext {
+  box-shadow: inset 0 0 0 2px #3b5f1d;
 }
 
-.block-selected .block-time {
-  color: #ffffff;
-}
-
-.block-selected .block-meta {
-  color: #d9e6c8;
-}
-
-.day-note {
-  margin: auto 0;
-  padding: 14px 6px;
-  text-align: center;
-  font-size: 0.82rem;
-  color: #9a9a95;
-}
-
-.day-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 8px 12px;
-  border-top: 1px solid #eef0ea;
-  font-size: 0.75rem;
-}
-
-.free-count {
-  font-weight: 700;
+.chipNext .chipMeta {
   color: #3b5f1d;
 }
 
-.booked-count {
-  color: #8d8d88;
+/* The slot the patient tapped. */
+.chipSelected,
+.chipSelected:hover {
+  background: #3b5f1d;
+  border-color: #2f4d17;
+  box-shadow: 0 4px 12px rgba(47, 77, 23, 0.26);
 }
 
-/* ── States + footer ───────────────────────────────────────────────────── */
+.chipSelected .chipTime {
+  color: #ffffff;
+}
 
-.state {
-  padding: 34px 0;
-  text-align: center;
+.chipSelected .chipMeta {
+  color: #d9e6c8;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #eef0ea;
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.78rem;
   color: #717171;
 }
 
-.state-error {
-  color: #b3261e;
+.legendNote {
+  margin-left: auto;
+  font-size: 0.76rem;
+  color: #9a9a95;
 }
 
-.foot {
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.dotAvailable {
+  background: #3b5f1d;
+}
+
+.dotBooked {
+  background: #c9c9c3;
+}
+
+.dotPast {
+  background: #e6e6e1;
+}
+
+/* ── Action bar ────────────────────────────────────────────────────────── */
+
+.bar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-top: 22px;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: #f6f8f2;
+  border: 1px solid #e5e7e1;
+  border-radius: 12px;
 }
 
-.foot-note {
-  margin: 0;
-  font-size: 0.8rem;
-  color: #8d8d88;
-}
-
-.foot-info {
+.barInfo {
   display: flex;
+  min-width: 0;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
-.foot-picked {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-size: 0.9rem;
-  color: #1f2a17;
-}
-
-.foot-picked-label {
+.barLabel {
   font-size: 0.68rem;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #3b5f1d;
 }
 
-.cta-btn {
-  display: inline-block;
+.barValue {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1f2a17;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.ctaBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   padding: 11px 22px;
   border-radius: 8px;
   background: #3b5f1d;
@@ -442,11 +619,44 @@
   font-size: 0.9rem;
   font-weight: 700;
   text-decoration: none;
+  white-space: nowrap;
 }
 
-.cta-btn:hover {
+.ctaBtn:hover {
   background: #2f4d17;
-  color: #ffffff;
+  color: #ffffff !important;
+}
+
+.barCta {
+  flex: 1 1 auto;
+}
+
+.ghostBtn {
+  padding: 10px 16px;
+  border: 1px solid #d9dfd0;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #4d5a41;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ghostBtn:hover {
+  border-color: #3b5f1d;
+  color: #3b5f1d;
+}
+
+/* ── States + no-doctor notice ─────────────────────────────────────────── */
+
+.state {
+  padding: 34px 0;
+  text-align: center;
+  color: #717171;
+}
+
+.stateError {
+  color: #b3261e;
 }
 
 .notice {
@@ -458,47 +668,82 @@
   box-shadow: 0 8px 24px rgba(31, 42, 23, 0.05);
 }
 
-.notice-title {
-  color: #1f2a17;
+.noticeTitle {
+  color: #1f2a17 !important;
 }
 
-.notice-text {
+.noticeText {
   margin: 8px 0 16px;
   color: #717171;
 }
 
-@media (max-width: 1100px) {
-  .week {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+/* ── Responsive ────────────────────────────────────────────────────────── */
+
+@media (max-width: 991px) {
+  /* The action bar becomes a real bottom bar: on a phone the slots fill more
+     than one screen, and a CTA that lives at the very end of the page is a CTA
+     the patient has to scroll past 30 chips to reach.
+     `padding-right` keeps it clear of LanguageToggle (fixed at right: 12px /
+     bottom: 12px, ~110px wide). */
+  .bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1150;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 132px 10px 14px;
+    border-radius: 0;
+    border: 0;
+    border-top: 1px solid #e5e7e1;
+    background: #ffffff;
+    box-shadow: 0 -6px 18px -14px rgba(31, 42, 22, 0.6);
+  }
+
+  .barInfo {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+
+  .barActions {
+    flex-wrap: nowrap;
+  }
+
+  /* Room for the fixed bar above the footer. */
+  .page {
+    padding-bottom: 104px;
   }
 }
 
 @media (max-width: 640px) {
-  .shell {
-    padding: 18px;
+  .shell,
+  .picker {
+    padding: 16px;
   }
 
-  .week-nav {
-    align-items: flex-start;
-    width: 100%;
+  .toolbar {
+    gap: 8px;
   }
 
-  .week {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .range {
+    font-size: 0.88rem;
   }
 
-  /* Two columns + a narrower card: keep the day column shorter on phones. */
-  .day-body {
-    max-height: 300px;
+  .chips {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
   }
 
-  .foot {
-    justify-content: center;
+  .pill {
+    flex: 1 0 74px;
+  }
+
+  .legendNote {
+    margin-left: 0;
   }
 }
 
-@media (max-width: 420px) {
-  .week {
-    grid-template-columns: 1fr;
-  }
-}

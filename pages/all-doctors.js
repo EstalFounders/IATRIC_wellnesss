@@ -8,6 +8,8 @@ import AllDoctorsDoctors3 from "../src/components/All-doctors/AllDoctorsDoctors3
 import Statistic1 from "../src/components/Common/Statistic-1";
 import Layouts from "../src/layout/Layouts";
 import PageBanner from "../src/layout/PageBanner";
+import AnimatedSection from "../public/animation/animationSection/AnimatedSection";
+import HowItWorks from "../src/components/Appointment/common/HowItsWorks";
 
 const AllDoctors = () => {
   return (
@@ -17,6 +19,15 @@ const AllDoctors = () => {
         Top Doctors for Online & In-Clinic Medical Consultations
       </h1>
       <AllDoctorsDoctors3 />
+      {/* Below the list: the visitor has browsed who is available, so this closes
+          the page by explaining what happens once a doctor is picked. */}
+      <AnimatedSection animation="fadeInUp" delay={0.1}>
+        <HowItWorks
+          variant="booking"
+          subtitle
+          cta="/appointment?service=Book_Consultation"
+        />
+      </AnimatedSection>
       {/* <Statistic1 /> */}
     </Layouts>
   );

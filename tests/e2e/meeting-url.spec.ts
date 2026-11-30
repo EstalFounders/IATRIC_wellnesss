@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import {
   DOCTOR_DISPLAY_NAME,
   DOCTOR_SPECIALITY,
+  REMOTE_SOCKET_ID,
   MockMeetingSocket,
   PATIENT_NAME,
   consultationFixture,
@@ -100,6 +101,32 @@ async function stubFirebaseStorage(page: Page): Promise<void> {
   });
 }
 
+async function stubConsultationFileUpload(page: Page): Promise<void> {
+  const cors = {
+    'access-control-allow-origin': '*',
+    'access-control-allow-methods': 'GET, POST, PUT, OPTIONS',
+    'access-control-allow-headers': '*',
+    'access-control-expose-headers': '*',
+  };
+  await page.route('**/firebasestorage.googleapis.com/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers: cors, body: '' });
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      headers: { ...cors, 'content-type': 'application/json; charset=utf-8' },
+      body: JSON.stringify({
+        bucket: 'e2e.appspot.com',
+        name: 'images/consultationFiles/e2e-meeting/file.txt',
+        fullPath: 'images/consultationFiles/e2e-meeting/file.txt',
+        contentType: 'text/plain',
+        downloadTokens: 'e2e-file-token',
+      }),
+    });
+  });
+}
+
 /** Mocks API + socket, opens the URL and waits for the room to be interactive. */
 async function openRoom(
   page: Page,
@@ -125,6 +152,7 @@ test.describe('audio-only consultation', () => {
     // The camera track must never be requested for an audio-only consultation.
     await expect.poll(() => mediaPattern(page)).toEqual(['video:false|audio:true']);
     await waitForLocalMedia(page);
+    await expect.poll(() => socket.eventsOf('media-state-change').some((event) => event.type === 'audio' && event.value === true)).toBe(true);
 
     await expect(page.getByText('🎧 Audio Consultation')).toBeVisible();
     await expect(page.getByText(`ID: ${MEETING_ID}`)).toBeVisible();
@@ -185,19 +213,31 @@ test.describe('audio-only consultation', () => {
     await expect(page.getByTitle('Unmute')).toBeVisible();
     await expect(micOffIndicator(page)).toHaveCount(1);
     await expect(localBadge(page)).toContainText('🔇');
-    const [muteEvent] = await socket.waitForEvent('media-state-change');
-    expect(muteEvent).toEqual({ meetingId: MEETING_ID, type: 'audio', value: false });
+    await socket.waitForEvent('media-state-change', 2); // initial state plus mute
+    expect(socket.eventsOf('media-state-change').at(-1)).toEqual({ meetingId: MEETING_ID, type: 'audio', value: false });
 
     await page.getByTitle('Unmute').click();
     await expect(page.getByTitle('Mute')).toBeVisible();
     await expect(micOffIndicator(page)).toHaveCount(0);
     await expect(localBadge(page)).toContainText('🔊');
     await socket.waitForEvent('media-state-change', 2);
-    expect(socket.eventsOf('media-state-change')[1]).toEqual({
+    expect(socket.eventsOf('media-state-change').at(-1)).toEqual({
       meetingId: MEETING_ID,
       type: 'audio',
       value: true,
     });
+  });
+
+  test('remote mute events update only the remote audio badge', async ({ page }) => {
+    const socket = await openRoom(page, 'patient', 'Audio');
+    await waitForLocalMedia(page);
+    socket.emitFromServer('participant-media-change', {
+      socketId: REMOTE_SOCKET_ID,
+      type: 'audio',
+      value: false,
+    });
+    await expect(participantTiles(page).nth(0).locator('[class*="participantBadge"]')).toContainText('🔇');
+    await expect(localBadge(page)).toContainText('🔊');
   });
 
   test('patient: waits for the doctor, activates when they join and falls back when they leave', async ({
@@ -349,6 +389,36 @@ test.describe('video consultation', () => {
 /* -------------------------------------------------------------------------- */
 
 test.describe('meeting controls', () => {
+  test('patient: shares a file with a durable URL and receives remote file actions', async ({ page }) => {
+    await stubConsultationFileUpload(page);
+    const socket = await openRoom(page, 'patient', 'Video');
+    await page.getByTitle('Files').click();
+    await expect(page.getByText('No files shared yet')).toBeVisible();
+
+    const fileChooserPromise = page.waitForEvent('filechooser');
+    await page.getByText('Drag & drop files here').click();
+    const fileChooser = await fileChooserPromise;
+    await fileChooser.setFiles({ name: 'care-plan.txt', mimeType: 'text/plain', buffer: Buffer.from('plan') });
+
+    const [shared] = await socket.waitForEvent('file-shared');
+    expect(shared.fileData.name).toBe('care-plan.txt');
+    expect(shared.fileData.url).toMatch(/^https:\/\//);
+    expect(shared.fileData.url).not.toMatch(/^(blob:|data:)/);
+    await expect(page.getByText('care-plan.txt')).toBeVisible();
+
+    socket.emitFromServer('receive-file', {
+      name: 'scan.pdf',
+      size: 4,
+      type: 'application/pdf',
+      url: 'https://firebasestorage.googleapis.com/v0/b/e2e/o/scan.pdf?alt=media&token=e2e',
+      uploadedBy: 'doctor',
+    });
+    await expect(page.getByText('scan.pdf')).toBeVisible();
+    const scan = page.locator('[class*="fileItem"]').filter({ hasText: 'scan.pdf' });
+    await expect(scan.getByTitle('Preview')).toBeVisible();
+    await expect(scan.getByTitle('Download')).toBeVisible();
+  });
+
   test('patient: exposes the full toolset and a closable side panel', async ({ page }) => {
     await openRoom(page, 'patient', 'Video');
 
@@ -442,4 +512,3 @@ test.describe('meeting controls', () => {
     expect(recordedPayloads[0].recordingURL).toContain('/o/images%2FconsultationRecording%2Fmeeting');
   });
 });
-

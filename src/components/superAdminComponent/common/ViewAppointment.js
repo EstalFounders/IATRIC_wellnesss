@@ -3,6 +3,7 @@ import { Row, Col, Card, Table, ProgressBar } from "react-bootstrap";
 import { useRouter } from "next/router";
 import { price_symbol } from "../../../constant";
 import { formatConsultationTypes } from "../../../utils/consultationFee";
+import { recordingUrls } from "../../../utils/recordingUrls";
 
 const CACHE_KEY = "consultation_deductions";
 
@@ -167,17 +168,14 @@ const ViewAppointmentDetailsComp = () => {
                   <b>Consultation Recording</b>
                 </td>
                 <td>
-                  {appointment.recordingURL ? (
-                    <a
-                      href={appointment.recordingURL}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      View recording
-                    </a>
-                  ) : (
-                    "N/A"
-                  )}
+                  {recordingUrls(appointment.recordingURL).length > 0 ? (
+                    recordingUrls(appointment.recordingURL).map((url, index, recordings) => (
+                      <span key={url}>
+                        <a href={url} target="_blank" rel="noopener noreferrer">View recording{recordings.length > 1 ? ` ${index + 1}` : ""}</a>
+                        {index < recordings.length - 1 ? ", " : ""}
+                      </span>
+                    ))
+                  ) : "N/A"}
                 </td>
               </tr>
               <tr>

@@ -7,6 +7,7 @@ import fileStyles from "../../../styles/components/FileShare.module.css";
 import infoStyles from "../../../styles/components/ParticipantInfo.module.css";
 import { getSocket } from "../../lib/socket";
 import { doctorDisplayName } from "../../utils/doctorName";
+import { uploadConsultationFile } from "../../services/consultationFile";
 import useConsultationRecorder from "./useConsultationRecorder";
 
 const formatFileSize = (bytes) => {
@@ -16,6 +17,7 @@ const formatFileSize = (bytes) => {
 };
 
 const getFileIcon = (type) => {
+  type = type || "application/octet-stream";
   if (type.startsWith("image/")) return { emoji: "🖼️", className: fileStyles.fileIconImage };
   if (type === "application/pdf") return { emoji: "📄", className: fileStyles.fileIconPdf };
   if (type.includes("document") || type.includes("sheet") || type.includes("text")) return { emoji: "📝", className: fileStyles.fileIconDoc };
@@ -230,7 +232,7 @@ const SidePanel = ({ activeTab, onTabChange, onClose, consultation, messages, on
                 {uploadProgress.map((p, i) => (
                   <div key={i} className={fileStyles.progressItem}>
                     <div className={fileStyles.progressBar}><div className={fileStyles.progressFill} style={{ width: `${p.progress}%` }} /></div>
-                    <span className={fileStyles.progressText}>{p.progress}%</span>
+                    <span className={fileStyles.progressText}>{p.error || `${p.progress}%`}</span>
                   </div>
                 ))}
               </div>
@@ -252,10 +254,12 @@ const SidePanel = ({ activeTab, onTabChange, onClose, consultation, messages, on
                         <div className={fileStyles.fileMeta}>{formatFileSize(file.size)}</div>
                       </div>
                       <div className={fileStyles.fileActions}>
-                        {file.type.startsWith("image/") && (
-                          <button className={fileStyles.fileActionBtn} onClick={() => window.open(file.url, "_blank")} title="Preview">👁️</button>
+                        {(file.type.startsWith("image/") || file.type === "application/pdf") && (
+                          <button type="button" className={fileStyles.fileActionBtn} onClick={() => {
+                            if (file.url) window.open(file.url, "_blank", "noopener,noreferrer");
+                          }} title="Preview">👁️</button>
                         )}
-                        <button className={fileStyles.fileActionBtn} onClick={() => onFileDownload(file)} title="Download">⬇️</button>
+                        <button type="button" className={fileStyles.fileActionBtn} onClick={() => onFileDownload(file)} title="Download">⬇️</button>
                       </div>
                     </div>
                   );
@@ -337,12 +341,237 @@ const SidePanel = ({ activeTab, onTabChange, onClose, consultation, messages, on
   );
 };
 
+// Attach a track to an already-created transceiver. `replaceTrack` on its own
+// does not advertise an msid, so the peer receives the track in a stream-less
+// track (and iOS Safari refuses to render/play it); `setStreams` puts the
+// proper `a=msid` in the SDP so `ontrack`'s `event.streams[0]` is populated.
+const attachTrack = async (transceiver, track, stream) => {
+  try {
+    await transceiver.sender.replaceTrack(track);
+    if (stream && typeof transceiver.sender.setStreams === "function") {
+      transceiver.sender.setStreams(stream);
+    }
+  } catch (err) {
+    console.error("[WebRTC-DIAG] Failed to attach local track", track?.kind, err);
+  }
+};
+
+// The remote audio sink. Kept in the render tree (display:none media elements
+// are not played by iOS Safari) but visually neutralised.
+const hiddenAudioStyle = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  opacity: 0,
+  pointerEvents: "none",
+};
+
+// ---- Transceiver helpers (offer/answer paths + diagnostics) ----
+// RTCRtpTransceiver has no `kind` of its own; the receiver/sender track kind is
+// the only reliable way to tell an audio m-line from a video one.
+const transceiverKind = (transceiver) =>
+  transceiver?.receiver?.track?.kind || transceiver?.sender?.track?.kind || null;
+
+const findTransceiver = (pc, kind) =>
+  pc?.getTransceivers().find((transceiver) => transceiverKind(transceiver) === kind) || null;
+
+// `direction` is what was negotiated, `currentDirection` is what is actually
+// happening (null until the SDP is applied). Logging both is what makes a
+// one-way-silent call diagnosable: a "recvonly" audio m-line can never send,
+// whatever the UI says.
+const logTransceivers = (label, pc) => {
+  if (!pc) return [];
+  const snapshot = pc.getTransceivers().map((transceiver) => ({
+    kind: transceiverKind(transceiver),
+    direction: transceiver.direction,
+    currentDirection: transceiver.currentDirection,
+    sending: transceiver.sender?.track
+      ? `${transceiver.sender.track.kind}:${transceiver.sender.track.readyState}${
+          transceiver.sender.track.enabled ? "" : ":disabled"
+        }`
+      : "none",
+  }));
+  console.log(`[WebRTC-DIAG] ${label}`, snapshot);
+  return snapshot;
+};
+
+// ---- Media failure helpers ----
+// `getUserMedia` fails for very different reasons that used to collapse into one
+// toast ("No camera or microphone access"), so a report from the field could not
+// be acted on: a WhatsApp/Instagram in-app browser, a plain-http link, a denied
+// permission and a camera held by another app all need a different answer.
+const detectMediaEnvironment = () => {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return {
+      ua: "",
+      isSecure: false,
+      hasMediaDevices: false,
+      inAppBrowser: "",
+      canUseMedia: false,
+      origin: "",
+      port: "",
+    };
+  }
+  const ua = navigator.userAgent || "";
+  const inAppMatch = ua.match(/(FBAN|FBAV|Instagram|Line\/|Twitter|WhatsApp)/i);
+  const hasMediaDevices =
+    Boolean(navigator.mediaDevices) && typeof navigator.mediaDevices.getUserMedia === "function";
+  const { hostname = "", origin = "", port = "" } = window.location || {};
+  // `http://localhost` counts as a secure context, a LAN IP over http:// does not.
+  // Loopback is listed explicitly so a browser that reports no secure context
+  // there (or an SSR-time mock) still gets the media path instead of the banner.
+  const isLoopback = /^(localhost|127(\.\d+){3}|\[::1\])$/i.test(hostname);
+  const isSecure = Boolean(window.isSecureContext) || isLoopback;
+  return {
+    ua,
+    isSecure,
+    hasMediaDevices,
+    inAppBrowser: inAppMatch ? inAppMatch[1] : "",
+    canUseMedia: isSecure && hasMediaDevices,
+    origin,
+    port,
+  };
+};
+
+const isIosDevice = (ua) =>
+  /iPad|iPhone|iPod/.test(ua) ||
+  (/Macintosh/.test(ua) && typeof document !== "undefined" && "ontouchend" in document);
+
+// Android can hand the URL over to Chrome from inside a WebView; iOS has no such
+// scheme, so the banner tells the user which menu item to tap instead.
+const browserHandoffHref = (env) => {
+  if (typeof window === "undefined" || !/Android/i.test(env.ua || "")) return "";
+  const { protocol, host, pathname, search, hash } = window.location;
+  const scheme = protocol.replace(":", "");
+  return `intent://${host}${pathname}${search}${hash}#Intent;scheme=${scheme};package=com.android.chrome;end`;
+};
+
+const OPEN_IN_BROWSER_HINT = {
+  ios: "Tap ⋯ (or the compass icon) in the corner and choose “Open in Safari”.",
+  android: "Tap ⋮ in the corner and choose “Open in browser”.",
+};
+
+const describeMediaError = (err, env = detectMediaEnvironment()) => {
+  const name = err?.name || "";
+  const base = {
+    retry: true,
+    openInBrowser: false,
+    handoffHref: "",
+    ios: isIosDevice(env.ua),
+    inAppBrowser: Boolean(env.inAppBrowser),
+  };
+  if (!env.isSecure) {
+    // Say which address the user is actually on: almost every report of this is
+    // a phone opened through the LAN address (`http://192.168.x.x:3000`) while
+    // the same machine works on `http://localhost:3000`.
+    const isLoopbackOrigin = /\/\/(localhost|127(\.\d+){3}|\[::1\])(:|\/|$)/i.test(env.origin || "");
+    const localHint = env.port && !isLoopbackOrigin ? ` (on this computer: http://localhost:${env.port})` : "";
+    return {
+      ...base,
+      kind: "insecure-context",
+      title: "This meeting link is not secure (http)",
+      detail: `Browsers only allow the microphone and camera on https:// links, but you are on ${
+        env.origin || "an http:// address"
+      }. Open the https:// meeting link instead${localHint}.`,
+    };
+  }
+  if (!env.hasMediaDevices) {
+    return {
+      ...base,
+      kind: "no-media-api",
+      openInBrowser: true,
+      handoffHref: browserHandoffHref(env),
+      title: "This browser cannot use the microphone or camera",
+      detail: base.ios ? OPEN_IN_BROWSER_HINT.ios : OPEN_IN_BROWSER_HINT.android,
+    };
+  }
+  if (env.inAppBrowser) {
+    return {
+      ...base,
+      kind: "in-app-browser",
+      openInBrowser: true,
+      handoffHref: browserHandoffHref(env),
+      title: "This in-app browser blocks the microphone and camera",
+      detail: base.ios ? OPEN_IN_BROWSER_HINT.ios : OPEN_IN_BROWSER_HINT.android,
+    };
+  }
+  switch (name) {
+    case "NotAllowedError":
+    case "PermissionDeniedError":
+    case "SecurityError":
+      return {
+        ...base,
+        kind: "denied",
+        title: "Microphone and camera are blocked",
+        detail:
+          "Allow them for this site (tap the lock/ⓘ icon in the address bar → Permissions), then try again.",
+      };
+    case "NotReadableError":
+    case "TrackStartError":
+    case "AbortError":
+      return {
+        ...base,
+        kind: "busy",
+        title: "The camera or microphone is in use by another app",
+        detail:
+          "Close other tabs or apps using the camera (this also happens when the same device is opened twice), then try again.",
+      };
+    case "NotFoundError":
+    case "DevicesNotFoundError":
+    case "OverconstrainedError":
+      return {
+        ...base,
+        kind: "no-device",
+        title: "No microphone or camera was found",
+        detail: "Connect a headset or microphone, then try again.",
+      };
+    default:
+      return {
+        ...base,
+        kind: "unknown",
+        title: "The microphone and camera could not be started",
+        detail: err?.name ? `${err.name}: ${err.message}` : "Try again, or reconnect from the appointment page.",
+      };
+  }
+};
+
+// One line in the console that answers "why is there no media?" without a
+// second round-trip with the person on the phone.
+const logMediaDiagnostics = (env, err) => {
+  console.warn("[media] getUserMedia unavailable", {
+    name: err?.name || "(none)",
+    message: err?.message || "(none)",
+    origin: env.origin || "(unknown)",
+    secureContext: env.isSecure,
+    hasMediaDevices: env.hasMediaDevices,
+    inAppBrowser: env.inAppBrowser || "none",
+    userAgent: env.ua,
+  });
+  try {
+    if (navigator.permissions && typeof navigator.permissions.query === "function") {
+      ["microphone", "camera"].forEach((name) => {
+        try {
+          navigator.permissions.query({ name }).then(
+            (status) => console.info(`[media] permission ${name}: ${status.state}`),
+            () => {},
+          );
+        } catch (queryErr) {
+          // Safari/Firefox reject unknown permission names outright.
+        }
+      });
+    }
+  } catch (permErr) {
+    // `navigator.permissions` is missing in older WebViews: not fatal.
+  }
+};
+
 export default function MeetingRoom({ consultation, userType, meetingId }) {
   const [meetingState, setMeetingState] = useState("connecting");
-  const [isAudioOn, setIsAudioOn] = useState(true);
-  const [isVideoOn, setIsVideoOn] = useState(true);
+  const [isAudioOn, setIsAudioOn] = useState(false);
+  const [isVideoOn, setIsVideoOn] = useState(false);
   const [isScreenSharing, setIsScreenSharing] = useState(false);
   const [isHandRaised, setIsHandRaised] = useState(false);
+  const [remoteHandRaised, setRemoteHandRaised] = useState(false);
   // Closed until the user opens Chat/Files from the control bar: the room used to
   // open with the panel covering part of the video (and the whole control bar on
   // <=768px, where the panel is a full-screen overlay).
@@ -354,8 +583,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   const [participantCount, setParticipantCount] = useState(0);
   const [remoteStream, setRemoteStream] = useState(null);
   const [isWebRTCConnected, setIsWebRTCConnected] = useState(false);
-  const [remoteVideoOn, setRemoteVideoOn] = useState(true);
-  const [remoteAudioOn, setRemoteAudioOn] = useState(true);
+  const [remoteVideoOn, setRemoteVideoOn] = useState(false);
+  const [remoteAudioOn, setRemoteAudioOn] = useState(false);
+  const [remoteAudioPlaybackError, setRemoteAudioPlaybackError] = useState(false);
   // True once local camera/mic media is acquired so the WebRTC offer effect
   // can reliably re-run (refs alone never trigger a React re-render).
   const [localMediaReady, setLocalMediaReady] = useState(false);
@@ -366,6 +596,16 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   // Camera toggle toast notification
   const [cameraToast, setCameraToast] = useState(null);
   const cameraToastTimerRef = useRef(null);
+  // Persistent explanation of why local media is unavailable. A permission
+  // problem must stay on screen (with a retry), unlike the 6s camera toast -
+  // that toast is why "no audio and video permission" could never be acted on.
+  const [mediaIssue, setMediaIssue] = useState(null);
+  // Bumped by the banner's "Try again" button to re-run the acquisition effect.
+  const [mediaRetry, setMediaRetry] = useState(0);
+  // Increments per acquisition run so a superseded run cannot attach a stream
+  // after the run that replaced it already stopped the previous one (iOS throws
+  // NotReadableError when two getUserMedia calls overlap).
+  const mediaAttemptRef = useRef(0);
   const localVideoRef = useRef(null);
   const remoteVideoRef = useRef(null);
   // Plays the remote participant's audio during audio-only consultations.
@@ -374,21 +614,55 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   const remoteAudioRef = useRef(null);
   const localStreamRef = useRef(null);
   const peerConnectionRef = useRef(null);
+  const remoteMediaStreamRef = useRef(null);
+  const activePeerSocketIdRef = useRef(null);
+  const peerGenerationRef = useRef(0);
+  const activeOfferFingerprintRef = useRef(null);
+  const peerSocketIdRef = useRef(null);
+  const reconnectTimerRef = useRef(null);
+  // Pending "still disconnected?" check. A short ICE blip must not tear the
+  // call down (that drops the audio entirely); only `failed` does.
+  const iceDisconnectedTimerRef = useRef(null);
   // ICE candidates that arrive before the remote SDP description is applied
   // get buffered here and flushed right after setRemoteDescription(). Without
   // this, trickle candidates are dropped with InvalidStateError and media
   // (audio) can never establish.
   const pendingIceCandidatesRef = useRef([]);
+  // Peer id for which we already forced the microphone open (once per peer, so a
+  // deliberate mute afterwards is never overridden).
+  const micOpenedForRef = useRef(null);
+  // Peer id for which we already tried the "our audio m-line is recvonly"
+  // renegotiation, so a failing repair cannot loop offers forever.
+  const audioRepairRef = useRef(null);
+  // Repair budget of the two-way audio watchdog (see the effect below). The
+  // negotiation-time checks run once, so a direction that dies afterwards used to
+  // stay silent until a reload; this budget caps the automatic rebuilds *per peer*
+  // (kept across reconnects, otherwise an unfixable case would rebuild forever).
+  const twoWayRepairRef = useRef({ peer: null, count: 0, gaveUp: false });
+  // Microphone tracks that already have the watchdog listeners attached.
+  const watchedMicTracksRef = useRef(null);
+  if (watchedMicTracksRef.current === null) watchedMicTracksRef.current = new WeakSet();
   const socketRef = useRef(null);
   const { formattedTime } = useTimer(meetingState === "active");
 
   const isDoctor = userType === "doctor";
-  // "Audio" is the canonical booking type; "Call" is the legacy label used by
-  // the previously committed code. Both mean an audio-only consultation.
+  // Audio-only consultation detection. The booking form stores "Audio" for an
+  // audio consultation and "Video" (sometimes "Video Call") for a video one, but
+  // the value has arrived as an array and in mixed case from older records, so it
+  // is normalised instead of compared literally: anything mentioning "audio"
+  // (never "video") is an audio consultation. A missing/unknown value keeps the
+  // previous behaviour (video), so no consultation loses its camera by accident.
+  const consultationTypeValue = Array.isArray(consultation?.consultationType)
+    ? consultation.consultationType[0]
+    : consultation?.consultationType;
+  const normalizedConsultationType = String(consultationTypeValue || "").toLowerCase();
+  // "Call" is the legacy label for an audio consultation ("Video Call" stays
+  // video because of the "video" check).
   const isAudioOnly =
-    consultation?.consultationType === "Audio" ||
-    consultation?.consultationType === "Call";
-  const mid = meetingId || consultation?.meetingId || consultation?._id;
+    !normalizedConsultationType.includes("video") &&
+    (normalizedConsultationType.includes("audio") || normalizedConsultationType === "call");
+  const rawMeetingId = meetingId || consultation?.meetingId || consultation?._id;
+  const mid = typeof rawMeetingId === "string" ? rawMeetingId.trim() : "";
 
   // The consultation is recorded from the doctor's room only: their browser
   // holds both the local and the remote (patient) streams, so a single mixed
@@ -452,11 +726,25 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     // ---- Room members: identifiers for the deterministic handshake ----
     const extractPeers = (participants) => {
       if (!participants || participants.length < 2) {
+        peerSocketIdRef.current = null;
         setPeerSocketId(null);
         return;
       }
       const other = participants.find((p) => p.socketId !== socket.id);
+      peerSocketIdRef.current = other?.socketId || null;
       setPeerSocketId(other?.socketId || null);
+      if (other) {
+        if (typeof other.isAudioOn === "boolean") setRemoteAudioOn(other.isAudioOn);
+        if (typeof other.isVideoOn === "boolean") setRemoteVideoOn(other.isVideoOn);
+        if (typeof other.isHandRaised === "boolean") setRemoteHandRaised(other.isHandRaised);
+      }
+    };
+
+    const handleParticipantMediaChange = (data) => {
+      if (!data || data.socketId === socket.id) return;
+      if (data.type === "audio") setRemoteAudioOn(Boolean(data.value));
+      if (data.type === "video") setRemoteVideoOn(Boolean(data.value));
+      if (data.type === "handRaise") setRemoteHandRaised(Boolean(data.value));
     };
 
     // Apply any ICE candidates that arrived before the remote description was
@@ -545,7 +833,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         id: Date.now().toString(),
         name: data.name,
         size: data.size,
-        type: data.type,
+        type: data.type || "application/octet-stream",
         url: data.url,
         uploadDate: data.uploadDate || new Date().toISOString(),
         uploadedBy: data.uploadedBy || data.role,
@@ -568,14 +856,24 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           peerConnectionRef.current.close();
         } catch {}
         peerConnectionRef.current = null;
+        activePeerSocketIdRef.current = null;
+        remoteMediaStreamRef.current = null;
+        pendingIceCandidatesRef.current = [];
+        if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
         setIsWebRTCConnected(false);
         setRemoteStream(null);
+      }
+      if (newCount < 2) {
+        peerSocketIdRef.current = null;
+        if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
       }
     });
 
     // ---- WebRTC: receive offer (I am the ANSWERER) ----
-    socket.on("webrtc-offer", async ({ offer, from }) => {
+    socket.on("webrtc-offer", async ({ offer, from, to }) => {
       if (from === socket.id) return; // ignore own messages
+      if (to && to !== socket.id) return;
+      if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       console.log("Received WebRTC offer (I am the ANSWERER)", {
         myRole: userType,
         peerRole: from,
@@ -585,17 +883,20 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         // before answering. Without this, a slow audio-only ("Call") user
         // would never connect and the two parties could not talk.
         let waitedMs = 0;
-        for (let i = 0; i < 20 && !localStreamRef.current; i++) {
+        for (let i = 0; i < 40 && !localStreamRef.current; i++) {
           await new Promise((r) => setTimeout(r, 250));
           waitedMs += 250;
         }
         if (!localStreamRef.current) {
-          // DIAGNOSTIC: this silent bail is a top suspect for one-way audio
-          // (no answer is ever sent back to the offerer).
           console.error(
-            `[WebRTC-DIAG] ANSWERER BAILED: no local media after ${waitedMs}ms — ` +
-              "no answer sent, offerer will not receive our audio/media.",
+            `[WebRTC-DIAG] ANSWERER RETRY NEEDED: no local media after ${waitedMs}ms`,
           );
+          if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+          reconnectTimerRef.current = setTimeout(() => {
+            if (localStreamRef.current && peerSocketIdRef.current === from) {
+              socket.emit("webrtc-offer-retry", { meetingId: mid, to: from });
+            }
+          }, 1000);
           return;
         }
         const localAudio = localStreamRef.current.getAudioTracks();
@@ -605,29 +906,84 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           videoTracks: localVideo.length,
           audioEnabled: localAudio[0]?.enabled,
         });
-        const pc = createPeerConnection();
+        const pc = createPeerConnection(from);
+        const offerFingerprint = JSON.stringify([from, offer?.type, offer?.sdp]);
+        if (pc.signalingState === "stable" && activeOfferFingerprintRef.current === offerFingerprint) {
+          return;
+        }
+        if (pc.signalingState !== "stable" && pc.signalingState !== "have-remote-offer") return;
+        activeOfferFingerprintRef.current = offerFingerprint;
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
         await flushPendingIceCandidates(pc);
+        // Tracks are attached *after* the remote description so the transceivers
+        // created above are already matched to the offered m-lines; the answer
+        // then advertises sendrecv instead of silently staying recvonly.
+        await attachLocalTracks(pc);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
-        socket.emit("webrtc-answer", { meetingId: mid, answer });
+        // Self-check: if our audio m-line can only *receive* while we hold a live
+        // microphone, the peer will never hear us - ask the offerer for a fresh
+        // offer instead of leaving the call silent in that direction.
+        const answeredLines = logTransceivers("answerer after setLocalDescription", pc);
+        const answeredAudio = answeredLines.find((line) => line.kind === "audio");
+        const answererMic = localStreamRef.current
+          ?.getAudioTracks()
+          .find((track) => track.readyState === "live");
+        if (
+          answeredAudio?.currentDirection === "recvonly" &&
+          answererMic &&
+          audioRepairRef.current !== from
+        ) {
+          audioRepairRef.current = from;
+          console.warn(
+            "[WebRTC-DIAG] answerer audio m-line is recvonly - requesting a fresh offer",
+          );
+          socket.emit("webrtc-offer-retry", { meetingId: mid, to: from });
+        }
+        socket.emit("webrtc-answer", { meetingId: mid, answer, to: from });
       } catch (err) {
         console.error("Error handling WebRTC offer:", err);
       }
     });
 
     // ---- WebRTC: receive answer (I am the OFFERER) ----
-    socket.on("webrtc-answer", async ({ answer, from }) => {
+    socket.on("webrtc-answer", async ({ answer, from, to }) => {
       if (from === socket.id) return;
+      if (to && to !== socket.id) return;
+      if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       console.log("Received WebRTC answer (I am the OFFERER)", {
         myRole: userType,
         peerRole: from,
       });
       try {
         const pc = peerConnectionRef.current;
-        if (pc) {
+        if (pc && pc.signalingState === "have-local-offer") {
           await pc.setRemoteDescription(new RTCSessionDescription(answer));
           await flushPendingIceCandidates(pc);
+          // Self-check: the answer must let us *send* audio. If the negotiated
+          // direction came back recvonly while we hold a live microphone, the
+          // peer hears nothing; renegotiate once with an explicit sendrecv.
+          const negotiatedLines = logTransceivers("offerer after answer", pc);
+          const negotiatedAudio = negotiatedLines.find((line) => line.kind === "audio");
+          const offererMic = localStreamRef.current
+            ?.getAudioTracks()
+            .find((track) => track.readyState === "live");
+          if (
+            negotiatedAudio?.currentDirection === "recvonly" &&
+            offererMic &&
+            audioRepairRef.current !== from
+          ) {
+            audioRepairRef.current = from;
+            const audioTransceiver = findTransceiver(pc, "audio");
+            if (audioTransceiver) {
+              audioTransceiver.direction = "sendrecv";
+              await attachLocalTracks(pc);
+              const repairedOffer = await pc.createOffer();
+              await pc.setLocalDescription(repairedOffer);
+               getSocket().emit("webrtc-offer", { meetingId: mid, offer: repairedOffer, to: from });
+              console.warn("[WebRTC-DIAG] audio m-line was recvonly - renegotiated to sendrecv");
+            }
+          }
         }
       } catch (err) {
         console.error("Error handling WebRTC answer:", err);
@@ -638,8 +994,10 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     // Trickle-ICE race guard: candidates can arrive before the remote SDP
     // description is set (InvalidStateError). Buffer them and flush once the
     // offer/answer has been applied above.
-    socket.on("webrtc-ice-candidate", async ({ candidate, from }) => {
+    socket.on("webrtc-ice-candidate", async ({ candidate, from, to }) => {
       if (from === socket.id) return;
+      if (to && to !== socket.id) return;
+      if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       try {
         const pc = peerConnectionRef.current;
         if (!pc || !candidate) return;
@@ -692,6 +1050,36 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         setCameraToast(null);
       }, 3000);
     });
+    socket.on("participant-media-change", handleParticipantMediaChange);
+
+    // ---- Offerer: the answerer asked for a fresh offer ----
+    // Emitted when the answering side had no live local media within its 10s
+    // window; the original offer is already stale, so rebuild and re-offer
+    // instead of leaving the call permanently one-way/silent.
+    socket.on("webrtc-offer-retry", ({ to, from } = {}) => {
+      if (to && to !== socket.id) return;
+      if (from && peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
+      console.log("[WebRTC-DIAG] Peer requested a fresh WebRTC offer");
+      if (peerConnectionRef.current) {
+        peerConnectionRef.current.close();
+        peerConnectionRef.current = null;
+        activePeerSocketIdRef.current = null;
+      }
+      pendingIceCandidatesRef.current = [];
+      activeOfferFingerprintRef.current = null;
+      remoteMediaStreamRef.current = null;
+      setIsWebRTCConnected(false);
+      setRemoteStream(null);
+      const retryPeerId = peerSocketIdRef.current;
+      if (!retryPeerId) return;
+      // Bounce peerSocketId so the offer effect re-runs from scratch.
+      peerSocketIdRef.current = null;
+      setPeerSocketId(null);
+      setTimeout(() => {
+        peerSocketIdRef.current = retryPeerId;
+        setPeerSocketId(retryPeerId);
+      }, 0);
+    });
 
     return () => {
       // Close peer connection
@@ -710,8 +1098,14 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       socket.off("user-typing");
       socket.off("receive-file");
       socket.off("participant-left");
-      socket.off("participant-media-change");
+      socket.off("participant-media-change", handleParticipantMediaChange);
       socket.off("participant-camera-toggle");
+      socket.off("webrtc-offer-retry");
+      if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      if (iceDisconnectedTimerRef.current) {
+        clearTimeout(iceDisconnectedTimerRef.current);
+        iceDisconnectedTimerRef.current = null;
+      }
     };
   }, [mid, userType, isDoctor, consultation]);
 
@@ -726,12 +1120,17 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   }, [mid]);
 
   // ---- Create RTCPeerConnection helper ----
-  const createPeerConnection = useCallback(() => {
-    // Close existing connection
-    if (peerConnectionRef.current) {
-      peerConnectionRef.current.close();
-      peerConnectionRef.current = null;
+  const createPeerConnection = useCallback((peerId = peerSocketId) => {
+    if (peerConnectionRef.current && activePeerSocketIdRef.current === peerId) {
+      return peerConnectionRef.current;
     }
+    if (peerConnectionRef.current) peerConnectionRef.current.close();
+    peerGenerationRef.current += 1;
+    activeOfferFingerprintRef.current = null;
+    pendingIceCandidatesRef.current = [];
+    remoteMediaStreamRef.current = new MediaStream();
+    // New connection = new negotiation: allow one repair attempt per PC.
+    audioRepairRef.current = null;
 
     const pc = new RTCPeerConnection({
       iceServers: [
@@ -740,46 +1139,64 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       ],
     });
 
-    // Add local tracks
-    if (localStreamRef.current) {
-      localStreamRef.current.getTracks().forEach((track) => {
-        pc.addTrack(track, localStreamRef.current);
-      });
+    const localStream = localStreamRef.current;
+    const audioTrack = localStream?.getAudioTracks().find((track) => track.readyState === "live");
+    const videoTrack = localStream?.getVideoTracks().find((track) => track.readyState === "live");
+    // Transceivers are created explicitly so both m-lines always exist, then the
+    // local tracks are replaced in. attachLocalTracks() fills in any sender that
+    // had no live track at creation time (see the offer/answer paths).
+    // Both are created `sendrecv` even when we hold no track yet: a `recvonly`
+    // m-line can never start sending after the SDP is built (that needs a fresh
+    // offer), which is what left one direction permanently silent when the peer
+    // connection was created before getUserMedia resolved.
+    const audioTransceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
+    if (audioTrack) attachTrack(audioTransceiver, audioTrack, localStream);
+    if (!isAudioOnly) {
+      const videoTransceiver = pc.addTransceiver("video", { direction: "sendrecv" });
+      if (videoTrack) attachTrack(videoTransceiver, videoTrack, localStream);
     }
+    console.log("[WebRTC-DIAG] local transceivers", {
+      audio: { track: audioTrack?.readyState || "none", enabled: audioTrack?.enabled ?? false },
+      video: { track: videoTrack?.readyState || "none", enabled: videoTrack?.enabled ?? false },
+    });
 
     // Handle incoming remote stream
     pc.ontrack = (event) => {
-      const incomingStream = event.streams[0];
+      const incomingTrack = event.track;
+      if (!incomingTrack) return;
+      // Prefer the stream advertised in the SDP (a=msid): it already groups the
+      // remote audio + video and is what Safari/iOS binds the sink element to.
+      // Fall back to our own container when the peer sent a stream-less track.
+      const incomingStream =
+        event.streams?.[0] || remoteMediaStreamRef.current || new MediaStream();
+      remoteMediaStreamRef.current = incomingStream;
+      if (!incomingStream.getTracks().some((track) => track.id === incomingTrack.id)) {
+        incomingStream.addTrack(incomingTrack);
+      }
       console.log("[WebRTC-DIAG] ontrack fired", {
-        hasRemoteStream: !!incomingStream,
-        audioTrackCount: incomingStream?.getAudioTracks?.().length || 0,
-        videoTrackCount: incomingStream?.getVideoTracks?.().length || 0,
+        hasRemoteStream: true,
+        fromSdpStream: Boolean(event.streams?.[0]),
+        audioTrackCount: incomingStream.getAudioTracks().length,
+        videoTrackCount: incomingStream.getVideoTracks().length,
         myRole: isDoctor ? "doctor" : "patient",
       });
-      const [remoteStream] = event.streams;
-      setRemoteStream(remoteStream);
+      // A real incoming track is authoritative for the remote UI: never leave a
+      // permanent "Camera Off" placeholder just because a socket event was lost.
+      if (incomingTrack.kind === "video") setRemoteVideoOn(true);
+      if (incomingTrack.kind === "audio" && incomingTrack.enabled !== false) setRemoteAudioOn(true);
+      setRemoteStream(incomingStream);
       if (remoteVideoRef.current) {
-        remoteVideoRef.current.srcObject = remoteStream;
+        remoteVideoRef.current.srcObject = incomingStream;
       }
-      if (remoteAudioRef.current) {
-        remoteAudioRef.current.srcObject = remoteStream;
-        remoteAudioRef.current.play().catch(() => {});
-      }
+      // The hidden <audio> sink is driven by the [remoteStream] effect below so
+      // there is exactly one element per stream playing remote audio.
       setIsWebRTCConnected(true);
 
       // Keep remote camera/mic UI state in sync with the actual incoming tracks
-      const videoTrack = remoteStream?.getVideoTracks?.()[0];
-      const audioTrack = remoteStream?.getAudioTracks?.()[0];
-      if (videoTrack) {
-        setRemoteVideoOn(videoTrack.readyState === "live" && !videoTrack.muted);
-        videoTrack.addEventListener("ended", () => setRemoteVideoOn(false));
-        videoTrack.addEventListener("mute", () => setRemoteVideoOn(false));
-        videoTrack.addEventListener("unmute", () => setRemoteVideoOn(true));
-      }
-      if (audioTrack) {
-        setRemoteAudioOn(audioTrack.readyState === "live" && !audioTrack.muted);
-        audioTrack.addEventListener("mute", () => setRemoteAudioOn(false));
-        audioTrack.addEventListener("unmute", () => setRemoteAudioOn(true));
+      incomingTrack.addEventListener("ended", () => console.warn(`[WebRTC-DIAG] remote ${incomingTrack.kind} track ended`), { once: true });
+      if (incomingTrack.kind === "audio") {
+        incomingTrack.addEventListener("mute", () => console.warn("Remote audio track muted by transport"));
+        incomingTrack.addEventListener("unmute", () => setRemoteAudioPlaybackError(false));
       }
     };
 
@@ -790,15 +1207,21 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         socket.emit("webrtc-ice-candidate", {
           meetingId: mid,
           candidate: event.candidate,
+          to: peerId,
         });
       }
     };
 
     pc.oniceconnectionstatechange = () => {
-      console.log("ICE connection state:", pc.iceConnectionState);
-      // DIAGNOSTIC: when we reach "connected", report which local tracks our
-      // peer connection is actually sending (kind + live state).
-      if (pc.iceConnectionState === "connected") {
+      const iceState = pc.iceConnectionState;
+      console.log("ICE connection state:", iceState);
+      if (iceState === "connected" || iceState === "completed") {
+        if (iceDisconnectedTimerRef.current) {
+          clearTimeout(iceDisconnectedTimerRef.current);
+          iceDisconnectedTimerRef.current = null;
+        }
+        // DIAGNOSTIC: when we reach "connected", report which local tracks our
+        // peer connection is actually sending (kind + live state).
         const senders = pc.getSenders().map((s) => ({
           kind: s.track?.kind || "null",
           label: s.track?.label || "",
@@ -806,12 +1229,164 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           muted: s.track?.muted ?? "?",
         }));
         console.log("[WebRTC-DIAG] Connected. Local senders:", senders);
+        return;
+      }
+      if (iceState === "disconnected") {
+        // Transient on Wi-Fi handovers / mobile networks. Tearing the peer
+        // connection down here (as before) killed the audio mid-call, so give
+        // ICE a few seconds to recover and only then restart it.
+        if (iceDisconnectedTimerRef.current) clearTimeout(iceDisconnectedTimerRef.current);
+        iceDisconnectedTimerRef.current = setTimeout(() => {
+          if (peerConnectionRef.current !== pc || pc.iceConnectionState !== "disconnected") return;
+          console.warn("[WebRTC-DIAG] ICE still disconnected - restarting ICE");
+          try {
+            pc.restartIce();
+          } catch (err) {
+            console.error("[WebRTC-DIAG] restartIce failed:", err);
+          }
+        }, 4000);
+        return;
+      }
+      if (iceState === "failed") {
+        console.warn("[WebRTC-DIAG] ICE connection failed; resetting peer state");
+        if (iceDisconnectedTimerRef.current) {
+          clearTimeout(iceDisconnectedTimerRef.current);
+          iceDisconnectedTimerRef.current = null;
+        }
+        if (peerConnectionRef.current === pc) {
+          peerConnectionRef.current = null;
+          activePeerSocketIdRef.current = null;
+          pendingIceCandidatesRef.current = [];
+          remoteMediaStreamRef.current = null;
+          setIsWebRTCConnected(false);
+          setRemoteStream(null);
+          if (participantCount >= 2 && localStreamRef.current && peerSocketIdRef.current) {
+            if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+            const reconnectPeerId = peerSocketIdRef.current;
+            reconnectTimerRef.current = setTimeout(() => {
+              setPeerSocketId(null);
+              peerSocketIdRef.current = null;
+              setTimeout(() => {
+                peerSocketIdRef.current = reconnectPeerId;
+                setPeerSocketId(reconnectPeerId);
+              }, 0);
+            }, 500);
+          }
+        }
+        pc.close();
       }
     };
 
     peerConnectionRef.current = pc;
+    activePeerSocketIdRef.current = peerId;
     return pc;
-  }, [mid, isDoctor]);
+  }, [mid, isDoctor, isAudioOnly, peerSocketId, participantCount]);
+
+  // ---- Attach/replace our local tracks on an existing peer connection ----
+  // Needed when the connection was created before getUserMedia resolved (e.g.
+  // the answerer), or when a device is (re)acquired mid-call. The transceivers
+  // and m-lines already exist, so replacing a sender track needs no
+  // renegotiation — it just makes the previously silent m-line carry audio.
+  const attachLocalTracks = useCallback(async (pc = peerConnectionRef.current) => {
+    const stream = localStreamRef.current;
+    if (!pc || !stream || pc.signalingState === "closed") return;
+    const audioTrack = stream.getAudioTracks().find((t) => t.readyState === "live");
+    const videoTrack = stream.getVideoTracks().find((t) => t.readyState === "live");
+    for (const transceiver of pc.getTransceivers()) {
+      if (transceiver.stopped) continue;
+      const kind = transceiverKind(transceiver);
+      const track = kind === "audio" ? audioTrack : kind === "video" ? videoTrack : null;
+      if (!track) continue;
+      // A `recvonly` m-line has to be flipped *before* it is negotiated, i.e.
+      // while there is no local description yet. The old guard also required
+      // `!remoteDescription`, which is never true on the answerer once the offer
+      // has been applied - so the flip was dead code. `have-remote-offer` is the
+      // safe window on that side: the answer (the SDP) has not been built yet.
+      if (
+        transceiver.direction === "recvonly" &&
+        (!pc.localDescription || pc.signalingState === "have-remote-offer")
+      ) {
+        transceiver.direction = "sendrecv";
+      }
+      // Always (re)apply: replaceTrack with the same track is a no-op, and this
+      // guarantees `setStreams` (the SDP msid) has been applied before the
+      // offer/answer is built.
+      await attachTrack(transceiver, track, stream);
+    }
+    console.log(
+      "[WebRTC-DIAG] attachLocalTracks",
+      pc.getSenders().map((s) => ({
+        kind: s.track?.kind || "null",
+        state: s.track?.readyState || "none",
+        muted: s.track?.muted ?? "?",
+      })),
+    );
+  }, []);
+
+  // ---- Microphone watchdog ----
+  // A getUserMedia audio track can be `live` + `enabled: true` yet `muted: true`
+  // (another app grabbed the device, the OS input is muted, permission flapped).
+  // The browser then transmits pure silence while every indicator says "on",
+  // which is indistinguishable from a broken peer connection. Re-acquire the
+  // device when a mute outlives the grace period.
+  const watchMic = useCallback(
+    (initialTrack) => {
+      const arm = (track) => {
+        if (!track || typeof track.addEventListener !== "function") return;
+        if (watchedMicTracksRef.current.has(track)) return;
+        watchedMicTracksRef.current.add(track);
+        const onMute = () => {
+          console.warn("[WebRTC-DIAG] local mic went mute", {
+            readyState: track.readyState,
+            enabled: track.enabled,
+          });
+          setTimeout(async () => {
+            // Recovered on its own, or the track is gone (call ended): nothing to do.
+            if (track.readyState === "ended" || !track.muted) return;
+            try {
+              const freshStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              const freshTrack = freshStream.getAudioTracks()[0];
+              if (!freshTrack) return;
+              freshTrack.enabled = true;
+              const stream = localStreamRef.current;
+              if (stream) {
+                stream.getAudioTracks().forEach((existing) => {
+                  if (existing !== freshTrack) {
+                    stream.removeTrack(existing);
+                    existing.stop();
+                  }
+                });
+                stream.addTrack(freshTrack);
+              } else {
+                localStreamRef.current = freshStream;
+              }
+              arm(freshTrack);
+              setIsAudioOn(true);
+              await attachLocalTracks();
+              const socket = getSocket();
+              if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: true });
+              console.log("[WebRTC-DIAG] local mic re-acquired and re-attached");
+            } catch (err) {
+              console.error("[WebRTC-DIAG] mic re-acquire failed:", err);
+            }
+          }, 3000);
+        };
+        track.addEventListener("mute", onMute);
+        track.addEventListener("unmute", () =>
+          console.log("[WebRTC-DIAG] local mic unmute event"),
+        );
+      };
+      arm(initialTrack);
+    },
+    [attachLocalTracks, mid],
+  );
+
+  // Arm the watchdog for whatever microphone we currently hold.
+  useEffect(() => {
+    if (!localMediaReady) return;
+    const track = localStreamRef.current?.getAudioTracks().find((t) => t.readyState === "live");
+    if (track) watchMic(track);
+  }, [localMediaReady, meetingState, watchMic]);
 
   // ---- Initialize local camera/mic ----
   // Video consultations request camera + mic.
@@ -819,20 +1394,66 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   // so doctor & patient can still talk to each other in the same room.
   useEffect(() => {
     if (meetingState !== "active") return;
+    const attempt = (mediaAttemptRef.current += 1);
+    const isCurrent = () => mediaAttemptRef.current === attempt;
     const initMedia = async () => {
+      const env = detectMediaEnvironment();
+      // Report the real cause instead of one generic toast; the banner keeps it
+      // on screen with a retry, because permissions are often fixed without a
+      // reload (and an in-app browser needs to be left entirely).
+      const failWith = (err) => {
+        logMediaDiagnostics(env, err);
+        setIsVideoOn(false);
+        setIsAudioOn(false);
+        setLocalMediaReady(false);
+        setMediaIssue(describeMediaError(err, env));
+        if (cameraToastTimerRef.current) clearTimeout(cameraToastTimerRef.current);
+        setCameraToast({
+          icon: "⚠️",
+          message: "No camera or microphone access - continuing in listen-only mode",
+        });
+        cameraToastTimerRef.current = setTimeout(() => setCameraToast(null), 6000);
+      };
+      if (!env.canUseMedia) {
+        // Calling getUserMedia here would only throw a TypeError that looks like a
+        // device fault; the environment itself (http link / WebView) is the cause.
+        failWith(null);
+        return;
+      }
       try {
         const stream = await navigator.mediaDevices.getUserMedia(
           isAudioOnly ? { video: false, audio: true } : { video: true, audio: true }
         );
+        if (!isCurrent()) {
+          stream.getTracks().forEach((t) => t.stop());
+          return;
+        }
+        stream.getTracks().forEach((track) => {
+          if (track.readyState === "live") track.enabled = true;
+        });
         localStreamRef.current = stream;
+        const audioTrack = stream.getAudioTracks()[0];
+        const audioEnabled = Boolean(audioTrack && audioTrack.readyState === "live" && audioTrack.enabled);
+        const videoTrack = stream.getVideoTracks()[0];
+        const videoEnabled = Boolean(videoTrack && videoTrack.readyState === "live" && videoTrack.enabled);
+        setIsAudioOn(audioEnabled);
+        setIsVideoOn(videoEnabled);
+        const socket = getSocket();
+        if (mid) {
+          socket.emit("media-state-change", { meetingId: mid, type: "audio", value: audioEnabled });
+          socket.emit("media-state-change", { meetingId: mid, type: "video", value: videoEnabled });
+        }
         if (isAudioOnly) {
           setIsVideoOn(false);
         }
         if (!isAudioOnly && localVideoRef.current) {
           localVideoRef.current.srcObject = stream;
         }
-        setIsAudioOn(true);
         setLocalMediaReady(true);
+        setMediaIssue(null);
+        // If a peer connection was already created without media (rare race),
+        // push the now-live tracks into its senders.
+        await attachLocalTracks();
       } catch (err) {
         console.error("getUserMedia error:", err);
         // A camera-less or permission-denied desktop should still record (and
@@ -843,10 +1464,26 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
               video: false,
               audio: true,
             });
+            if (!isCurrent()) {
+              audioOnlyStream.getTracks().forEach((t) => t.stop());
+              return;
+            }
+            audioOnlyStream.getTracks().forEach((track) => {
+              if (track.readyState === "live") track.enabled = true;
+            });
             localStreamRef.current = audioOnlyStream;
             setIsVideoOn(false);
-            setIsAudioOn(true);
+            const audioTrack = audioOnlyStream.getAudioTracks()[0];
+            const audioEnabled = Boolean(audioTrack && audioTrack.readyState === "live" && audioTrack.enabled);
+            setIsAudioOn(audioEnabled);
+            const socket = getSocket();
+            if (mid) {
+              socket.emit("media-state-change", { meetingId: mid, type: "audio", value: audioEnabled });
+              socket.emit("media-state-change", { meetingId: mid, type: "video", value: false });
+            }
             setLocalMediaReady(true);
+            setMediaIssue(null);
+            await attachLocalTracks();
             if (cameraToastTimerRef.current) clearTimeout(cameraToastTimerRef.current);
             setCameraToast({
               icon: "🎙️",
@@ -856,25 +1493,31 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
             return;
           } catch (audioErr) {
             console.error("getUserMedia audio-only fallback error:", audioErr);
+            // The mic-only retry is the last thing that failed, so it is the most
+            // accurate description of what the user has to fix.
+            failWith(audioErr || err);
+            return;
           }
         }
-        setIsVideoOn(false);
-        setIsAudioOn(false);
-        setLocalMediaReady(false);
-        if (cameraToastTimerRef.current) clearTimeout(cameraToastTimerRef.current);
-        setCameraToast({
-          icon: "⚠️",
-          message: "No camera or microphone access - the consultation is not being recorded",
-        });
-        cameraToastTimerRef.current = setTimeout(() => setCameraToast(null), 6000);
+        failWith(err);
       }
     };
     initMedia();
     return () => {
+      // Invalidate the in-flight run before stopping tracks: otherwise a late
+      // getUserMedia resolution would re-populate `localStreamRef` with a stream
+      // this cleanup has already passed (iOS then throws NotReadableError for the
+      // next attempt).
+      if (mediaAttemptRef.current === attempt) mediaAttemptRef.current += 1;
       setLocalMediaReady(false);
-      if (localStreamRef.current) localStreamRef.current.getTracks().forEach((t) => t.stop());
+      if (localStreamRef.current) {
+        localStreamRef.current.getTracks().forEach((t) => t.stop());
+        // Leaving a stopped stream in the ref is what made the mic button look
+        // alive while doing nothing: toggles found tracks that were already dead.
+        localStreamRef.current = null;
+      }
     };
-  }, [meetingState, isAudioOnly]);
+  }, [meetingState, isAudioOnly, mediaRetry]);
 
   // ---- Re-assign stream to local video element when toggling camera on/off ----
   // This ensures the newly mounted <video> element gets the stream after re-enabling camera
@@ -886,24 +1529,291 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
 
   // ---- Re-assign stream to remote video element when remote camera turns back on ----
   // Remote video element remounts when the ternary switches from placeholder to <video>
+  // - and the whole room remounts when `meetingState` leaves "connecting" - so the
+  // stream is re-bound on those transitions too, not only when it first arrives.
   useEffect(() => {
     if (remoteVideoOn && remoteVideoRef.current && remoteStream) {
       remoteVideoRef.current.srcObject = remoteStream;
     }
-  }, [remoteVideoOn, remoteStream]);
+  }, [remoteVideoOn, remoteStream, meetingState, isAudioOnly]);
 
-  // ---- Re-assign stream to remote audio element when audio-only call connects ----
-  // The audio-only screen renders a hidden <audio> element instead of a
-  // <video>, so this effect attaches the remote stream there (and replays it
-  // whenever the stream arrives or the element remounts).
+  // ---- Re-assign stream to the dedicated remote audio sink ----
+  // THIS was the cause of the one-way audio: the sink element only exists once the
+  // room (not the "connecting" screen) renders, but the effect depended on
+  // `remoteStream` alone. When the peer's track arrived during the 2s connecting
+  // window the effect ran with a null ref, did nothing, and never ran again once
+  // the element mounted - so that side stayed permanently deaf, in whichever
+  // direction the timing happened to fall. `meetingState`/`isAudioOnly` are in the
+  // dependency list so the (re)mounted element always gets the stream.
   useEffect(() => {
-    if (isAudioOnly && remoteAudioRef.current && remoteStream) {
-      remoteAudioRef.current.srcObject = remoteStream;
-      remoteAudioRef.current.play().catch((err) => {
+    const element = remoteAudioRef.current;
+    if (!element || !remoteStream) return;
+    element.srcObject = remoteStream;
+    // Belt and braces: a muted or zero-volume sink plays nothing at all.
+    element.muted = false;
+    element.volume = 1;
+    element.play().then(
+      () => setRemoteAudioPlaybackError(false),
+      (err) => {
         console.error("Remote audio playback failed:", err);
-      });
+        setRemoteAudioPlaybackError(true);
+      },
+    );
+  }, [remoteStream, meetingState, isAudioOnly]);
+
+  // Autoplay can still be blocked until the page gets a gesture (iOS Safari only
+  // honours a gesture *inside* the handler), so retry from every plausible one.
+  useEffect(() => {
+    if (!remoteStream) return undefined;
+    const retryPlayback = () => {
+      const element = remoteAudioRef.current;
+      if (!element) return;
+      element.muted = false;
+      element.play().then(
+        () => setRemoteAudioPlaybackError(false),
+        () => {},
+      );
+    };
+    const gestureEvents = ["pointerdown", "click", "keydown", "touchstart", "visibilitychange"];
+    gestureEvents.forEach((event) => document.addEventListener(event, retryPlayback));
+    return () =>
+      gestureEvents.forEach((event) => document.removeEventListener(event, retryPlayback));
+  }, [remoteStream]);
+
+  // ---- Both participants present: make sure OUR microphone is actually open ----
+  // A track can come back `enabled: false` (the previous session's mute toggled it,
+  // the OS muted the input) while every UI indicator says "on"; the peer then gets
+  // silence. Once per peer, guarantee the mic is open and re-attached. Guarded by
+  // `micOpenedForRef` and only after a live track is found, so a deliberate mute
+  // afterwards still works and a missing microphone is not marked as handled.
+  useEffect(() => {
+    if (participantCount < 2 || !peerSocketId || !localMediaReady) return;
+    if (micOpenedForRef.current === peerSocketId) return;
+    const track = localStreamRef.current
+      ?.getAudioTracks()
+      .find((candidate) => candidate.readyState === "live");
+    if (!track) return;
+    micOpenedForRef.current = peerSocketId;
+    if (!track.enabled) {
+      console.warn("[WebRTC-DIAG] local mic was disabled - re-enabling for the call");
+      track.enabled = true;
     }
-  }, [isAudioOnly, remoteStream]);
+    setIsAudioOn(true);
+    const socket = getSocket();
+    if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: true });
+    watchMic(track);
+    attachLocalTracks().catch((err) =>
+      console.error("[WebRTC-DIAG] re-attaching local tracks failed:", err),
+    );
+  }, [participantCount, peerSocketId, localMediaReady, mid, watchMic, attachLocalTracks]);
+
+  // ---- One-shot media probe ----
+  // After the call is up, print how much audio is actually flowing in each
+  // direction. `packetsSent` proves the peer should hear us, `packetsReceived`
+  // that we should hear the peer - the two numbers that tell a microphone problem
+  // apart from a playback problem without a packet capture.
+  useEffect(() => {
+    if (!isWebRTCConnected) return undefined;
+    const timer = setTimeout(async () => {
+      const pc = peerConnectionRef.current;
+      if (!pc || pc.signalingState === "closed") return;
+      logTransceivers("connected transceivers", pc);
+      try {
+        const report = await pc.getStats();
+        const audioStats = { outbound: null, inbound: null };
+        report.forEach((stat) => {
+          if (stat.type === "outbound-rtp" && stat.kind === "audio") {
+            audioStats.outbound = {
+              packetsSent: stat.packetsSent ?? 0,
+              bytesSent: stat.bytesSent ?? 0,
+            };
+          }
+          if (stat.type === "inbound-rtp" && stat.kind === "audio") {
+            audioStats.inbound = {
+              packetsReceived: stat.packetsReceived ?? 0,
+              bytesReceived: stat.bytesReceived ?? 0,
+              audioLevel: stat.audioLevel ?? null,
+            };
+          }
+        });
+        console.log("[WebRTC-DIAG] audio flow", {
+          role: isDoctor ? "doctor" : "patient",
+          ...audioStats,
+        });
+      } catch (err) {
+        console.error("[WebRTC-DIAG] getStats failed:", err);
+      }
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [isWebRTCConnected, isDoctor]);
+
+  // ---- Two-way audio watchdog ----
+  // Every guarantee for audio above runs *once*, at negotiation time (answerer
+  // self-check, offerer self-check, attachLocalTracks). If a direction dies a
+  // moment later - a `recvonly` audio m-line, a sender whose track was replaced by
+  // the OS/iOS audio session, a Safari re-negotiation - nothing re-checks it, so
+  // one side hears the other and stays permanently unheard. That is the reported
+  // "doctor reaches the patient, patient never reaches the doctor".
+  // Sample the RTP counters and rebuild the negotiation through the paths that
+  // already exist (local reset when we are the designated offerer, otherwise the
+  // `webrtc-offer-retry` relay). 3s of audio is ~150 packets, so a delta of 0 is a
+  // dead direction, never jitter. The same loop also rescues a handshake that never
+  // completed at all (microphone granted after the offerer gave up waiting).
+  useEffect(() => {
+    if (participantCount < 2 || !mid || !peerSocketId) return undefined;
+    let sent = 0;
+    let received = 0;
+    let ticks = 0;
+    let stalls = 0;
+    let stopped = false;
+    if (twoWayRepairRef.current.peer !== peerSocketId) {
+      twoWayRepairRef.current = { peer: peerSocketId, count: 0, gaveUp: false };
+    }
+
+    const readAudioPackets = async (pc) => {
+      const report = await pc.getStats();
+      let out = 0;
+      let inc = 0;
+      report.forEach((stat) => {
+        if (stat.type === "outbound-rtp" && stat.kind === "audio") out += stat.packetsSent || 0;
+        if (stat.type === "inbound-rtp" && stat.kind === "audio") inc += stat.packetsReceived || 0;
+      });
+      return { out, inc };
+    };
+
+    const repair = (direction) => {
+      const iAmOfferer = Boolean(
+        mySocketId && peerSocketId && String(mySocketId) < String(peerSocketId),
+      );
+      // A handshake that never completed is the answerer's to escalate: it asks for
+      // a fresh offer through the relay and the offerer answers by re-offering. An
+      // offerer that tore its own pending offer down here would keep resetting a
+      // call the answerer was about to accept.
+      if (direction === "stalled" && iAmOfferer) return;
+      if (twoWayRepairRef.current.count >= 2) {
+        if (!twoWayRepairRef.current.gaveUp) {
+          twoWayRepairRef.current.gaveUp = true;
+          console.warn(`[WebRTC-DIAG] watchdog gave up repairing ${direction} after 2 attempts`);
+        }
+        return;
+      }
+      twoWayRepairRef.current.count += 1;
+      console.warn(
+        `[WebRTC-DIAG] watchdog repair: ${direction} (attempt ${twoWayRepairRef.current.count})`,
+      );
+      if (iAmOfferer) {
+        // Same reset the offer-retry handler performs: dropping the peer
+        // connection and bouncing `peerSocketId` makes the offer effect build a
+        // fresh SDP with sendrecv m-lines and the live tracks.
+        if (peerConnectionRef.current) peerConnectionRef.current.close();
+        peerConnectionRef.current = null;
+        activePeerSocketIdRef.current = null;
+        remoteMediaStreamRef.current = null;
+        pendingIceCandidatesRef.current = [];
+        setIsWebRTCConnected(false);
+        setRemoteStream(null);
+        const retryPeerId = peerSocketIdRef.current;
+        peerSocketIdRef.current = null;
+        setPeerSocketId(null);
+        setTimeout(() => {
+          peerSocketIdRef.current = retryPeerId;
+          setPeerSocketId(retryPeerId);
+        }, 0);
+      } else if (mid) {
+        getSocket().emit("webrtc-offer-retry", { meetingId: mid, to: peerSocketIdRef.current });
+      }
+    };
+
+    const timer = setInterval(async () => {
+      if (stopped) return;
+      const pc = peerConnectionRef.current;
+      const connected =
+        pc &&
+        pc.signalingState !== "closed" &&
+        (pc.iceConnectionState === "connected" || pc.iceConnectionState === "completed");
+      if (!connected) {
+        // Stalled handshake: the answerer gives up on an offer after ~10s without
+        // local media and only asks for a retry if the microphone happens to show
+        // up within that extra second. Anyone who gets media later (or whose
+        // permission prompt was answered late) then sits in a call where neither
+        // side can hear anything and nothing re-offers. Recover it the same way.
+        stalls += 1;
+        if (stalls >= 4 && localMediaReady) {
+          stalls = 0;
+          repair("stalled");
+        }
+        return;
+      }
+      stalls = 0;
+      if (pc.signalingState === "closed") return;
+      let now = null;
+      try {
+        now = await readAudioPackets(pc);
+      } catch (err) {
+        console.error("[WebRTC-DIAG] watchdog getStats failed:", err);
+        return;
+      }
+      if (!now) return;
+      // First sample is the baseline; deltas are meaningless before it.
+      if (sent === 0 && received === 0) {
+        sent = now.out;
+        received = now.inc;
+        return;
+      }
+      const sentDelta = now.out - sent;
+      const receivedDelta = now.inc - received;
+      sent = now.out;
+      received = now.inc;
+      ticks += 1;
+
+      // The negotiated audio m-line is the one with a mid; the transceivers
+      // created up front stay unassociated (mid === null) and carry nothing.
+      const audioLine =
+        pc.getTransceivers().find(
+          (transceiver) => transceiverKind(transceiver) === "audio" && transceiver.mid !== null,
+        ) || null;
+      const stream = localStreamRef.current;
+      const mic = stream?.getAudioTracks().find((track) => track.readyState === "live");
+      // A sender holding a stopped track looks "on" in the UI while sending
+      // nothing - put the live track back before judging the direction.
+      if (audioLine && mic && audioLine.sender?.track?.readyState !== "live") {
+        console.warn("[WebRTC-DIAG] watchdog re-attaching the live mic to the negotiated sender");
+        await attachTrack(audioLine, mic, stream);
+      }
+
+      // `currentDirection` is null until the SDP is applied; only judge a m-line
+      // once the negotiated direction is known, otherwise every fresh call would
+      // look "not sending" for one tick.
+      const sending = audioLine?.currentDirection
+        ? audioLine.currentDirection.includes("send")
+        : null;
+      if (mic?.enabled && sending === false) {
+        repair("outbound");
+        ticks = 0;
+        sent = 0;
+        received = 0;
+        return;
+      }
+      if (mic?.enabled && sending === true && sentDelta === 0 && ticks >= 2) {
+        repair("outbound");
+        ticks = 0;
+        sent = 0;
+        received = 0;
+        return;
+      }
+      if (remoteAudioOn && receivedDelta === 0 && ticks >= 2) {
+        repair("inbound");
+        ticks = 0;
+        sent = 0;
+        received = 0;
+      }
+    }, 3000);
+
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [participantCount, mySocketId, peerSocketId, mid, localMediaReady, remoteAudioOn]);
 
   // ---- Initiate WebRTC (glare-free) when both participants + media are ready ----
   // Uses state (localMediaReady / mySocketId / peerSocketId) so React re-runs
@@ -936,10 +1846,13 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           audioEnabled: localAudio[0]?.enabled,
         });
         const pc = createPeerConnection();
+        // Guarantee the m-lines carry our live tracks before the SDP is built.
+        await attachLocalTracks(pc);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
+        logTransceivers("offerer after setLocalDescription", pc);
         const socket = getSocket();
-        socket.emit("webrtc-offer", { meetingId: mid, offer });
+        socket.emit("webrtc-offer", { meetingId: mid, offer, to: peerSocketId });
         console.log("Sent WebRTC offer (initiator)");
       } catch (err) {
         console.error("Error creating WebRTC offer:", err);
@@ -950,57 +1863,97 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   }, [participantCount, localMediaReady, mySocketId, peerSocketId, createPeerConnection, mid, isWebRTCConnected]);
 
   // ---- Control Handlers ----
+  // Only `live` tracks count: a stopped track left over from a previous attempt
+  // would otherwise swallow the click (the button looked dead on the phone).
+  const liveTracksOf = (kind) => {
+    const stream = localStreamRef.current;
+    if (!stream) return [];
+    const tracks = kind === "audio" ? stream.getAudioTracks() : stream.getVideoTracks();
+    return tracks.filter((track) => track.readyState === "live");
+  };
+
   const toggleMic = async () => {
-    if (localStreamRef.current) {
-      const audioTracks = localStreamRef.current.getAudioTracks();
-      if (audioTracks.length > 0) {
-        // Toggle enabled state of existing track
-        audioTracks.forEach((t) => (t.enabled = !t.enabled));
-        const isNowEnabled = audioTracks[0].enabled;
-        setIsAudioOn(isNowEnabled);
-        const socket = getSocket();
-        if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: isNowEnabled });
-      } else {
-        // No audio track - try to re-acquire
-        try {
-          const newStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          newStream.getAudioTracks().forEach((t) => localStreamRef.current.addTrack(t));
-          setIsAudioOn(true);
-          const socket = getSocket();
-          if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: true });
-        } catch (err) {
-          console.error("Failed to re-acquire audio:", err);
-        }
+    const liveAudio = liveTracksOf("audio");
+    if (liveAudio.length > 0) {
+      const enable = !liveAudio[0].enabled;
+      liveAudio.forEach((t) => (t.enabled = enable));
+      setIsAudioOn(enable);
+      const socket = getSocket();
+      if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: enable });
+      return;
+    }
+    // No live microphone (permission refused, WebView blocked it, or the track
+    // died): ask again here - inside the user's click - which is the only way this
+    // button can help. A silently dead button is what "can't unmute" looked like.
+    const env = detectMediaEnvironment();
+    if (!env.canUseMedia) {
+      logMediaDiagnostics(env, null);
+      setMediaIssue(describeMediaError(null, env));
+      return;
+    }
+    try {
+      const newStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const newTrack = newStream.getAudioTracks()[0];
+      if (!newTrack) {
+        const noTrackErr = new Error("getUserMedia returned no audio track");
+        noTrackErr.name = "NotFoundError";
+        throw noTrackErr;
       }
+      // Drop the dead tracks before adding the fresh one: two audio senders would
+      // make the mute toggle fight itself (it reads the first track's state).
+      if (localStreamRef.current) {
+        localStreamRef.current.getAudioTracks().forEach((track) => {
+          localStreamRef.current.removeTrack(track);
+          track.stop();
+        });
+      } else {
+        localStreamRef.current = new MediaStream();
+      }
+      localStreamRef.current.addTrack(newTrack);
+      watchMic(newTrack);
+      await attachLocalTracks();
+      setIsAudioOn(true);
+      setLocalMediaReady(true);
+      setMediaIssue(null);
+      const socket = getSocket();
+      if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: true });
+    } catch (err) {
+      console.error("Failed to re-acquire audio:", err);
+      logMediaDiagnostics(env, err);
+      setMediaIssue(describeMediaError(err, env));
     }
   };
 
   const toggleCamera = async () => {
     // Camera is not available for audio-only (Call) consultations
     if (isAudioOnly) return;
-    if (!localStreamRef.current) return;
 
-    const videoTracks = localStreamRef.current.getVideoTracks();
+    const liveVideo = liveTracksOf("video");
+    // "Camera off" also covers "no stream at all" / "track already dead", so the
+    // button re-acquires instead of returning early and doing nothing.
+    const cameraIsOn = isVideoOn && liveVideo.length > 0;
     const socket = getSocket();
     const pc = peerConnectionRef.current;
 
-    if (isVideoOn) {
+    if (cameraIsOn) {
       // Turn OFF: stop video tracks entirely (like Zoom/Meet behavior).
       // Remove tracks from the local stream and, importantly, replace the
       // outgoing WebRTC video track with null so the remote peer actually
       // stops receiving video (not just a UI placeholder).
-      videoTracks.forEach((t) => {
+      liveVideo.forEach((t) => {
         t.stop();
         localStreamRef.current.removeTrack(t);
       });
       setIsVideoOn(false);
 
       if (pc) {
-        const videoSender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
-        if (videoSender) {
-          videoSender
-            .replaceTrack(null)
-            .catch((err) => console.error("replaceTrack(null) failed:", err));
+        const videoTransceiver = pc
+          .getTransceivers()
+          .find((tr) => (tr.receiver?.track?.kind || tr.sender?.track?.kind) === "video");
+        if (videoTransceiver) {
+          await videoTransceiver.sender.replaceTrack(null).catch((err) =>
+            console.error("replaceTrack(null) failed:", err),
+          );
         }
       }
 
@@ -1008,41 +1961,58 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         socket.emit("media-state-change", { meetingId: mid, type: "video", value: false });
         socket.emit("camera-toggle", { meetingId: mid, isVideoOn: false, userId: userType });
       }
-    } else {
-      // Turn ON: re-acquire camera and send new track via WebRTC
-      try {
-        const newStream = await navigator.mediaDevices.getUserMedia({ video: true });
-        const newVideoTrack = newStream.getVideoTracks()[0];
-        if (newVideoTrack) {
-          localStreamRef.current.addTrack(newVideoTrack);
-          setIsVideoOn(true);
+      return;
+    }
 
-          // Replace the dead video track in the WebRTC peer connection with the new one
-          if (pc) {
-            const videoSender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
-            if (videoSender) {
-              await videoSender.replaceTrack(newVideoTrack);
-              console.log("Replaced WebRTC video track with new camera feed");
-            } else {
-              // No existing video sender — add the track fresh
-              pc.addTrack(newVideoTrack, localStreamRef.current);
-            }
-          }
-
-          // Small delay to ensure React has mounted the <video> element
-          setTimeout(() => {
-            if (localVideoRef.current && localStreamRef.current) {
-              localVideoRef.current.srcObject = localStreamRef.current;
-            }
-          }, 50);
-          if (mid) {
-            socket.emit("media-state-change", { meetingId: mid, type: "video", value: true });
-            socket.emit("camera-toggle", { meetingId: mid, isVideoOn: true, userId: userType });
-          }
-        }
-      } catch (err) {
-        console.error("Failed to re-acquire camera:", err);
+    // Turn ON: re-acquire camera and send the new track via WebRTC
+    const env = detectMediaEnvironment();
+    if (!env.canUseMedia) {
+      logMediaDiagnostics(env, null);
+      setMediaIssue(describeMediaError(null, env));
+      return;
+    }
+    try {
+      const newStream = await navigator.mediaDevices.getUserMedia({ video: true });
+      const newVideoTrack = newStream.getVideoTracks()[0];
+      if (!newVideoTrack) {
+        const noTrackErr = new Error("getUserMedia returned no video track");
+        noTrackErr.name = "NotFoundError";
+        throw noTrackErr;
       }
+      if (!localStreamRef.current) localStreamRef.current = new MediaStream();
+      localStreamRef.current.addTrack(newVideoTrack);
+      setIsVideoOn(true);
+      setLocalMediaReady(true);
+      setMediaIssue(null);
+
+      // Replace the dead video track in the WebRTC peer connection with the new one
+      if (pc) {
+        const videoTransceiver = pc
+          .getTransceivers()
+          .find((tr) => (tr.receiver?.track?.kind || tr.sender?.track?.kind) === "video");
+        if (videoTransceiver) {
+          await attachTrack(videoTransceiver, newVideoTrack, localStreamRef.current);
+          console.log("Replaced WebRTC video track with new camera feed");
+        } else {
+          // No video transceiver at all — add the track fresh
+          pc.addTrack(newVideoTrack, localStreamRef.current);
+        }
+      }
+
+      // Small delay to ensure React has mounted the <video> element
+      setTimeout(() => {
+        if (localVideoRef.current && localStreamRef.current) {
+          localVideoRef.current.srcObject = localStreamRef.current;
+        }
+      }, 50);
+      if (mid) {
+        socket.emit("media-state-change", { meetingId: mid, type: "video", value: true });
+        socket.emit("camera-toggle", { meetingId: mid, isVideoOn: true, userId: userType });
+      }
+    } catch (err) {
+      console.error("Failed to re-acquire camera:", err);
+      logMediaDiagnostics(env, err);
+      setMediaIssue(describeMediaError(err, env));
     }
   };
 
@@ -1053,6 +2023,42 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       if (mid) socket.emit("media-state-change", { meetingId: mid, type: "handRaise", value: newVal });
       return newVal;
     });
+  };
+
+  // The clipboard API needs a secure context, so an http:// LAN link falls back to
+  // the legacy command - the link is most needed exactly on the broken devices.
+  const copyMeetingLink = async () => {
+    const link = typeof window !== "undefined" ? window.location.href : "";
+    let copied = false;
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        await navigator.clipboard.writeText(link);
+        copied = true;
+      }
+    } catch (err) {
+      console.warn("[media] clipboard write refused:", err);
+    }
+    if (!copied) {
+      try {
+        const field = document.createElement("textarea");
+        field.value = link;
+        field.setAttribute("readonly", "");
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        copied = document.execCommand("copy");
+        document.body.removeChild(field);
+      } catch (err) {
+        console.warn("[media] clipboard fallback failed:", err);
+      }
+    }
+    if (cameraToastTimerRef.current) clearTimeout(cameraToastTimerRef.current);
+    setCameraToast({
+      icon: copied ? "🔗" : "⚠️",
+      message: copied ? "Meeting link copied - open it in Chrome or Safari" : `Copy this link: ${link}`,
+    });
+    cameraToastTimerRef.current = setTimeout(() => setCameraToast(null), copied ? 4000 : 12000);
   };
 
   const endCall = () => {
@@ -1093,34 +2099,43 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   };
 
   // ---- File sharing ----
-  const handleFileUpload = (file, setProgress) => {
-    const reader = new FileReader();
-    reader.onprogress = (e) => {
-      if (e.lengthComputable) setProgress((prev) => [...prev, { name: file.name, progress: Math.round((e.loaded / e.total) * 100) }]);
-    };
-    reader.onload = () => {
+  const handleFileUpload = async (file, setProgress) => {
+    const id = typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    setProgress((prev) => [...prev, { id, name: file.name, progress: 0 }]);
+    try {
+      const url = await uploadConsultationFile(file, { meetingId: mid });
       const newFile = {
-        id: Date.now().toString(),
+        id,
         name: file.name,
         size: file.size,
-        type: file.type,
-        url: URL.createObjectURL(file),
+        type: file.type || "application/octet-stream",
+        url,
         uploadDate: new Date().toISOString(),
       };
       setFiles((prev) => [...prev, newFile]);
-      setProgress((prev) => prev.filter((p) => p.name !== file.name));
-      // Share file via socket
       const socket = getSocket();
       if (mid) socket.emit("file-shared", { meetingId: mid, fileData: newFile });
-    };
-    reader.readAsDataURL(file);
+      setProgress((prev) => prev.filter((p) => p.id !== id));
+    } catch (error) {
+      console.error("Failed to upload consultation file:", error);
+      setProgress((prev) => prev.map((p) => p.id === id
+        ? { ...p, progress: 0, error: "Upload failed. Please try again." }
+        : p));
+    }
   };
 
   const handleFileDownload = (file) => {
+    if (!file?.url || !/^https?:\/\//i.test(file.url)) return;
     const a = document.createElement("a");
     a.href = file.url;
     a.download = file.name;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    document.body.appendChild(a);
     a.click();
+    a.remove();
   };
 
   const doctorName =
@@ -1214,8 +2229,15 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
                 </div>
               </div>
               {/* Hidden element required to play back the remote participant's
-                  microphone during audio-only consultations. */}
-              <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: "none" }} />
+                  microphone during audio-only consultations. It must stay in
+                  the render tree (display:none elements are not played by iOS
+                  Safari), so it is moved off-screen instead. */}
+              <audio ref={remoteAudioRef} autoPlay playsInline style={hiddenAudioStyle} />
+              {remoteAudioPlaybackError && (
+                <div role="status" style={{ position: "absolute", top: 72, left: "50%", transform: "translateX(-50%)", zIndex: 2, color: "#ffa502", fontSize: 12 }}>
+                  Remote audio is waiting for playback permission. Click anywhere to retry.
+                </div>
+              )}
               <div className={`${styles.videoGrid} ${styles.videoGridDual}`}>
                 <div className={styles.videoWrapper}>
                   <div className={styles.videoPlaceholder}>
@@ -1253,6 +2275,10 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
             </>
           ) : (
             <>
+              {/* The one and only remote audio sink for the video layout: the
+                  remote <video> below is muted, otherwise both elements play the
+                  same audio and the voice is doubled/echoed. */}
+              <audio ref={remoteAudioRef} autoPlay playsInline style={hiddenAudioStyle} />
               <div className={styles.meetingHeader}>
                 <div className={styles.meetingInfo}>
                   <div className={styles.meetingTitle}>Telemedicine Consultation</div>
@@ -1266,10 +2292,15 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
                   <RecordingIndicator isRecording={isRecording} isUploading={isUploading} isSaved={isSaved} hasError={hasError} error={recordingError} />
                 </div>
               </div>
+              {remoteAudioPlaybackError && (
+                <div role="status" style={{ position: "absolute", top: 72, left: "50%", transform: "translateX(-50%)", zIndex: 2, color: "#ffa502", fontSize: 12 }}>
+                  Remote audio is waiting for playback permission. Click anywhere to retry.
+                </div>
+              )}
               <div className={`${styles.videoGrid} ${styles.videoGridDual}`}>
                 <div className={styles.videoWrapper}>
                   {isWebRTCConnected && remoteStream && remoteVideoOn ? (
-                    <video ref={remoteVideoRef} autoPlay playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <video ref={remoteVideoRef} autoPlay playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
                     <div className={styles.videoPlaceholder}>
                       <div className={styles.videoPlaceholderAvatar}>{isDoctor ? "👤" : "👨‍⚕️"}</div>
@@ -1303,6 +2334,44 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
             </>
           )}
 
+          {/* Persistent media notice: names the real cause (in-app browser, http
+              link, denied permission, busy device) and offers a retry. It stays
+              until media works or the user dismisses it - unlike the toast, which
+              is why "no audio and video permission" could never be acted on. */}
+          {mediaIssue && (
+            <div className={styles.mediaBanner} role="alert">
+              <div className={styles.mediaBannerBody}>
+                <div className={styles.mediaBannerTitle}>{mediaIssue.title}</div>
+                <div className={styles.mediaBannerDetail}>{mediaIssue.detail}</div>
+              </div>
+              <div className={styles.mediaBannerActions}>
+                {mediaIssue.openInBrowser && mediaIssue.handoffHref && (
+                  <a className={styles.mediaBannerButton} href={mediaIssue.handoffHref}>
+                    Open in browser
+                  </a>
+                )}
+                <button type="button" className={styles.mediaBannerButton} onClick={copyMeetingLink}>
+                  Copy link
+                </button>
+                <button
+                  type="button"
+                  className={styles.mediaBannerButtonPrimary}
+                  onClick={() => setMediaRetry((count) => count + 1)}
+                >
+                  Try again
+                </button>
+                <button
+                  type="button"
+                  className={styles.mediaBannerClose}
+                  onClick={() => setMediaIssue(null)}
+                  aria-label="Dismiss"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Camera toggle toast notification */}
           {cameraToast && (
             <div className={styles.cameraToast}>
@@ -1311,7 +2380,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
             </div>
           )}
           <div className={styles.controlsBar}>
-            <button className={`${styles.controlButton} ${!isAudioOn ? styles.controlButtonOff : ""}`} onClick={toggleMic} title={isAudioOn ? "Mute" : "Unmute"}>
+            <button className={`${styles.controlButton} ${!isAudioOn ? styles.controlButtonOff : ""}`} onClick={toggleMic} title={isAudioOn ? "Mute" : localMediaReady ? "Unmute" : "Enable microphone"}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 {isAudioOn ? (
                   <><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></>
@@ -1319,7 +2388,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
                   <><line x1="1" y1="1" x2="23" y2="23"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><path d="M15 9.34V4a3 3 0 0 0-5.94-.6"/><path d="M17 16.95A7 7 0 0 1 5 12v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></>
                 )}
               </svg>
-              <span className={styles.controlLabel}>{isAudioOn ? "Mute" : "Unmute"}</span>
+              <span className={styles.controlLabel}>{isAudioOn ? "Mute" : localMediaReady ? "Unmute" : "Enable mic"}</span>
             </button>
             <button
               className={`${styles.controlButton} ${!isVideoOn ? styles.controlButtonOff : ""} ${isAudioOnly ? styles.controlButtonDisabled : ""}`}
@@ -1334,7 +2403,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
                   <><line x1="1" y1="1" x2="23" y2="23"/><path d="M21 21H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3l3-3h6l3 3h3a2 2 0 0 1 2 2v9.34"/></>
                 )}
               </svg>
-              <span className={styles.controlLabel}>{isVideoOn ? "Camera Off" : "Camera On"}</span>
+              <span className={styles.controlLabel}>
+                {isAudioOnly ? "No camera" : isVideoOn ? "Camera Off" : "Camera On"}
+              </span>
             </button>
             <button className={`${styles.controlButton} ${isScreenSharing ? styles.controlButtonActive : ""}`} onClick={() => setIsScreenSharing((prev) => !prev)} title="Screen Share">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

@@ -1185,4 +1185,3 @@ const AddDoctorForm = () => {
 };
 
 export default AddDoctorForm;
-

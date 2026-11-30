@@ -90,12 +90,11 @@ const appointmentSchema = new mongoose.Schema({
   prescriptionUrl: {
     type: String,
   },
-  // Public Firebase Storage download URL of the consultation recording
-  // (audio+video mixed by the meeting room). Written by pages/api/recording.js
-  // once the doctor's browser finishes uploading the blob; empty until then.
+  // Public Firebase Storage download URLs for consultation recordings. A single
+  // legacy string is normalized by API/UI readers; new uploads are appended.
   recordingURL: {
-    type: String,
-    default: "",
+    type: [String],
+    default: [],
   },
   invoiceId: {
     type: String,
@@ -122,6 +121,20 @@ const appointmentSchema = new mongoose.Schema({
   // Stamped once the 20-minute reminder WhatsApps went out (the reminder job runs
   // repeatedly inside the 20-minute window).
   reminderSentAt: {
+    type: Date,
+    default: null,
+  },
+  // The reminder job stamps each leg on its own, so a failing doctor number
+  // cannot make the patient's reminder go out again on the next tick (the old
+  // single `reminderSentAt` did exactly that). `reminderSentAt` above stays the
+  // "nothing left to send" marker and is still written once both legs are done.
+  // `{field: null}` in a query also matches documents without the field, so no
+  // migration is needed for existing appointments.
+  patientReminderSentAt: {
+    type: Date,
+    default: null,
+  },
+  doctorReminderSentAt: {
     type: Date,
     default: null,
   },
