@@ -7,13 +7,24 @@ import { color_schema } from "../../../src/constant";
 export default function DoctorMeetingPage() {
   const router = useRouter();
   // SSR-safe: use router.query instead of window.location.split (undefined on server)
-  const { meetingId } = router.query;
+  const queryMeetingId = router.query?.meetingId;
+  const meetingId =
+    typeof queryMeetingId === "string"
+      ? queryMeetingId.trim()
+      : Array.isArray(queryMeetingId) && typeof queryMeetingId[0] === "string"
+        ? queryMeetingId[0].trim()
+        : "";
   const [consultation, setConsultation] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useLayoutEffect(() => {
-    if (!meetingId) return;
+    if (!router.isReady) return;
+    if (!meetingId) {
+      setLoading(false);
+      setError("A valid meeting ID is required");
+      return;
+    }
 
     const fetchConsultation = async () => {
       try {
@@ -29,7 +40,7 @@ export default function DoctorMeetingPage() {
     };
 
     fetchConsultation();
-  }, [meetingId]);
+  }, [meetingId, router.isReady]);
 
   if (loading) {
     return (
@@ -123,6 +134,10 @@ export default function DoctorMeetingPage() {
         </button>
       </div>
     );
+  }
+
+  if (!meetingId) {
+    return <div>Invalid meeting link</div>;
   }
 
   return (
