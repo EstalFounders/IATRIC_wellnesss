@@ -27,10 +27,6 @@ import {
   weekRangeLabel,
 } from "./lib/weekSchedule";
 
-// Four weeks from today: enough to plan ahead without paging into a schedule
-// cron-jobs.js has not generated yet.
-const MAX_WEEKS_AHEAD = 3;
-
 const sameTarget = (a, b) =>
   Boolean(a && b && a.date === b.date && a.time === b.time);
 
@@ -89,7 +85,6 @@ const TimetablePage = () => {
   // `start` with the 7 days that follow it, so the window just rolls with today.
   const [todayIso, setTodayIso] = useState(() => istTodayIso());
   const [windowStart, setWindowStart] = useState(() => istTodayIso());
-  const lastWindowStart = addDaysIso(todayIso, MAX_WEEKS_AHEAD * 7);
 
   const [week, setWeek] = useState(null);
   const [loading, setLoading] = useState(Boolean(doctorId));
@@ -164,7 +159,12 @@ const TimetablePage = () => {
   // phone. The window always starts at today, so this normally passes all 7 days
   // through; it is the guard for a page left open across midnight.
   const visibleDays = useMemo(
-    () => days.filter((day) => day.date >= today),
+    () => {
+      const lastVisibleDate = addDaysIso(today, 6);
+      return days.filter(
+        (day) => day.date >= today && day.date <= lastVisibleDate
+      );
+    },
     [days, today]
   );
 
@@ -220,16 +220,6 @@ const TimetablePage = () => {
   const appointmentHref = target
     ? `/appointment?doctorId=${doctorId}&date=${target.date}&time=${target.time}`
     : `/appointment?doctorId=${doctorId}`;
-
-  // Page the window a week at a time. `todayIso` is the floor: the past is never
-  // fetched, which is what guarantees 7 days of slots on every visit.
-  const goToWindow = (offsetWeeks) => {
-    const next = addDaysIso(windowStart, offsetWeeks * 7);
-    if (next < todayIso || next > lastWindowStart) return;
-    setWindowStart(next);
-    // The picked slot belongs to the window being left behind.
-    setPicked(null);
-  };
 
   const dayStats = useMemo(
     () => visibleDays.map((day) => ({ day, counts: countSlotsByStatus(day.slots) })),
@@ -500,16 +490,6 @@ const TimetablePage = () => {
                 <button
                   type="button"
                   className={styles.navBtn}
-                  onClick={() => goToWindow(-1)}
-                  disabled={windowStart <= todayIso}
-                  aria-label={t("tl.prevWeekAria", "Previous 7 days")}
-                >
-                  <i className="fas fa-chevron-left" aria-hidden="true" />
-                  {t("tl.prev", "Prev")}
-                </button>
-                <button
-                  type="button"
-                  className={styles.navBtn}
                   onClick={() => setWindowStart(todayIso)}
                   disabled={windowStart === todayIso}
                   aria-label={t(
@@ -518,16 +498,6 @@ const TimetablePage = () => {
                   )}
                 >
                   {t("tl.today", "Today")}
-                </button>
-                <button
-                  type="button"
-                  className={styles.navBtn}
-                  onClick={() => goToWindow(1)}
-                  disabled={windowStart >= lastWindowStart}
-                  aria-label={t("tl.nextWeekAria", "Next 7 days")}
-                >
-                  {t("tl.next", "Next")}
-                  <i className="fas fa-chevron-right" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -615,15 +585,6 @@ const TimetablePage = () => {
                             locale
                           )}`,
                         })}
-                        <i className="fas fa-arrow-right" aria-hidden="true" />
-                      </button>
-                    ) : windowStart < lastWindowStart ? (
-                      <button
-                        type="button"
-                        className={styles.jump}
-                        onClick={() => goToWindow(1)}
-                      >
-                        {t("tl.nextWeek", "Next 7 days")}
                         <i className="fas fa-arrow-right" aria-hidden="true" />
                       </button>
                     ) : null
@@ -714,16 +675,6 @@ const TimetablePage = () => {
                 <p className={styles.empty}>
                   {t("tl.noDaysLeft", "No days to show - try the next 7 days.")}
                 </p>
-                {windowStart < lastWindowStart ? (
-                  <button
-                    type="button"
-                    className={styles.jump}
-                    onClick={() => goToWindow(1)}
-                  >
-                    {t("tl.nextWeek", "Next 7 days")}
-                    <i className="fas fa-arrow-right" aria-hidden="true" />
-                  </button>
-                ) : null}
               </div>
             )}
           </section>
@@ -770,4 +721,3 @@ const TimetablePage = () => {
 };
 
 export default TimetablePage;
-

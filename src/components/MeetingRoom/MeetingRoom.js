@@ -337,6 +337,31 @@ const SidePanel = ({ activeTab, onTabChange, onClose, consultation, messages, on
   );
 };
 
+// Attach a track to an already-created transceiver. `replaceTrack` on its own
+// does not advertise an msid, so the peer receives the track in a stream-less
+// track (and iOS Safari refuses to render/play it); `setStreams` puts the
+// proper `a=msid` in the SDP so `ontrack`'s `event.streams[0]` is populated.
+const attachTrack = async (transceiver, track, stream) => {
+  try {
+    await transceiver.sender.replaceTrack(track);
+    if (stream && typeof transceiver.sender.setStreams === "function") {
+      transceiver.sender.setStreams(stream);
+    }
+  } catch (err) {
+    console.error("[WebRTC-DIAG] Failed to attach local track", track?.kind, err);
+  }
+};
+
+// The remote audio sink. Kept in the render tree (display:none media elements
+// are not played by iOS Safari) but visually neutralised.
+const hiddenAudioStyle = {
+  position: "absolute",
+  width: 1,
+  height: 1,
+  opacity: 0,
+  pointerEvents: "none",
+};
+
 export default function MeetingRoom({ consultation, userType, meetingId }) {
   const [meetingState, setMeetingState] = useState("connecting");
   const [isAudioOn, setIsAudioOn] = useState(false);
@@ -380,6 +405,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   const activePeerSocketIdRef = useRef(null);
   const peerSocketIdRef = useRef(null);
   const reconnectTimerRef = useRef(null);
+  // Pending "still disconnected?" check. A short ICE blip must not tear the
+  // call down (that drops the audio entirely); only `failed` does.
+  const iceDisconnectedTimerRef = useRef(null);
   // ICE candidates that arrive before the remote SDP description is applied
   // get buffered here and flushed right after setRemoteDescription(). Without
   // this, trickle candidates are dropped with InvalidStateError and media
@@ -641,6 +669,10 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         if (pc.signalingState !== "stable" && pc.signalingState !== "have-remote-offer") return;
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
         await flushPendingIceCandidates(pc);
+        // Tracks are attached *after* the remote description so the transceivers
+        // created above are already matched to the offered m-lines; the answer
+        // then advertises sendrecv instead of silently staying recvonly.
+        await attachLocalTracks(pc);
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         socket.emit("webrtc-answer", { meetingId: mid, answer });
@@ -729,6 +761,33 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     });
     socket.on("participant-media-change", handleParticipantMediaChange);
 
+    // ---- Offerer: the answerer asked for a fresh offer ----
+    // Emitted when the answering side had no live local media within its 10s
+    // window; the original offer is already stale, so rebuild and re-offer
+    // instead of leaving the call permanently one-way/silent.
+    socket.on("webrtc-offer-retry", ({ to } = {}) => {
+      if (to && to !== socket.id) return;
+      console.log("[WebRTC-DIAG] Peer requested a fresh WebRTC offer");
+      if (peerConnectionRef.current) {
+        peerConnectionRef.current.close();
+        peerConnectionRef.current = null;
+        activePeerSocketIdRef.current = null;
+      }
+      pendingIceCandidatesRef.current = [];
+      remoteMediaStreamRef.current = null;
+      setIsWebRTCConnected(false);
+      setRemoteStream(null);
+      const retryPeerId = peerSocketIdRef.current;
+      if (!retryPeerId) return;
+      // Bounce peerSocketId so the offer effect re-runs from scratch.
+      peerSocketIdRef.current = null;
+      setPeerSocketId(null);
+      setTimeout(() => {
+        peerSocketIdRef.current = retryPeerId;
+        setPeerSocketId(retryPeerId);
+      }, 0);
+    });
+
     return () => {
       // Close peer connection
       if (peerConnectionRef.current) {
@@ -748,7 +807,12 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       socket.off("participant-left");
       socket.off("participant-media-change", handleParticipantMediaChange);
       socket.off("participant-camera-toggle");
+      socket.off("webrtc-offer-retry");
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      if (iceDisconnectedTimerRef.current) {
+        clearTimeout(iceDisconnectedTimerRef.current);
+        iceDisconnectedTimerRef.current = null;
+      }
     };
   }, [mid, userType, isDoctor, consultation]);
 
@@ -781,11 +845,16 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     const localStream = localStreamRef.current;
     const audioTrack = localStream?.getAudioTracks().find((track) => track.readyState === "live");
     const videoTrack = localStream?.getVideoTracks().find((track) => track.readyState === "live");
+    // Transceivers are created explicitly so both m-lines always exist, then the
+    // local tracks are replaced in. attachLocalTracks() fills in any sender that
+    // had no live track at creation time (see the offer/answer paths).
     const audioTransceiver = pc.addTransceiver("audio", { direction: "sendrecv" });
-    audioTransceiver.sender.replaceTrack(audioTrack || null);
+    if (audioTrack) attachTrack(audioTransceiver, audioTrack, localStream);
     if (!isAudioOnly) {
-      const videoTransceiver = pc.addTransceiver("video", { direction: videoTrack ? "sendrecv" : "recvonly" });
-      videoTransceiver.sender.replaceTrack(videoTrack || null);
+      const videoTransceiver = pc.addTransceiver("video", {
+        direction: videoTrack ? "sendrecv" : "recvonly",
+      });
+      if (videoTrack) attachTrack(videoTransceiver, videoTrack, localStream);
     }
     console.log("[WebRTC-DIAG] local transceivers", {
       audio: { track: audioTrack?.readyState || "none", enabled: audioTrack?.enabled ?? false },
@@ -794,29 +863,34 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
 
     // Handle incoming remote stream
     pc.ontrack = (event) => {
-      const incomingStream = remoteMediaStreamRef.current;
       const incomingTrack = event.track;
-      if (!incomingStream || !incomingTrack) return;
+      if (!incomingTrack) return;
+      // Prefer the stream advertised in the SDP (a=msid): it already groups the
+      // remote audio + video and is what Safari/iOS binds the sink element to.
+      // Fall back to our own container when the peer sent a stream-less track.
+      const incomingStream =
+        event.streams?.[0] || remoteMediaStreamRef.current || new MediaStream();
+      remoteMediaStreamRef.current = incomingStream;
       if (!incomingStream.getTracks().some((track) => track.id === incomingTrack.id)) {
         incomingStream.addTrack(incomingTrack);
       }
       console.log("[WebRTC-DIAG] ontrack fired", {
         hasRemoteStream: true,
+        fromSdpStream: Boolean(event.streams?.[0]),
         audioTrackCount: incomingStream.getAudioTracks().length,
         videoTrackCount: incomingStream.getVideoTracks().length,
         myRole: isDoctor ? "doctor" : "patient",
       });
+      // A real incoming track is authoritative for the remote UI: never leave a
+      // permanent "Camera Off" placeholder just because a socket event was lost.
+      if (incomingTrack.kind === "video") setRemoteVideoOn(true);
+      if (incomingTrack.kind === "audio" && incomingTrack.enabled !== false) setRemoteAudioOn(true);
       setRemoteStream(incomingStream);
       if (remoteVideoRef.current) {
         remoteVideoRef.current.srcObject = incomingStream;
       }
-      if (remoteAudioRef.current) {
-        remoteAudioRef.current.srcObject = incomingStream;
-        remoteAudioRef.current.play().catch((err) => {
-          console.warn("Remote audio playback requires interaction:", err);
-          setRemoteAudioPlaybackError(true);
-        });
-      }
+      // The hidden <audio> sink is driven by the [remoteStream] effect below so
+      // there is exactly one element per stream playing remote audio.
       setIsWebRTCConnected(true);
 
       // Keep remote camera/mic UI state in sync with the actual incoming tracks
@@ -839,10 +913,15 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     };
 
     pc.oniceconnectionstatechange = () => {
-      console.log("ICE connection state:", pc.iceConnectionState);
-      // DIAGNOSTIC: when we reach "connected", report which local tracks our
-      // peer connection is actually sending (kind + live state).
-      if (pc.iceConnectionState === "connected") {
+      const iceState = pc.iceConnectionState;
+      console.log("ICE connection state:", iceState);
+      if (iceState === "connected" || iceState === "completed") {
+        if (iceDisconnectedTimerRef.current) {
+          clearTimeout(iceDisconnectedTimerRef.current);
+          iceDisconnectedTimerRef.current = null;
+        }
+        // DIAGNOSTIC: when we reach "connected", report which local tracks our
+        // peer connection is actually sending (kind + live state).
         const senders = pc.getSenders().map((s) => ({
           kind: s.track?.kind || "null",
           label: s.track?.label || "",
@@ -850,9 +929,30 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           muted: s.track?.muted ?? "?",
         }));
         console.log("[WebRTC-DIAG] Connected. Local senders:", senders);
+        return;
       }
-      if (["failed", "disconnected", "closed"].includes(pc.iceConnectionState)) {
-        console.warn("[WebRTC-DIAG] ICE connection lost; resetting peer state");
+      if (iceState === "disconnected") {
+        // Transient on Wi-Fi handovers / mobile networks. Tearing the peer
+        // connection down here (as before) killed the audio mid-call, so give
+        // ICE a few seconds to recover and only then restart it.
+        if (iceDisconnectedTimerRef.current) clearTimeout(iceDisconnectedTimerRef.current);
+        iceDisconnectedTimerRef.current = setTimeout(() => {
+          if (peerConnectionRef.current !== pc || pc.iceConnectionState !== "disconnected") return;
+          console.warn("[WebRTC-DIAG] ICE still disconnected - restarting ICE");
+          try {
+            pc.restartIce();
+          } catch (err) {
+            console.error("[WebRTC-DIAG] restartIce failed:", err);
+          }
+        }, 4000);
+        return;
+      }
+      if (iceState === "failed") {
+        console.warn("[WebRTC-DIAG] ICE connection failed; resetting peer state");
+        if (iceDisconnectedTimerRef.current) {
+          clearTimeout(iceDisconnectedTimerRef.current);
+          iceDisconnectedTimerRef.current = null;
+        }
         if (peerConnectionRef.current === pc) {
           peerConnectionRef.current = null;
           activePeerSocketIdRef.current = null;
@@ -873,7 +973,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
             }, 500);
           }
         }
-        if (pc.iceConnectionState !== "closed") pc.close();
+        pc.close();
       }
     };
 
@@ -881,6 +981,45 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     activePeerSocketIdRef.current = peerId;
     return pc;
   }, [mid, isDoctor, isAudioOnly, peerSocketId, participantCount]);
+
+  // ---- Attach/replace our local tracks on an existing peer connection ----
+  // Needed when the connection was created before getUserMedia resolved (e.g.
+  // the answerer), or when a device is (re)acquired mid-call. The transceivers
+  // and m-lines already exist, so replacing a sender track needs no
+  // renegotiation — it just makes the previously silent m-line carry audio.
+  const attachLocalTracks = useCallback(async (pc = peerConnectionRef.current) => {
+    const stream = localStreamRef.current;
+    if (!pc || !stream || pc.signalingState === "closed") return;
+    const audioTrack = stream.getAudioTracks().find((t) => t.readyState === "live");
+    const videoTrack = stream.getVideoTracks().find((t) => t.readyState === "live");
+    for (const transceiver of pc.getTransceivers()) {
+      if (transceiver.stopped) continue;
+      const kind = transceiver.receiver?.track?.kind || transceiver.sender?.track?.kind;
+      const track = kind === "audio" ? audioTrack : kind === "video" ? videoTrack : null;
+      if (!track) continue;
+      // Only safe before the first negotiation: flipping direction afterwards
+      // requires a fresh offer.
+      if (
+        transceiver.direction === "recvonly" &&
+        !pc.localDescription &&
+        !pc.remoteDescription
+      ) {
+        transceiver.direction = "sendrecv";
+      }
+      // Always (re)apply: replaceTrack with the same track is a no-op, and this
+      // guarantees `setStreams` (the SDP msid) has been applied before the
+      // offer/answer is built.
+      await attachTrack(transceiver, track, stream);
+    }
+    console.log(
+      "[WebRTC-DIAG] attachLocalTracks",
+      pc.getSenders().map((s) => ({
+        kind: s.track?.kind || "null",
+        state: s.track?.readyState || "none",
+        muted: s.track?.muted ?? "?",
+      })),
+    );
+  }, []);
 
   // ---- Initialize local camera/mic ----
   // Video consultations request camera + mic.
@@ -915,6 +1054,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           localVideoRef.current.srcObject = stream;
         }
         setLocalMediaReady(true);
+        // If a peer connection was already created without media (rare race),
+        // push the now-live tracks into its senders.
+        await attachLocalTracks();
       } catch (err) {
         console.error("getUserMedia error:", err);
         // A camera-less or permission-denied desktop should still record (and
@@ -939,6 +1081,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
               socket.emit("media-state-change", { meetingId: mid, type: "video", value: false });
             }
             setLocalMediaReady(true);
+            await attachLocalTracks();
             if (cameraToastTimerRef.current) clearTimeout(cameraToastTimerRef.current);
             setCameraToast({
               icon: "🎙️",
@@ -1035,6 +1178,8 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           audioEnabled: localAudio[0]?.enabled,
         });
         const pc = createPeerConnection();
+        // Guarantee the m-lines carry our live tracks before the SDP is built.
+        await attachLocalTracks(pc);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         const socket = getSocket();
@@ -1064,6 +1209,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         try {
           const newStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           newStream.getAudioTracks().forEach((t) => localStreamRef.current.addTrack(t));
+          await attachLocalTracks();
           setIsAudioOn(true);
           const socket = getSocket();
           if (mid) socket.emit("media-state-change", { meetingId: mid, type: "audio", value: true });
@@ -1095,11 +1241,13 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       setIsVideoOn(false);
 
       if (pc) {
-        const videoSender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
-        if (videoSender) {
-          videoSender
-            .replaceTrack(null)
-            .catch((err) => console.error("replaceTrack(null) failed:", err));
+        const videoTransceiver = pc
+          .getTransceivers()
+          .find((tr) => (tr.receiver?.track?.kind || tr.sender?.track?.kind) === "video");
+        if (videoTransceiver) {
+          await videoTransceiver.sender.replaceTrack(null).catch((err) =>
+            console.error("replaceTrack(null) failed:", err),
+          );
         }
       }
 
@@ -1118,12 +1266,14 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
 
           // Replace the dead video track in the WebRTC peer connection with the new one
           if (pc) {
-            const videoSender = pc.getSenders().find((s) => s.track && s.track.kind === "video");
-            if (videoSender) {
-              await videoSender.replaceTrack(newVideoTrack);
+            const videoTransceiver = pc
+              .getTransceivers()
+              .find((tr) => (tr.receiver?.track?.kind || tr.sender?.track?.kind) === "video");
+            if (videoTransceiver) {
+              await attachTrack(videoTransceiver, newVideoTrack, localStreamRef.current);
               console.log("Replaced WebRTC video track with new camera feed");
             } else {
-              // No existing video sender — add the track fresh
+              // No video transceiver at all — add the track fresh
               pc.addTrack(newVideoTrack, localStreamRef.current);
             }
           }
@@ -1313,8 +1463,10 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
                 </div>
               </div>
               {/* Hidden element required to play back the remote participant's
-                  microphone during audio-only consultations. */}
-              <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: "none" }} />
+                  microphone during audio-only consultations. It must stay in
+                  the render tree (display:none elements are not played by iOS
+                  Safari), so it is moved off-screen instead. */}
+              <audio ref={remoteAudioRef} autoPlay playsInline style={hiddenAudioStyle} />
               <div className={`${styles.videoGrid} ${styles.videoGridDual}`}>
                 <div className={styles.videoWrapper}>
                   <div className={styles.videoPlaceholder}>
@@ -1352,7 +1504,10 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
             </>
           ) : (
             <>
-              <audio ref={remoteAudioRef} autoPlay playsInline style={{ display: "none" }} />
+              {/* The one and only remote audio sink for the video layout: the
+                  remote <video> below is muted, otherwise both elements play the
+                  same audio and the voice is doubled/echoed. */}
+              <audio ref={remoteAudioRef} autoPlay playsInline style={hiddenAudioStyle} />
               <div className={styles.meetingHeader}>
                 <div className={styles.meetingInfo}>
                   <div className={styles.meetingTitle}>Telemedicine Consultation</div>
@@ -1374,7 +1529,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
               <div className={`${styles.videoGrid} ${styles.videoGridDual}`}>
                 <div className={styles.videoWrapper}>
                   {isWebRTCConnected && remoteStream && remoteVideoOn ? (
-                    <video ref={remoteVideoRef} autoPlay playsInline style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <video ref={remoteVideoRef} autoPlay playsInline muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
                     <div className={styles.videoPlaceholder}>
                       <div className={styles.videoPlaceholderAvatar}>{isDoctor ? "👤" : "👨‍⚕️"}</div>
