@@ -612,6 +612,8 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   const peerConnectionRef = useRef(null);
   const remoteMediaStreamRef = useRef(null);
   const activePeerSocketIdRef = useRef(null);
+  const peerGenerationRef = useRef(0);
+  const activeOfferFingerprintRef = useRef(null);
   const peerSocketIdRef = useRef(null);
   const reconnectTimerRef = useRef(null);
   // Pending "still disconnected?" check. A short ICE blip must not tear the
@@ -655,7 +657,8 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
   const isAudioOnly =
     !normalizedConsultationType.includes("video") &&
     (normalizedConsultationType.includes("audio") || normalizedConsultationType === "call");
-  const mid = meetingId || consultation?.meetingId || consultation?._id;
+  const rawMeetingId = meetingId || consultation?.meetingId || consultation?._id;
+  const mid = typeof rawMeetingId === "string" ? rawMeetingId.trim() : "";
 
   // The consultation is recorded from the doctor's room only: their browser
   // holds both the local and the remote (patient) streams, so a single mixed
@@ -863,8 +866,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     });
 
     // ---- WebRTC: receive offer (I am the ANSWERER) ----
-    socket.on("webrtc-offer", async ({ offer, from }) => {
+    socket.on("webrtc-offer", async ({ offer, from, to }) => {
       if (from === socket.id) return; // ignore own messages
+      if (to && to !== socket.id) return;
       if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       console.log("Received WebRTC offer (I am the ANSWERER)", {
         myRole: userType,
@@ -899,7 +903,12 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           audioEnabled: localAudio[0]?.enabled,
         });
         const pc = createPeerConnection(from);
+        const offerFingerprint = JSON.stringify([from, offer?.type, offer?.sdp]);
+        if (pc.signalingState === "stable" && activeOfferFingerprintRef.current === offerFingerprint) {
+          return;
+        }
         if (pc.signalingState !== "stable" && pc.signalingState !== "have-remote-offer") return;
+        activeOfferFingerprintRef.current = offerFingerprint;
         await pc.setRemoteDescription(new RTCSessionDescription(offer));
         await flushPendingIceCandidates(pc);
         // Tracks are attached *after* the remote description so the transceivers
@@ -927,15 +936,16 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
           );
           socket.emit("webrtc-offer-retry", { meetingId: mid, to: from });
         }
-        socket.emit("webrtc-answer", { meetingId: mid, answer });
+        socket.emit("webrtc-answer", { meetingId: mid, answer, to: from });
       } catch (err) {
         console.error("Error handling WebRTC offer:", err);
       }
     });
 
     // ---- WebRTC: receive answer (I am the OFFERER) ----
-    socket.on("webrtc-answer", async ({ answer, from }) => {
+    socket.on("webrtc-answer", async ({ answer, from, to }) => {
       if (from === socket.id) return;
+      if (to && to !== socket.id) return;
       if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       console.log("Received WebRTC answer (I am the OFFERER)", {
         myRole: userType,
@@ -966,7 +976,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
               await attachLocalTracks(pc);
               const repairedOffer = await pc.createOffer();
               await pc.setLocalDescription(repairedOffer);
-              getSocket().emit("webrtc-offer", { meetingId: mid, offer: repairedOffer });
+               getSocket().emit("webrtc-offer", { meetingId: mid, offer: repairedOffer, to: from });
               console.warn("[WebRTC-DIAG] audio m-line was recvonly - renegotiated to sendrecv");
             }
           }
@@ -980,8 +990,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     // Trickle-ICE race guard: candidates can arrive before the remote SDP
     // description is set (InvalidStateError). Buffer them and flush once the
     // offer/answer has been applied above.
-    socket.on("webrtc-ice-candidate", async ({ candidate, from }) => {
+    socket.on("webrtc-ice-candidate", async ({ candidate, from, to }) => {
       if (from === socket.id) return;
+      if (to && to !== socket.id) return;
       if (peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       try {
         const pc = peerConnectionRef.current;
@@ -1041,8 +1052,9 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
     // Emitted when the answering side had no live local media within its 10s
     // window; the original offer is already stale, so rebuild and re-offer
     // instead of leaving the call permanently one-way/silent.
-    socket.on("webrtc-offer-retry", ({ to } = {}) => {
+    socket.on("webrtc-offer-retry", ({ to, from } = {}) => {
       if (to && to !== socket.id) return;
+      if (from && peerSocketIdRef.current && from !== peerSocketIdRef.current) return;
       console.log("[WebRTC-DIAG] Peer requested a fresh WebRTC offer");
       if (peerConnectionRef.current) {
         peerConnectionRef.current.close();
@@ -1050,6 +1062,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         activePeerSocketIdRef.current = null;
       }
       pendingIceCandidatesRef.current = [];
+      activeOfferFingerprintRef.current = null;
       remoteMediaStreamRef.current = null;
       setIsWebRTCConnected(false);
       setRemoteStream(null);
@@ -1108,6 +1121,8 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
       return peerConnectionRef.current;
     }
     if (peerConnectionRef.current) peerConnectionRef.current.close();
+    peerGenerationRef.current += 1;
+    activeOfferFingerprintRef.current = null;
     pendingIceCandidatesRef.current = [];
     remoteMediaStreamRef.current = new MediaStream();
     // New connection = new negotiation: allow one repair attempt per PC.
@@ -1188,6 +1203,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         socket.emit("webrtc-ice-candidate", {
           meetingId: mid,
           candidate: event.candidate,
+          to: peerId,
         });
       }
     };
@@ -1832,7 +1848,7 @@ export default function MeetingRoom({ consultation, userType, meetingId }) {
         await pc.setLocalDescription(offer);
         logTransceivers("offerer after setLocalDescription", pc);
         const socket = getSocket();
-        socket.emit("webrtc-offer", { meetingId: mid, offer });
+        socket.emit("webrtc-offer", { meetingId: mid, offer, to: peerSocketId });
         console.log("Sent WebRTC offer (initiator)");
       } catch (err) {
         console.error("Error creating WebRTC offer:", err);
