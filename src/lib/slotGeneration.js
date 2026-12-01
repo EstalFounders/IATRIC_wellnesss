@@ -6,10 +6,10 @@
 // `slots` until the next midnight run and simply could not be booked - the panel
 // showed an empty day, which looked like a doctor/profile problem.
 //
-// The window written is derived from the doctor's `slotStartTime`/`slotEndTime`,
-// read as a UTC clock (the Add Doctor form stores the picked time as UTC).
+// Weekly availability values are IST wall-clock times. Stored slot instants are
+// converted to UTC through istClockToUtcDate before they are compared or written.
 import Slot from "../models/slots";
-import { getWeeklyAvailability, timeToMinutes } from "../customUtils/weeklyAvailability";
+import { getWeeklyAvailability, istClockToUtcDate, timeToMinutes } from "../customUtils/weeklyAvailability";
 import { WORK_DAYS } from "../customUtils/workDays";
 
 /** Length of one bookable slot, mirrored by `/api/slots/fetchWeekSlots`. */
@@ -23,14 +23,21 @@ const DAY_MS = 86400000;
 /** Stable signature for availability independent of day/range ordering. */
 export function weeklyAvailabilitySignature(doctor) {
   return JSON.stringify(
-    getWeeklyAvailability(doctor)
-      .map(({ day, ranges }) => ({
-        day,
-        ranges: ranges
-          .map(({ startTime, endTime }) => ({ startTime, endTime }))
-          .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime)),
-      }))
-      .sort((a, b) => WORK_DAYS.indexOf(a.day) - WORK_DAYS.indexOf(b.day))
+    {
+      availability: getWeeklyAvailability(doctor)
+        .map(({ day, ranges }) => ({
+          day,
+          ranges: ranges
+            .map(({ startTime, endTime }) => ({ startTime, endTime }))
+            .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.endTime.localeCompare(b.endTime)),
+        }))
+        .sort((a, b) => WORK_DAYS.indexOf(a.day) - WORK_DAYS.indexOf(b.day)),
+      // Unavailable dates change which rows are valid even when weekly hours do not.
+      unavailableDates: [...new Set(doctor?.unavailableDates || [])].sort(),
+      // Keep legacy fields in the signature for records that still expose them.
+      slotStartTime: doctor?.slotStartTime ? new Date(doctor.slotStartTime).toISOString() : null,
+      slotEndTime: doctor?.slotEndTime ? new Date(doctor.slotEndTime).toISOString() : null,
+    }
   );
 }
 
@@ -52,10 +59,12 @@ export async function cleanupSlotsForDoctor(doctor, start = new Date(), numDays 
       const rangeEnd = timeToMinutes(range.endTime);
       if (rangeStart === null || rangeEnd === null) continue;
       for (let minute = rangeStart; minute + SLOT_MINUTES <= rangeEnd; minute += SLOT_MINUTES) {
-        validStartTimes.push(new Date(Date.UTC(
-          date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(),
-          Math.floor(minute / 60), minute % 60
-        )));
+        validStartTimes.push(
+          istClockToUtcDate(
+            date,
+            `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
+          )
+        );
       }
     }
   }
@@ -104,16 +113,11 @@ export async function generateSlotsForDoctor(
       if (slotStartMinutes === null || slotEndMinutes === null) continue;
       let currentMinute = slotStartMinutes;
       while (currentMinute + SLOT_MINUTES <= slotEndMinutes) {
-      // Create start time for this slot
-      const slotStart = new Date(
-        Date.UTC(
-          date.getUTCFullYear(),
-          date.getUTCMonth(),
-          date.getUTCDate(),
-          Math.floor(currentMinute / 60),
-          currentMinute % 60
-        )
-      );
+        // Create start time for this slot from the IST wall-clock value.
+        const slotStart = istClockToUtcDate(
+          date,
+          `${String(Math.floor(currentMinute / 60)).padStart(2, "0")}:${String(currentMinute % 60).padStart(2, "0")}`
+        );
 
       // Create end time (SLOT_MINUTES later)
       const slotEnd = new Date(slotStart.getTime() + SLOT_MINUTES * 60000);
