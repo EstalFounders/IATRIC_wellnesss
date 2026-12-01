@@ -99,7 +99,10 @@ export const SERVICE_SEO = [
   {
     key: "gynaecologyandobs",
     kind: ["department"],
-    param: "gynecology & obs",
+    // The panel stores this speciality as "Gynaecology & Obstetrics" and that exact
+    // string is what the doctor rows carry, so the links generated from here use it
+    // too. The old short spelling stays in `aliases` for indexed/bookmarked URLs.
+    param: "Gynaecology & Obstetrics",
     aliases: [
       "gynecology & obs",
       "Gynaecology",

@@ -1150,14 +1150,18 @@ export default async function handler(req, res) {
           weeklyAvailabilitySignature(existingDoctor) !==
           weeklyAvailabilitySignature(updatedDoctor);
         if (slotWindowChanged) {
-          cleanupSlotsForDoctor(updatedDoctor)
-            .then(() => generateSlotsForDoctor(updatedDoctor))
-            .catch((slotError) => {
+          try {
+            await cleanupSlotsForDoctor(updatedDoctor);
+            await generateSlotsForDoctor(updatedDoctor);
+          } catch (slotError) {
             console.error(
               `Slot cleanup/generation failed for doctor ${updatedDoctor._id}:`,
               slotError?.message || slotError
             );
+            return res.status(500).json({
+              error: "Doctor updated, but slots could not be synchronized.",
             });
+          }
         }
 
         // The document is saved: now delete the Storage objects it no longer

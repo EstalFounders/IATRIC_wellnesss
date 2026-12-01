@@ -150,6 +150,27 @@ export const matchesSpeciality = (doctor, filter) =>
 export const matchesServiceOffered = (doctor, filter) =>
   matchesNames(asArray(doctor?.serviceOffered), filter);
 
+/** Tolerant match of one filter string against a list of speciality names. */
+export const specialityNamesMatch = (names, filter) =>
+  matchesNames(asArray(names), filter);
+
+/**
+ * Department-page matcher: the structured `serviceOffered` tags win, and the
+ * free-text `expertise` is only consulted for a doctor without any - the same
+ * precedence as doctorSpecialities() in src/utils/doctorSpeciality.js. Required
+ * because Add Doctor stopped writing `serviceOffered` (SERVICES_OFFERED_ENABLED
+ * is off), so a doctor added today carries his speciality in `expertise` only
+ * and used to be invisible on every department page.
+ */
+export const matchesDepartmentSpeciality = (doctor, filter) => {
+  const offered = asArray(doctor?.serviceOffered).filter(Boolean);
+
+  return specialityNamesMatch(
+    offered.length ? offered : doctorSpecialityHaystack(doctor),
+    filter
+  );
+};
+
 // --- Location -----------------------------------------------------------------
 export const doctorLocation = (doctor) => {
   const { city, state } = parseLocation(doctor?.location);

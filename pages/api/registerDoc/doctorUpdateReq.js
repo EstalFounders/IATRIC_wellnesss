@@ -86,11 +86,15 @@ export default async function handler(req, res) {
           new: true,
         });
         if (weeklyAvailabilitySignature(existingDoctor) !== weeklyAvailabilitySignature(updatedDoctor)) {
-          cleanupSlotsForDoctor(updatedDoctor)
-            .then(() => generateSlotsForDoctor(updatedDoctor))
-            .catch((slotError) =>
-              console.error(`Slot cleanup/generation failed for doctor ${id}:`, slotError?.message || slotError)
-            );
+          try {
+            await cleanupSlotsForDoctor(updatedDoctor);
+            await generateSlotsForDoctor(updatedDoctor);
+          } catch (slotError) {
+            console.error(`Slot cleanup/generation failed for doctor ${id}:`, slotError?.message || slotError);
+            return res.status(500).json({
+              error: "Doctor update approved, but slots could not be synchronized.",
+            });
+          }
         }
         request.status = "approved";
         request.approvedAt = new Date();
