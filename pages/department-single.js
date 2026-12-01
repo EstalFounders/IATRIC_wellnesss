@@ -8,42 +8,20 @@ import { useRouter } from "next/router";
 import { useEffect, useState } from "react";
 import FaqSection from "../src/components/Common/FaqSection";
 import { getFaqsForTopic } from "../data/faqs";
+import { matchesDepartmentSpeciality } from "../src/components/filterbar/filterDoctors";
 import { normalizeDepartmentName } from "../src/components/Common/departmentIcons";
 import AnimatedSection from "../public/animation/animationSection/AnimatedSection";
 import HowItWorks from "../src/components/Appointment/common/HowItsWorks";
 
 // The speciality name comes from the URL and is copied verbatim from the DB, which
 // stores runs of spaces ("Neurology       (Brain & Spine)"), while the doctor row
-// holds the same speciality spelled normally ("Neurology (Brain & Spine)"). A raw
-// `includes` therefore hid every specialist of such a department, so both sides are
-// reduced to one word-only key ("neurology brain and spine"). Punctuation and "&"
-// vs "and" disappear, which also covers "E.N.T" / "Dietitian and Nutritionist".
-const matchKey = (value) =>
-  normalizeDepartmentName(value)
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-// Whole-word phrase test in both directions: the department page often carries the
-// short name ("Neurology") while the doctor lists the long one ("Neurology (Brain &
-// Spine)"). Word boundaries matter - a bare `includes` would let the doctor tagged
-// "ENT" show up under Dentistry or Gastroenterology.
-const serviceMatches = (offeredService, serviceKey) => {
-  const offeredKey = matchKey(offeredService);
-
-  if (!offeredKey || !serviceKey) return false;
-  if (offeredKey === serviceKey) return true;
-
-  const isPhraseOf = (haystack, needle) =>
-    new RegExp(`(^| )${escapeRegex(needle)}( |$)`).test(haystack);
-
-  return (
-    isPhraseOf(offeredKey, serviceKey) || isPhraseOf(serviceKey, offeredKey)
-  );
-};
-
-// Card names that differ from the doctor's stored speciality spelling.
+// holds the same speciality spelled normally ("Neurology (Brain & Spine)"). The
+// matching itself is the shared tolerant one from filterDoctors (word based, folds
+// "gynaecology"/"gynecology", "obs" -> "obstetrics", suffix forms), so a department
+// link written in either spelling still lists its specialists.
+//
+// Card names that differ from the doctor's stored speciality spelling - these are
+// real category hops, not spellings, so they need an explicit alias.
 const SPECIALITY_ALIASES = {
   "general medicine": "general physician",
   // "Internal Medicine" is a marketing category with no doctors filed under it, so
@@ -69,12 +47,10 @@ const DepartmentSingle = () => {
     : "Department";
 
   filterDoctors = doctors.filter((doctor) => {
-    const keys = [matchKey(service)];
-    const alias = SPECIALITY_ALIASES[keys[0]];
-    if (alias) keys.push(matchKey(alias));
-    return (doctor.serviceOffered || []).some((offeredService) =>
-      keys.some((key) => serviceMatches(offeredService, key))
-    );
+    const names = [service];
+    const alias = SPECIALITY_ALIASES[normalizeDepartmentName(service)];
+    if (alias) names.push(alias);
+    return names.some((name) => matchesDepartmentSpeciality(doctor, name));
   });
 
   useEffect(() => {

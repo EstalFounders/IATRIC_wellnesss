@@ -147,7 +147,7 @@ async function openRoom(
 
 test.describe('audio-only consultation', () => {
   test('patient: only asks for the microphone and renders the audio-only room', async ({ page }) => {
-    await openRoom(page, 'patient', 'Audio');
+    const socket = await openRoom(page, 'patient', 'Audio');
 
     // The camera track must never be requested for an audio-only consultation.
     await expect.poll(() => mediaPattern(page)).toEqual(['video:false|audio:true']);
@@ -322,7 +322,7 @@ test.describe('video consultation', () => {
       isVideoOn: false,
       userId: 'doctor',
     });
-    expect(socket.eventsOf('media-state-change')[0]).toEqual({
+    expect(socket.eventsOf('media-state-change').filter((event) => event.type === 'video').at(-1)).toEqual({
       meetingId: MEETING_ID,
       type: 'video',
       value: false,

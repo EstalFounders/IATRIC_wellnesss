@@ -7,30 +7,13 @@ import {
   useGlobalData,
 } from "../../customUtils/useGlobalData";
 import { getServiceSeo } from "../../seo/servicesSeo";
+import { normalizeDepartmentName } from "../Common/departmentIcons";
+import { specialityNamesMatch } from "../filterbar/filterDoctors";
 
-// Word-phrase + alias matching shared with department-single.js, so a card named
-// "General Medicine" / "Gynaecology" resolves to the stored speciality
-// "General Physician" / "Gynaecology & Obstetrics" exactly like the homepage.
-const matchKey = (value) =>
-  String(value || "")
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-const wordPhraseIn = (haystack, needle) =>
-  new RegExp(`(^| )${escapeRegex(needle)}( |$)`).test(haystack);
-
-const namesMatch = (left, right) => {
-  const a = matchKey(left);
-  const b = matchKey(right);
-  if (!a || !b) return false;
-  if (a === b) return true;
-  return wordPhraseIn(a, b) || wordPhraseIn(b, a);
-};
-
+// Shared tolerant name matching (word based, folds "gynaecology"/"gynecology" and
+// "obs" -> "obstetrics"), so a card named "General Medicine" / "Gynaecology" or a
+// legacy link spelled "gynecology & obs" still resolves to the stored speciality
+// "General Physician" / "Gynaecology & Obstetrics" exactly like the doctor grid.
 const SPECIALITY_ALIASES = {
   "general medicine": "general physician",
   paediatrics: "pediatrics",
@@ -47,9 +30,17 @@ const DepartmentPage = ({ serviceName, id }) => {
   );
 
   const departmentDetails = serviceInfo.find((service) => {
-    const alias = SPECIALITY_ALIASES[matchKey(serviceName)];
-    const sameName = namesMatch(service.name, serviceName);
-    const sameAlias = alias ? namesMatch(service.name, alias) : false;
+    // The URL may still carry an old alias ("Gynecologist", "Internal Medicine",
+    // "Skin Specialist"): the SEO registry already maps every alias to the canonical
+    // department name, so that name is tried as well.
+    const canonicalName = getServiceSeo(serviceName)?.param || serviceName;
+    const alias = SPECIALITY_ALIASES[normalizeDepartmentName(serviceName)];
+    const sameName =
+      specialityNamesMatch([service.name], serviceName) ||
+      specialityNamesMatch([service.name], canonicalName);
+    const sameAlias = alias
+      ? specialityNamesMatch([service.name], alias)
+      : false;
     const sameSlug =
       slugifyService(service.name) === slugifyService(serviceName);
     const sameId =
