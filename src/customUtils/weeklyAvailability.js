@@ -6,6 +6,12 @@ export const MINUTES = { min: 7 * 60, max: 22 * 60 };
 const DAY_INDEX = Object.fromEntries(WORK_DAYS.map((day, index) => [day, index]));
 const TIME_PATTERN = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const IST_OFFSET_MINUTES = 5 * 60 + 30;
+const clockValueFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+});
 
 export const timeToMinutes = (value) => {
   if (!TIME_PATTERN.test(String(value || ""))) return null;
@@ -33,6 +39,17 @@ export const legacyClockValue = (value) => {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
   return `${String(date.getUTCHours()).padStart(2, "0")}:${String(date.getUTCMinutes()).padStart(2, "0")}`;
+};
+
+/** Format an IST wall-clock value without consulting the host timezone. */
+export const formatClockValue = (value) => {
+  if (timeToMinutes(value) === null) return "";
+  const [hours, minutes] = String(value || "").split(":").map(Number);
+  if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return "";
+  return clockValueFormatter
+    .format(new Date(Date.UTC(2000, 0, 1, hours, minutes)))
+    .replace(/[\u202f\u00a0]/g, " ")
+    .toUpperCase();
 };
 
 export const istClockToLegacyDate = (value) => {
@@ -106,6 +123,24 @@ export const getWeeklyAvailability = (doctor) => {
 };
 
 export const firstWeeklyRange = (value) => normalizeWeeklyAvailability(value)[0]?.ranges?.[0] || null;
+
+/** User-facing schedule hours; legacy Date fields are decoded as UTC clocks. */
+export const formatDoctorTimeWindow = (doctor) => {
+  const availability = getWeeklyAvailability(doctor);
+  const range = availability[0]?.ranges?.[0];
+  if (!range) return "";
+  return `${formatClockValue(range.startTime)} – ${formatClockValue(range.endTime)}`;
+};
+
+/** Full schedule summary for doctor-facing contract and dashboard views. */
+export const formatDoctorAvailability = (doctor) =>
+  getWeeklyAvailability(doctor)
+    .map(({ day, ranges }) =>
+      `${day.slice(0, 3)} ${ranges
+        .map((range) => `${formatClockValue(range.startTime)}-${formatClockValue(range.endTime)}`)
+        .join(", ")}`
+    )
+    .join("; ");
 
 export const formatWeeklyAvailability = (value) =>
   normalizeWeeklyAvailability(value)

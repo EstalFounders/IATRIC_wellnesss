@@ -4,8 +4,7 @@ import { useRouter } from "next/router";
 import { useSelector } from "react-redux";
 
 import styles from "./TimetablePage.module.css";
-import { formatWeeklyAvailability } from "../../customUtils/weeklyAvailability";
-import { formatTime } from "../helper";
+import { formatDoctorTimeWindow } from "../../customUtils/weeklyAvailability";
 import { doctorDisplayName } from "../../utils/doctorName";
 import { WORK_DAYS, formatWorkDaysLabel } from "../../customUtils/workDays";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -197,7 +196,7 @@ const TimetablePage = () => {
         allDays: t("tl.everyDay", "Every day"),
       })
     : doctor?.slotStartTime && doctor?.slotEndTime
-    ? `${formatTime(doctor.slotStartTime)} - ${formatTime(doctor.slotEndTime)}`
+    ? formatDoctorTimeWindow(doctor)
     : "";
   const hasAnySlot = visibleDays.some((day) => day.slots.length > 0);
 
