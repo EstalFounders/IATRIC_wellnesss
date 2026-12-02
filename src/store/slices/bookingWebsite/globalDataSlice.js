@@ -8,6 +8,7 @@ import { isLabService } from "../../../customUtils/serviceKeys";
 const initialState = {
   services: [],
   speciality: [],
+  hasFetched: false,
 };
 
 // The lab service exists twice in servicesoffereds today (the active MAJOR rows
@@ -55,6 +56,7 @@ const globalDataSlice = createSlice({
       const { services, speciality } = splitByCategory(action.payload);
       state.services = services;
       state.speciality = speciality;
+      state.hasFetched = true;
     },
     setServices: (state, action) => {
       state.services = action.payload;
@@ -65,6 +67,7 @@ const globalDataSlice = createSlice({
     resetGlobalData: (state) => {
       state.services = [];
       state.speciality = [];
+      state.hasFetched = false;
     },
   },
 });

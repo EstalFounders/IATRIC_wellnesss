@@ -17,8 +17,8 @@ import {
   parseWorkExperience,
 } from "../../customUtils/workExperience";
 import { formatWorkDaysLabel } from "../../customUtils/workDays";
+import { formatDoctorTimeWindow } from "../../customUtils/weeklyAvailability";
 import { isDoctorAvailableOn } from "../filterbar/filterDoctors";
-import { formatTime } from "../helper";
 import { doctorDisplayName } from "../../utils/doctorName";
 import { toConsultationTypeEntries } from "../../utils/consultationFee";
 import {
@@ -87,8 +87,6 @@ const Doctor1Details = () => {
     doctorRegistrationNo,
     price,
     profilePictureUrl,
-    slotStartTime,
-    slotEndTime,
     consultationType,
     totalyearofexperience,
   } = doctorInfo;
@@ -101,12 +99,7 @@ const Doctor1Details = () => {
   const experience = parseWorkExperience(workExperience);
   const experienceYears = parseTotalYearsOfExperience(totalyearofexperience);
   const workDaysLabel = formatWorkDaysLabel(workDays);
-  // `slotStartTime` / `slotEndTime` are stored as full ISO strings, so they go
-  // through the same `formatTime` helper the timetable uses (IST, 12-hour).
-  const slotsLabel =
-    slotStartTime && slotEndTime
-      ? `${formatTime(slotStartTime)} – ${formatTime(slotEndTime)}`
-      : "";
+  const slotsLabel = formatDoctorTimeWindow(doctorInfo);
 
   // One row per consultation type with a configured price, so the fee is never
   // crammed into a sentence again. `toConsultationTypeEntries` already resolves
@@ -233,11 +226,12 @@ const Doctor1Details = () => {
                         "Availability not listed"
                       )}
                 </span>
-                {workDaysLabel ? (
+                {workDaysLabel || slotsLabel ? (
                   <span className={styles.metaItem}>
                     <i className="far fa-clock" aria-hidden="true" />
                     {workDaysLabel}
-                    {slotsLabel ? ` · ${slotsLabel}` : ""}
+                    {workDaysLabel && slotsLabel ? " · " : ""}
+                    {slotsLabel}
                   </span>
                 ) : null}
                 {experienceYears > 0 ? (
@@ -309,12 +303,13 @@ const Doctor1Details = () => {
                 <div className={styles.hours}>
                   <i className="far fa-clock" aria-hidden="true" />
                   <span>
-                    {workDaysLabel ||
+                    {workDaysLabel || slotsLabel ||
                       t(
                         "doctor.availabilityNotListed",
                         "Availability not listed"
                       )}
-                    {slotsLabel ? ` · ${slotsLabel}` : ""}
+                    {workDaysLabel && slotsLabel ? " · " : ""}
+                    {slotsLabel}
                   </span>
                 </div>
 
@@ -577,4 +572,3 @@ const Doctor1Details = () => {
 };
 
 export default Doctor1Details;
-
