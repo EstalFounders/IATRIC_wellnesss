@@ -156,7 +156,7 @@ export const SERVICE_SEO = [
     h1: "Psychiatry & Mental Health Support",
     title: "Online Psychiatrist Consultation for Anxiety | HealthPath",
     description:
-      "Consult a psychiatrist online for anxiety, depression, stress, sleep problems and addiction. Confidential video consultations with prescription support.",
+      "Consult a psychiatrist online for anxiety, depression, stress, sleep problems and addiction. Confidential video consultations with medical advice support.",
     keywords:
       "psychiatrist, online psychiatrist, mental health consultation, anxiety treatment, depression help",
   },

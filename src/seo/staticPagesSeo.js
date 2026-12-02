@@ -47,14 +47,14 @@ export const ROUTE_SEO = {
   "/appointment": {
     title: "Book a Doctor Appointment Online | HealthPath",
     description:
-      "Book an online video or audio consultation, or an in-clinic visit, with a verified doctor in minutes. Same-day slots and digital prescriptions.",
+      "Book an online video or audio consultation, or an in-clinic visit, with a verified doctor in minutes. Same-day slots and digital medical advice.",
     keywords:
       "book doctor appointment, online consultation booking, video doctor consultation, clinic appointment",
   },
   "/faqs": {
     title: "FAQs | Doctor Consultation, Nursing & Lab Tests | HealthPath",
     description:
-      "Answers on online consultation, home nursing, lab sample collection, physiotherapy, medicine delivery, payments, prescriptions and reports.",
+      "Answers on online consultation, home nursing, lab sample collection, physiotherapy, medicine delivery, payments, medical advice and reports.",
     keywords:
       "healthpath faqs, online consultation questions, home nursing faq, lab test faq",
   },
@@ -102,7 +102,7 @@ export const ROUTE_SEO = {
   "/terms-of-service": {
     title: "Terms of Service | HealthPath",
     description:
-      "The terms that govern your use of HealthPath - bookings, cancellations, payments, prescriptions, teleconsultation consent and liability.",
+      "The terms that govern your use of HealthPath - bookings, cancellations, payments, medical advice, teleconsultation consent and liability.",
     keywords: "healthpath terms, teleconsultation consent, booking terms",
   },
   "/contacts-1": {

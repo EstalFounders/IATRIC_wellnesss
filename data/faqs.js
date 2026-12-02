@@ -76,7 +76,7 @@ export const faqGroups = [
         question:
           "What is the difference between an audio, a video and an in-clinic consultation?",
         answer:
-          "An audio consultation is a phone call with the doctor, a video consultation is a face-to-face call on your phone or laptop, and an in-clinic consultation is a physical visit at the clinic. All three give you the same medical advice and a digital prescription - choose whichever is most convenient.",
+          "An audio consultation is a phone call with the doctor, a video consultation is a face-to-face call on your phone or laptop, and an in-clinic consultation is a physical visit at the clinic. All three give you the same medical advice, delivered digitally - choose whichever is most convenient.",
       },
       {
         question: "Do I need to install an app for an online consultation?",
@@ -84,9 +84,9 @@ export const faqGroups = [
           "No. Online consultations run in your browser - we send you a secure joining link before your slot. You only need a stable internet connection and, for a video consultation, a working camera and microphone.",
       },
       {
-        question: "How soon do I get my prescription?",
+        question: "How soon do I get my medical advice?",
         answer:
-          "The doctor issues a digital prescription at the end of your consultation, so you can download it immediately from your account or from the link we send you. You can then have the medicines delivered home or collect them from a pharmacy.",
+          "The doctor shares digital medical advice at the end of your consultation, so you can download it immediately from your account or from the link we send you. You can then have the medicines delivered home or collect them from a pharmacy.",
       },
       {
         question: "Can I choose a specific doctor or speciality?",
@@ -96,7 +96,7 @@ export const faqGroups = [
       {
         question: "Can I take a follow-up for the same health problem?",
         answer:
-          "Yes. A follow-up consultation lets the doctor review your progress against the earlier prescription and adjust your treatment. Book a follow-up slot and mention your previous consultation so the doctor can pull up your history.",
+          "Yes. A follow-up consultation lets the doctor review your progress against the earlier medical advice and adjust your treatment. Book a follow-up slot and mention your previous consultation so the doctor can pull up your history.",
       },
     ],
   },
@@ -119,9 +119,9 @@ export const faqGroups = [
       },
       {
         question:
-          "Can I get a prescription for long-term medicines such as BP or diabetes tablets?",
+          "Can I get medical advice for long-term medicines such as BP or diabetes tablets?",
         answer:
-          "Yes. Our physicians manage blood pressure, diabetes, thyroid and cholesterol, review your reports, adjust doses and issue prescriptions. For stable long-term medication you can also request a repeat prescription during an online consultation.",
+          "Yes. Our physicians manage blood pressure, diabetes, thyroid and cholesterol, review your reports, adjust doses and share medical advice. For stable long-term medication you can also request a follow-up online consultation.",
       },
     ],
   },
@@ -265,7 +265,7 @@ export const faqGroups = [
       {
         question: "Can psychiatry consultations and medication be managed online?",
         answer:
-          "Yes. Online psychiatric consultations work well for counselling, initial assessment and regular medication review, and prescriptions are issued digitally. If a physical examination or admission is ever needed, the psychiatrist guides you to in-person care.",
+          "Yes. Online psychiatric consultations work well for counselling, initial assessment and regular medication review, and medical advice is shared digitally. If a physical examination or admission is ever needed, the psychiatrist guides you to in-person care.",
       },
     ],
   },
@@ -358,7 +358,7 @@ export const faqGroups = [
       {
         question: "Do your nurses give injections, IV drips and dressings at home?",
         answer:
-          "Yes. Certified nurses administer injections, set up IV drips and infusions, and carry out routine and post-operative dressings at home using sterile, single-use consumables and a doctor's prescription wherever one is required.",
+          "Yes. Certified nurses administer injections, set up IV drips and infusions, and carry out routine and post-operative dressings at home using sterile, single-use consumables and a doctor's medical advice wherever one is required.",
       },
       {
         question: "Can I book a nurse for elderly or post-operative care?",
@@ -384,12 +384,12 @@ export const faqGroups = [
       {
         question: "What is included in a home care visit?",
         answer:
-          "A home care visit covers a doctor's or nurse's assessment at your home, treatment and prescriptions as needed, vitals and monitoring, and guidance for the family on medicines, diet and warning signs. Add-on services such as physiotherapy, lab sample collection and medical equipment can be combined in one plan.",
+          "A home care visit covers a doctor's or nurse's assessment at your home, treatment and medical advice as needed, vitals and monitoring, and guidance for the family on medicines, diet and warning signs. Add-on services such as physiotherapy, lab sample collection and medical equipment can be combined in one plan.",
       },
       {
         question: "Can a doctor visit my home?",
         answer:
-          "Yes. You can book a doctor home visit for fever, body ache, elderly patients, a post-operative review or mobility issues. The doctor arrives with the required kit and issues a prescription on the spot, in Gurgaon and Delhi NCR.",
+          "Yes. You can book a doctor home visit for fever, body ache, elderly patients, a post-operative review or mobility issues. The doctor arrives with the required kit and shares medical advice on the spot, in Gurgaon and Delhi NCR.",
       },
       {
         question: "Do you also provide attendants and medical equipment at home?",
@@ -439,7 +439,7 @@ export const faqGroups = [
       {
         question: "Do you deliver medicines to my home?",
         answer:
-          "Yes. Share or upload your prescription and our pharmacy team dispenses the medicines and delivers them to your address in Gurgaon and Delhi NCR, so you do not have to step out for a refill.",
+          "Yes. Send us your doctor's advice and our pharmacy team dispenses the medicines and delivers them to your address in Gurgaon and Delhi NCR, so you do not have to step out for a refill.",
       },
       {
         question: "Are the medicines genuine?",

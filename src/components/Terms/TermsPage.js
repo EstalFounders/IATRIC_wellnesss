@@ -37,8 +37,8 @@ const TermsPage = () => (
     <p>
       HealthPath connects users with verified medical professionals for online
       consultations through WhatsApp and related communication channels. The
-      consultation may include medical advice, prescriptions where clinically
-      appropriate, follow-up guidance, or referral suggestions.
+      consultation may include medical advice, medicine recommendations where
+      clinically appropriate, follow-up guidance, or referral suggestions.
     </p>
     <p>
       HealthPath is not an emergency medical service. If you are experiencing
@@ -50,8 +50,8 @@ const TermsPage = () => (
       Consultations are provided under the Telemedicine Practice Guidelines, 2020
       issued by the National Medical Commission. By booking and attending a
       consultation you give your informed consent to a teleconsultation, and to
-      the doctor recording your clinical notes, advice and prescription for your
-      medical record.
+      the doctor recording your clinical notes, medical advice and treatment
+      plan for your medical record.
     </p>
 
     <h2>3. User Responsibilities</h2>
@@ -67,10 +67,10 @@ const TermsPage = () => (
       through our services.
     </p>
 
-    <h2>4. Consultations and Prescriptions</h2>
+    <h2>4. Consultations and Medical Advice</h2>
     <p>
-      Doctors use their independent clinical judgment during consultations. A
-      prescription, medicine recommendation, diagnosis, or referral is not
+      Doctors use their independent clinical judgment during consultations.
+      Medical advice, a medicine recommendation, diagnosis, or referral is not
       guaranteed and will only be provided when the doctor considers it
       appropriate.
     </p>
@@ -93,9 +93,8 @@ const TermsPage = () => (
       in-person care, the doctor will tell you so.
     </p>
     <p>
-      Every prescription carries the doctor&apos;s name, qualification,
-      registration number, date and signature, and is issued only after the
-      consultation.
+      Medical advice issued after the consultation carries the doctor&apos;s
+      name, qualification, registration number, date and signature.
     </p>
 
     <h2 id="refunds">5. Fees, Payments, and Refunds</h2>

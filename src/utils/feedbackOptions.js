@@ -28,7 +28,7 @@ export const FEEDBACK_TAGS = [
   "Clear explanation",
   "On time",
   "Good audio/video quality",
-  "Prescription shared quickly",
+  "Medical advice shared quickly",
   "Would recommend",
 ];
 

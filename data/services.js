@@ -29,18 +29,18 @@ export const servicesData = [
     image: "/images/general_physicians.jpg",
     subheading: "Primary Care, Always Accessible",
     description:
-      "General Physician: Your Health Partner.Feel better, faster. Our General Physicians provide trusted care for all your health needs. Choose between a convenient online consultation or an in-person visit. We're committed to reaching patients everywhere, making quality healthcare truly accessible. Receive your prescription instantly on your phone after your consultation.",
+      "General Physician: Your Health Partner.Feel better, faster. Our General Physicians provide trusted care for all your health needs. Choose between a convenient online consultation or an in-person visit. We're committed to reaching patients everywhere, making quality healthcare truly accessible. Receive your medical advice instantly on your phone after your consultation.",
     link: "/service-1",
     content: [
-      "General Physician: Your Health Partner.Feel better, faster. Our General Physicians provide trusted care for all your health needs. Choose between a convenient online consultation or an in-person visit. We're committed to reaching patients everywhere, making quality healthcare truly accessible. Receive your prescription instantly on your phone after your consultation.",
-      "Benefit from personalized consultations, timely prescriptions, and ongoing support for your well-being. We make healthcare accessible with both online and in-person appointments, ensuring you receive the care you need, when you need it.",
+      "General Physician: Your Health Partner.Feel better, faster. Our General Physicians provide trusted care for all your health needs. Choose between a convenient online consultation or an in-person visit. We're committed to reaching patients everywhere, making quality healthcare truly accessible. Receive your medical advice instantly on your phone after your consultation.",
+      "Benefit from personalized consultations, timely medical advice, and ongoing support for your well-being. We make healthcare accessible with both online and in-person appointments, ensuring you receive the care you need, when you need it.",
     ],
     options: [
       "Routine health checkups and screenings",
       "Diagnosis and management of common illnesses",
       "Chronic disease management (diabetes, hypertension, etc.)",
       "Preventive healthcare and lifestyle counseling",
-      "Prescription and medication management",
+      "Medical advice and medication management",
       "Referrals to specialists as needed",
     ],
   },
@@ -507,7 +507,7 @@ export const testimonials = [
   {
     name: "Jayant",
     role: "Businessman",
-    text: "Mene is website se doctor ko consult kiya aur mujhe turant prescription mil gaya. Bahut hi aasan h is website to use krna!",
+    text: "Mene is website se doctor ko consult kiya aur mujhe turant medical advice mil gaya. Bahut hi aasan h is website to use krna!",
     image: "/image/review/avatar3.jpeg",
   },
   {
