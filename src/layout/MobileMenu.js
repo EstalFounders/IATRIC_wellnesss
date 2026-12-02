@@ -26,6 +26,9 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
   const router = useRouter();
   const { t } = useLanguage();
   const { services, specialityNames } = useGlobalData();
+  const hasActiveLabService = services.some((service) =>
+    isLabService(service.name || service.title || service.service)
+  );
   const [servicesOpen, setServicesOpen] = useState(false);
   const [pagesOpen, setPagesOpen] = useState(false);
   const [specialityOpen, setSpecialityOpen] = useState(false);
@@ -55,7 +58,9 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
     // "Services" expands in place instead of navigating (see the accordion below).
     { label: "Services", href: "/all-services", icon: "🏥", expandable: true },
     { label: "Pages", href: "#pages", icon: "📄", expandable: true, pages: true },
-    { label: "Lab Tests", href: "/labTest/homepage", icon: "🧪" },
+    ...(hasActiveLabService
+      ? [{ label: "Lab Tests", href: "/labTest/homepage", icon: "🧪" }]
+      : []),
     { label: "Contact Us", href: "/contacts-2", icon: "☎️" },
   ];
 
