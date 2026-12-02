@@ -33,7 +33,7 @@ const PrivacyPolicy = () => (
     <h2>2. How We Use Information</h2>
     <p>
       We use your information to connect you with doctors, deliver
-      consultations, process payments, share prescriptions or follow-up
+      consultations, process payments, share medical advice or follow-up
       guidance, provide support, improve service quality, prevent misuse, and
       comply with legal or regulatory obligations.
     </p>
@@ -85,7 +85,7 @@ const PrivacyPolicy = () => (
     <p>
       Under the Digital Personal Data Protection Act, 2023 we keep your data only
       for the purpose it was collected for, or for the period the law requires -
-      consultation and prescription records are preserved as required for medical
+      consultation and treatment records are preserved as required for medical
       records, after which they are deleted or de-identified.
     </p>
 

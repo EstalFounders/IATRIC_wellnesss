@@ -328,7 +328,7 @@ const Doctor1Details = () => {
                   <i className="fas fa-award" aria-hidden="true" />
                   {t(
                     "doctorInfo.trust",
-                    "Verified doctor · prescription after every consultation"
+                    "Verified doctor · medical advice after every consultation"
                   )}
                 </p>
               </div>

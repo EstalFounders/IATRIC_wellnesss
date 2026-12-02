@@ -813,7 +813,7 @@ const serviceDetails = {
         name: "Doctor Home Visit",
         iconKey: "doctor home visit",
         description:
-          "A doctor at your home for consultation, prescription and follow-up - ideal for elderly, immobile or post-discharge patients.",
+          "A doctor at your home for consultation, medical advice and follow-up - ideal for elderly, immobile or post-discharge patients.",
       },
       {
         name: "Physiotherapy at Home",
