@@ -84,6 +84,7 @@ const TimetablePage = () => {
   // `start` with the 7 days that follow it, so the window just rolls with today.
   const [todayIso, setTodayIso] = useState(() => istTodayIso());
   const [windowStart, setWindowStart] = useState(() => istTodayIso());
+  const [now, setNow] = useState(() => Date.now());
 
   const [week, setWeek] = useState(null);
   const [loading, setLoading] = useState(Boolean(doctorId));
@@ -98,7 +99,11 @@ const TimetablePage = () => {
   // Midnight - and the month/year change that can come with it - must move the
   // window on its own: the page used to keep asking for the week it was opened in.
   useEffect(() => {
-    const tick = () => setTodayIso(istTodayIso());
+    const tick = () => {
+      const timestamp = Date.now();
+      setNow(timestamp);
+      setTodayIso(istTodayIso(new Date(timestamp)));
+    };
     const id = setInterval(tick, 60 * 1000);
     document.addEventListener("visibilitychange", tick);
     return () => {
@@ -171,14 +176,14 @@ const TimetablePage = () => {
     () =>
       visibleDays.reduce(
         (acc, day) => {
-          const counts = countSlotsByStatus(day.slots);
+          const counts = countSlotsByStatus(day.slots, now);
           acc.available += counts.available;
           acc.booked += counts.booked;
           return acc;
         },
         { available: 0, booked: 0 }
       ),
-    [visibleDays]
+    [visibleDays, now]
   );
 
   const doctor = week?.doctor;
@@ -207,13 +212,13 @@ const TimetablePage = () => {
   const nextAvailable = useMemo(() => {
     for (const day of visibleDays) {
       if (day.generated) continue;
-      const block = groupSlotsIntoBlocks(day.slots).find(
+      const block = groupSlotsIntoBlocks(day.slots, now).find(
         (item) => item.status === SLOT_STATUS.AVAILABLE
       );
       if (block) return slotTarget(block, locale);
     }
     return null;
-  }, [visibleDays, locale]);
+  }, [visibleDays, locale, now]);
 
   const target = picked || nextAvailable;
   const appointmentHref = target
@@ -221,8 +226,12 @@ const TimetablePage = () => {
     : `/appointment?doctorId=${doctorId}`;
 
   const dayStats = useMemo(
-    () => visibleDays.map((day) => ({ day, counts: countSlotsByStatus(day.slots) })),
-    [visibleDays]
+    () =>
+      visibleDays.map((day) => ({
+        day,
+        counts: countSlotsByStatus(day.slots, now),
+      })),
+    [visibleDays, now]
   );
 
   // "29 Nov 2026 - 05 Dec 2026": the 7 days actually on screen. The label spans
@@ -351,10 +360,11 @@ const TimetablePage = () => {
     );
   }
 
-  const activeBlocks = active ? groupSlotsIntoBlocks(active.day.slots) : [];
-  const pastBlocks = activeBlocks.filter(
-    (block) => block.status === SLOT_STATUS.PAST
-  );
+  const activeBlocks = active
+    ? groupSlotsIntoBlocks(active.day.slots, now).filter(
+        (block) => block.status !== SLOT_STATUS.PAST
+      )
+    : [];
   const periods = groupBlocksByPeriod(activeBlocks);
 
   const statusClass = {
@@ -590,24 +600,7 @@ const TimetablePage = () => {
                   ) : null}
                 </div>
 
-                {/* Elapsed time stays one line: 27 grey chips would be the wall
-                    this page is trying to get rid of. */}
-                {pastBlocks.map((block) => (
-                  <div
-                    key={`past-${block.startTime}`}
-                    className={styles.pastRow}
-                  >
-                    <span className={styles.pastLabel}>
-                      <i className="far fa-clock" aria-hidden="true" />
-                      {t("tl.pastRow", "{n} earlier slots", { n: block.count })}
-                    </span>
-                    <span className={styles.pastRange}>
-                      {slotRangeLabel(block.startTime, block.endTime)}
-                    </span>
-                  </div>
-                ))}
-
-                {periods.length === 0 && pastBlocks.length === 0 ? (
+                {periods.length === 0 ? (
                   <p className={styles.empty}>{dayNote(active)}</p>
                 ) : null}
 

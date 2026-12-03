@@ -3,7 +3,13 @@ import {
   formatDoctorAvailability,
   formatDoctorTimeWindow,
 } from '../src/customUtils/weeklyAvailability';
-import { slotRangeLabel } from '../src/components/Timetable/lib/weekSchedule';
+import {
+  countSlotsByStatus,
+  groupBlocksByPeriod,
+  groupSlotsIntoBlocks,
+  SLOT_STATUS,
+  slotRangeLabel,
+} from '../src/components/Timetable/lib/weekSchedule';
 
 test.describe('doctor availability clock formatting', () => {
   test('renders explicit and legacy hours as IST wall-clock values', () => {
@@ -51,5 +57,47 @@ test.describe('doctor availability clock formatting', () => {
       if (originalTimezone === undefined) delete process.env.TZ;
       else process.env.TZ = originalTimezone;
     }
+  });
+});
+
+test.describe('timetable slot expiration', () => {
+  test('hides expired unbooked slots while retaining booked and future slots', () => {
+    const now = Date.parse('2026-12-02T10:40:00.000Z');
+    const slots = [
+      {
+        startTime: '2026-12-02T10:00:00.000Z',
+        endTime: '2026-12-02T10:20:00.000Z',
+      },
+      {
+        startTime: '2026-12-02T10:20:00.000Z',
+        endTime: '2026-12-02T10:40:00.000Z',
+        isBooked: true,
+      },
+      {
+        startTime: '2026-12-02T10:40:00.000Z',
+        endTime: '2026-12-02T11:00:00.000Z',
+      },
+    ];
+
+    const blocks = groupSlotsIntoBlocks(slots, now);
+    const displayedBlocks = groupBlocksByPeriod(
+      blocks.filter((block) => block.status !== SLOT_STATUS.PAST),
+    ).flatMap(({ blocks: periodBlocks }) => periodBlocks);
+
+    expect(blocks.map(({ status }) => status)).toEqual([
+      SLOT_STATUS.PAST,
+      SLOT_STATUS.BOOKED,
+      SLOT_STATUS.AVAILABLE,
+    ]);
+    expect(displayedBlocks).toHaveLength(2);
+    expect(displayedBlocks.map(({ status }) => status)).toEqual([
+      SLOT_STATUS.BOOKED,
+      SLOT_STATUS.AVAILABLE,
+    ]);
+    expect(countSlotsByStatus(slots, now)).toEqual({
+      available: 1,
+      booked: 1,
+      past: 1,
+    });
   });
 });
