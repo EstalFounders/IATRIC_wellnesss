@@ -4,7 +4,7 @@ import { FaHospital, FaUserCheck, FaClock } from "react-icons/fa";
 import { MdAccessAlarms } from "react-icons/md";
 import { useRouter } from "next/router";
 import { useLanguage } from "../../../i18n/LanguageContext";
-import { color_schema } from "../../../constant";
+import { color_schema, contact_nos } from "../../../constant";
 
 const benefits = [
   {
@@ -53,7 +53,7 @@ const BenefitSection = () => {
                   <div className="mb-3">{benefit.icon}</div>
                   <Card.Title>{t(benefit.titleKey)}</Card.Title>
                   <Card.Text className="text-secondary">
-                    {t(benefit.descKey)}
+                    {t(benefit.descKey, "", { phones: contact_nos })}
                   </Card.Text>
                 </Card.Body>
               </Card>

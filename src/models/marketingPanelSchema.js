@@ -56,11 +56,6 @@ const marketingPanelSchema = new Schema(
       type: String,
       default: "",
     },
-    // Reserved for the next phases (banner popup + Demo5Blog1 management).
-    bannerPopup: {
-      type: Schema.Types.Mixed,
-      default: {},
-    },
     // Blog posts managed from the marketing panel (Phase 4).
     blogDetails: {
       posts: { type: [blogPostSchema], default: [] },

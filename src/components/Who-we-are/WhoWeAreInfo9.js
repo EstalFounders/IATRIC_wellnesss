@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import PopupDialog from "../Common/PopupDialog";
-import { contact_no } from "../../constant";
+import { contact_no, contact_no_digits } from "../../constant";
 import { dial,openSupportWhatsAppWeb } from "../../helper";
 import { Button } from "react-bootstrap";
 
@@ -91,7 +91,7 @@ const WhoWeAreInfo9 = () => {
                 >
                   Call/WhatsApp -{" "}
                   <a
-                    href={`tel:${contact_no}`}
+                    href={`tel:${contact_no_digits}`}
                     style={{
                       fontWeight: "bold",
                       textDecoration: "none",

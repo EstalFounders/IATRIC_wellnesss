@@ -26,8 +26,7 @@ export const consultation_recording_folder = `${IMAGES_ROOT}/consultationRecordi
 // Files shared during an active consultation. Each meeting has its own folder.
 export const consultation_file_folder = `${IMAGES_ROOT}/consultationFiles`;
 
-// Marketing panel media (homepage banner object + blog covers).
-export const banner_img_path = `${METADATA_ROOT}/img.png`;
+// Marketing panel media (blog covers).
 export const blog_img_folder = `${METADATA_ROOT}/blogImg`;
 
 // Homepage / SuperAdmin service-tab images. Requested path is image/serviceImg;
@@ -37,11 +36,21 @@ export const service_img_folder = `${IMAGES_ROOT}/serviceImg`;
 
 export const storage_bucket_url = "gs://iatrichealthcare-998f5.appspot.com";
 export const contact_no = "+91 84485 59925";
+// Second customer-care line. Both numbers are live on call AND WhatsApp: `tel:`
+// links use `contact_no`, every WhatsApp deep link (wa.me / web.whatsapp.com)
+// uses `whatsapp_no`, and the UI prints both through `contact_nos`.
+export const whatsapp_no = "+91 78959 59925";
+export const contact_nos = `${contact_no} / ${whatsapp_no}`;
+// Digits-only forms for tel:, wa.me and schema.org values. The formatted
+// constants above are for display only - never paste them into a URL.
+export const contact_no_digits = contact_no.replace(/\D/g, "");
+export const whatsapp_no_digits = whatsapp_no.replace(/\D/g, "");
 export const email = "customercare@healthpath.co.in";
 // Staff / doctor support helpline. Used ONLY by the doctor panel and the team's
 // HR/document correspondence - everything a patient sees (site, prescription,
 // invoice) must keep using `contact_no` / `email` above.
 export const staff_support_no = "+91 81306 54581";
+export const staff_support_no_digits = staff_support_no.replace(/\D/g, "");
 export const staff_support_email = "hrhealthpath@gmail.com";
 export const countryCode = "+91";
 // Absolute origin (no scheme-less host, no trailing slash) for links we hand to
@@ -125,8 +134,6 @@ export const api = {
   marketingSeoMetadata: "/api/marketing/seo/metadata",
   marketingBlog: "/api/marketing/blog",
   marketingBlogPublic: "/api/marketing/blog/public",
-  marketingBanner: "/api/marketing/banner",
-  marketingBannerMetadata: "/api/marketing/banner/metadata",
 };
 
 export const speciality = [
@@ -247,9 +254,21 @@ export const serviceCategoryType = {
 export const CHOOSE_TIME = "ChooseTime";
 export const IS_NOW = "Now";
 
-export const address = "Gurgaon, Haryana-122003";
+// Postal identity used by the footer, Terms, Privacy Policy and the Organization
+// schema. Advertiser verification (Google Ads) and the DPDP grievance rules need
+// a verifiable business identity, so every public page reads the registered
+// office from here instead of hardcoding a city name.
+export const legal_entity_name = "TTANSHE HEALTHPATH PRIVATE LIMITED";
+export const address = "F-33, Sushant Lok 2, Gurugram, Haryana 122002, India";
+// Walk-in clinic location - deliberately separate from the registered office.
+export const clinic_address = "Sector 57, Gurgaon, Haryana 122003, India";
+// DPDP Act, 2023 requires a named grievance contact; the role is named here and
+// the phone/email are the public `contact_nos` / `email` above.
+export const grievance_officer_title = "Grievance Officer";
+// Single Facebook page for the brand. `Header1` / `Footer4` used to hardcode a
+// second profile id, so the header and /contacts-2 pointed at different pages.
 export const facebook_page_url =
-  "https://www.facebook.com/profile.php?id=61575112443781";
+  "https://www.facebook.com/profile.php?id=61591711448902";
 export const instagram_page_url =
   "https://www.instagram.com/healthpath.pvt/";
 export const Linkdn_url =

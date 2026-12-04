@@ -3,7 +3,7 @@ import React from "react";
 import { AccessTime, LocationOn, Phone } from "@mui/icons-material";
 import { ConsultationButton } from "../Common/commonUi";
 import { useLanguage } from "../../i18n/LanguageContext";
-import { address, contact_no } from "../../constant";
+import { clinic_address, contact_no } from "../../constant";
 import styles from "./css/AboutUs.module.css";
 
 /**
@@ -33,7 +33,7 @@ const AboutCta = () => {
     {
       icon: <LocationOn fontSize="small" />,
       title: t("about.end.clinic"),
-      detail: address,
+      detail: clinic_address,
     },
   ];
 

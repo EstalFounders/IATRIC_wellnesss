@@ -433,7 +433,21 @@ const AddDoctorForm = () => {
         ? null
         : numeric;
     const updatedTypes = selectedTypes.map((item) =>
-      item.name === type ? { ...item, price } : item
+      item.name === type ? { ...item, price, onRequest: false } : item
+    );
+    setSelectedTypes(updatedTypes);
+    setDoctorDetails((prevDetails) => ({
+      ...prevDetails,
+      consultationType: updatedTypes,
+    }));
+  };
+
+  const handleTypePriceModeChange = (type, mode) => {
+    const onRequest = mode === "onRequest";
+    const updatedTypes = selectedTypes.map((item) =>
+      item.name === type
+        ? { ...item, price: onRequest ? 0 : item.price || null, onRequest }
+        : item
     );
     setSelectedTypes(updatedTypes);
     setDoctorDetails((prevDetails) => ({
@@ -1069,6 +1083,7 @@ const AddDoctorForm = () => {
     handleAddType,
     handleRemoveType,
     handleServicePriceChange,
+    handleTypePriceModeChange,
     handleTypeClinicChange,
     selectedService,
     handleAddService,

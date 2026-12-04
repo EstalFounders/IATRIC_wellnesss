@@ -1,18 +1,18 @@
 import Link from "next/link";
 import React from "react";
 import {
+  Accessibility,
   ArrowForward,
   Assignment,
   Biotech,
   HomeWork,
   LocalHospital,
-  Medication,
   Phone,
   Videocam,
   WhatsApp,
 } from "@mui/icons-material";
 import { useLanguage } from "../../i18n/LanguageContext";
-import { contact_no } from "../../constant";
+import { contact_no, contact_nos } from "../../constant";
 import { serviceDetailsPath } from "../../customUtils/serviceLinks";
 import { openSupportWhatsAppChat } from "../../helper";
 import styles from "./css/AboutUs.module.css";
@@ -28,7 +28,7 @@ const SERVICES = [
   { id: "svc1", href: "/appointment", icon: <Videocam fontSize="small" /> },
   { id: "svc2", href: "/all-departments", icon: <LocalHospital fontSize="small" /> },
   { id: "svc3", href: "/labTest/homepage", icon: <Biotech fontSize="small" /> },
-  { id: "svc4", href: "/medicine/homepage", icon: <Medication fontSize="small" /> },
+  { id: "svc4", href: serviceDetailsPath({ name: "Physiotherapy", service: "physiotherapy" }), icon: <Accessibility fontSize="small" /> },
   // Nurses have no list page of their own - `pages/nursing-staff/[id].js` is a
   // profile route, so a bare `/nursing-staff` 404s. The nursing care service page
   // hosts the roster (`NursingStaffSection`) and the booking CTA.
@@ -86,7 +86,7 @@ const AboutServices = () => {
             <h3 className={styles.careTitle}>{t("about.care.title")}</h3>
             <p className={styles.careBody}>{t("about.care.body")}</p>
             <p className={styles.carePhone}>
-              <a href={telHref}>{contact_no}</a> · {t("s7.time")}
+              <a href={telHref}>{contact_nos}</a> · {t("s7.time")}
             </p>
           </div>
           <div className={styles.careActions}>

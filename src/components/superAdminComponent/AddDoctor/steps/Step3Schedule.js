@@ -20,6 +20,7 @@ const Step3Schedule = ({
   handleAddType,
   handleRemoveType,
   handleServicePriceChange,
+  handleTypePriceModeChange,
   handleTypeClinicChange,
   selectedService,
   handleAddService,
@@ -108,35 +109,47 @@ const Step3Schedule = ({
               Fee per consultation type (₹)
             </span>
             {selectedTypes.map((type) => (
-              <div key={type.name} className={styles.feeBlock}>
-                <div className={styles.feeRow}>
-                  <span className={styles.feeName}>{type.name}</span>
-                  <span className={styles.feeInputWrap}>
-                    <span className={styles.feeCurrency} aria-hidden="true">
-                      ₹
-                    </span>
-                    <TextInput
-                      type="number"
-                      min="0"
-                      inputMode="numeric"
-                      value={type.price ?? ""}
+                <div key={type.name} className={styles.feeBlock}>
+                  <div className={styles.feeRow}>
+                    <span className={styles.feeName}>{type.name}</span>
+                    <Select
+                      value={type.onRequest ? "onRequest" : "price"}
                       onChange={(event) =>
-                        handleServicePriceChange(type.name, event.target.value)
+                        handleTypePriceModeChange(type.name, event.target.value)
                       }
-                      placeholder="e.g. 500"
-                      aria-label={`${type.name} fee`}
-                      className={styles.feeInput}
-                    />
-                  </span>
-                  <button
-                    type="button"
-                    className={styles.feeRemove}
-                    aria-label={`Remove ${type.name}`}
-                    onClick={() => handleRemoveType(type.name)}
-                  >
-                    ✖
-                  </button>
-                </div>
+                      aria-label={`${type.name} pricing mode`}
+                    >
+                      <option value="price">Price</option>
+                      <option value="onRequest">On request</option>
+                    </Select>
+                    {!type.onRequest ? (
+                      <span className={styles.feeInputWrap}>
+                        <span className={styles.feeCurrency} aria-hidden="true">
+                          ₹
+                        </span>
+                        <TextInput
+                          type="number"
+                          min="0"
+                          inputMode="numeric"
+                          value={type.price ?? ""}
+                          onChange={(event) =>
+                            handleServicePriceChange(type.name, event.target.value)
+                          }
+                          placeholder="e.g. 500"
+                          aria-label={`${type.name} fee`}
+                          className={styles.feeInput}
+                        />
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      className={styles.feeRemove}
+                      aria-label={`Remove ${type.name}`}
+                      onClick={() => handleRemoveType(type.name)}
+                    >
+                      ✖
+                    </button>
+                  </div>
                 {/* Clinic details for this type - both optional. */}
                 <div className={styles.clinicRow}>
                   <TextInput

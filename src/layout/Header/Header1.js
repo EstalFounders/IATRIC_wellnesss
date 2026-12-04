@@ -2,13 +2,17 @@ import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import MobileMenu from "../MobileMenu";
 import { IoMenu } from "react-icons/io5";
-import { FaFacebook, FaInstagram, FaLinkedin, FaMapMarkedAlt, FaPhoneVolume } from "react-icons/fa";
+import { FaFacebook, FaInstagram, FaLinkedin, FaMapMarkedAlt, FaPhoneVolume, FaWhatsapp } from "react-icons/fa";
 import {
   address,
   booking_btn_txt,
   color_schema,
   contact_no,
+  contact_no_digits,
+  whatsapp_no,
+  whatsapp_no_digits,
   instagram_page_url,
+  facebook_page_url,
   Linkdn_url,
   doctor_login_url,
   imageBlurDataUrl
@@ -206,19 +210,26 @@ const Header1 = ({ scrollToContact }) => {
           <div className="headertopleft">
             <div className="address clearfix">
               <span>
-                <a href="https://www.google.com/maps/search/?api=1&query=Sector%2057%20Gurgaon%20Haryana%20122003" target="_blank" rel="noopener noreferrer">
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
                   <span><FaMapMarkedAlt className="mx-1" /><b style={{ fontWeight: "bold", fontSize: 16 }}>{t("footer.address", address)}</b></span>
                 </a>
               </span>
-              <a href={`tel:${contact_no}`} className="callusbtn">
+              <a href={`tel:${contact_no_digits}`} className="callusbtn" aria-label={`Call ${contact_no}`}>
                 <FaPhoneVolume className="mx-1" /><b style={{ fontWeight: "bold", fontSize: 16 }}>{contact_no}</b>
+              </a>
+              <a href={`https://wa.me/${whatsapp_no_digits}`} target="_blank" rel="noopener noreferrer" className="callusbtn" aria-label={`WhatsApp ${whatsapp_no}`}>
+                <FaWhatsapp className="mx-1" /><b style={{ fontWeight: "bold", fontSize: 16 }}>{whatsapp_no}</b>
               </a>
             </div>
           </div>
           <div className="headertopright">
             <a className="linkedinicon" title="Linkedin" target="blank" href={Linkdn_url}><FaLinkedin size={25} /><span className="mobiletext02">Linkedin</span></a>
             <a className="instagramicon" title="Instagram" target="blank" href={instagram_page_url}><FaInstagram size={25} /><span className="mobiletext02">Instagram</span></a>
-            <a className="facebookicon" title="Facebook" target="blank" href="https://www.facebook.com/profile.php?id=61591711448902"><FaFacebook size={25} /><span className="mobiletext02">Facebook</span></a>
+            <a className="facebookicon" title="Facebook" target="blank" href={facebook_page_url}><FaFacebook size={25} /><span className="mobiletext02">Facebook</span></a>
           </div>
         </div>
       </div>

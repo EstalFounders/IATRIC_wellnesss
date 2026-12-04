@@ -60,7 +60,7 @@ const Service1Doctors1 = () => {
                 <div className="item-overlay" />
                 {/* Profile Link */}
                 <div className="profile-link">
-                  <Link legacyBehavior href="/doctor-2">
+                  <Link legacyBehavior href="/all-doctors">
                     <a className="btn btn-sm btn-tra-white black-hover">
                       View More Info
                     </a>
@@ -118,7 +118,7 @@ const Service1Doctors1 = () => {
                 <div className="item-overlay" />
                 {/* Profile Link */}
                 <div className="profile-link">
-                  <Link legacyBehavior href="/doctor-2">
+                  <Link legacyBehavior href="/all-doctors">
                     <a className="btn btn-sm btn-tra-white black-hover">
                       View More Info
                     </a>

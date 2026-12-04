@@ -12,7 +12,7 @@ export const ROUTE_SEO = {
   "/": {
     title: "HealthPath | Doctors, Nursing, Lab Tests & Home Care",
     description:
-      "Book doctor consultations online or at home, nursing care, lab tests at home, physiotherapy and medicine delivery across Gurgaon, Delhi NCR and India.",
+      "Book doctor consultations online or at home, nursing care, lab tests at home and physiotherapy across Gurgaon, Delhi NCR and India.",
     keywords:
       "online doctor consultation, home healthcare, nursing at home, lab test at home, home care Gurgaon",
   },
@@ -40,7 +40,7 @@ export const ROUTE_SEO = {
   "/all-services": {
     title: "All Healthcare Services | HealthPath",
     description:
-      "Doctor consultation, home nursing, lab tests at home, physiotherapy, medicine delivery, home care, corporate healthcare and health camps - all in one place.",
+      "Doctor consultation, home nursing, lab tests at home, physiotherapy, home care, corporate healthcare and health camps - all in one place.",
     keywords:
       "healthcare services, doctor consultation service, home nursing service, diagnostic services",
   },
@@ -54,7 +54,7 @@ export const ROUTE_SEO = {
   "/faqs": {
     title: "FAQs | Doctor Consultation, Nursing & Lab Tests | HealthPath",
     description:
-      "Answers on online consultation, home nursing, lab sample collection, physiotherapy, medicine delivery, payments, medical advice and reports.",
+      "Answers on online consultation, home nursing, lab sample collection, physiotherapy, payments, medical advice and reports.",
     keywords:
       "healthpath faqs, online consultation questions, home nursing faq, lab test faq",
   },
@@ -78,20 +78,6 @@ export const ROUTE_SEO = {
       "Practical health guides written and reviewed by HealthPath doctors - symptoms, home care, nutrition, lab tests and when to see a specialist.",
     keywords:
       "health blog, health guides, doctor advice, home care tips, nutrition articles",
-  },
-  "/pricing-1": {
-    title: "Pricing & Consultation Fees | HealthPath",
-    description:
-      "Transparent fees for online and in-clinic consultation, home nursing, physiotherapy, lab tests and home care. No hidden charges.",
-    keywords:
-      "consultation fees, doctor consultation price, home nursing charges, lab test price",
-  },
-  "/pricing-2": {
-    title: "Service Pricing Plans | HealthPath",
-    description:
-      "Compare HealthPath care plans and package pricing for doctor consultation, nursing, physiotherapy and home care before you book.",
-    keywords: "healthcare packages, home care pricing, nursing packages",
-    canonicalPath: "/pricing-1",
   },
   "/privacy-policy": {
     title: "Privacy Policy | HealthPath",
@@ -137,31 +123,23 @@ export const ROUTE_SEO = {
     keywords: "health guide, doctor advice, healthpath blog",
   },
 
-  // Leftover template pages - still reachable, but pointed at the page that owns
-  // the intent so they cannot compete with it in search.
-  "/doctor-2": {
-    title: "Our Doctors | HealthPath",
-    description:
-      "Meet the HealthPath panel of verified doctors and specialists for online and in-clinic consultations.",
-    canonicalPath: "/all-doctors",
-  },
+  // Leftover template page - still reachable, but pointed at the page that owns
+  // the intent so it cannot compete with it in search. `noindex` as well: it
+  // still renders the theme's filler copy + placeholder doctors, and a reviewer
+  // (or an ad) landing on "Donec vel sapien augue" is a quality/trust problem.
   "/service-1": {
     title: "Healthcare Services | HealthPath",
     description:
       "Doctor consultation, nursing, lab tests and home care services from HealthPath.",
     canonicalPath: "/all-services",
-  },
-  "/service-2": {
-    title: "Healthcare Services | HealthPath",
-    description:
-      "Doctor consultation, nursing, lab tests and home care services from HealthPath.",
-    canonicalPath: "/all-services",
+    noindex: true,
   },
   "/who-we-are": {
     title: "Who We Are | HealthPath",
     description:
       "HealthPath is a doctor-led home healthcare company serving Gurgaon, Delhi NCR and pan-India corporate sites.",
     canonicalPath: "/about-us",
+    noindex: true,
   },
   "/discover-more": {
     title: "Explore HealthPath Services | HealthPath",
@@ -185,8 +163,6 @@ export const ROUTE_SEO = {
     noindex: true,
   },
   "/all": { title: "HealthPath", noindex: true },
-  "/single-post": { title: "HealthPath Blog", noindex: true },
-  "/__devDoctorUpdateReqPreview": { title: "HealthPath", noindex: true },
   "/labTest/homepage": { title: "Lab Tests | HealthPath", noindex: true },
   "/labTest/viewAllCheckups": { title: "Check-up Packages | HealthPath", noindex: true },
   "/labTest/viewCheckups": { title: "Check-up Packages | HealthPath", noindex: true },

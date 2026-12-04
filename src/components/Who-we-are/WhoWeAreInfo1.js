@@ -24,7 +24,7 @@ const WhoWeAreInfo1 = () => {
             >
               {/* Section ID */}
               <span className="section-id blue-color">
-                <h4>Welcome to MedService</h4>
+                <h4>Welcome to HealthPath</h4>
               </span>
               {/* Title */}
               <h3 className="h3-md text-dark">

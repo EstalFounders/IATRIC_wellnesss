@@ -35,7 +35,7 @@ const HomeBanner = () => {
                 </span>
                 <h2>Fully Responsive and Retina Ready</h2>
                 <p>
-                  MedService has a responsive layout that will respond to your
+                  HealthPath has a responsive layout that will respond to your
                   screen width and make content appearance be perfect on all
                   devices, from large desktop screens to mobile phones and
                   tablets.

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { useRef, useState, useEffect, useCallback } from "react";
 import { api, imageBlurDataUrl } from "../../constant";
 import { ConsultationButton } from "../Common/commonUi";
+import DataConsentNote from "../Common/DataConsentNote";
 import { useLanguage } from "../../i18n/LanguageContext";
 import styles from "./css/AppointmentModel.module.css";
 
@@ -248,6 +249,9 @@ const OtpConfirmationPopup = ({
             {isSubmitting ? "Verifying..." : t("otp.verify")}
           </ConsultationButton>
         </div>
+        {/* Data-collection disclosure: this popup is the phone-verification step of
+            every flow that captures a number (booking, callbacks, queries). */}
+        <DataConsentNote align="center" size="0.75rem" />
       </div>
     </div>
   );

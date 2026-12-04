@@ -1,6 +1,6 @@
 import Head from "next/head";
 import { useRouter } from "next/router";
-import { contact_no, email } from "../../constant";
+import { contact_no, email, legal_entity_name } from "../../constant";
 import { faqGroups, getFaqsForTopic } from "../../../data/faqs";
 import { resolveServiceKey, resolveServiceName } from "../../customUtils/serviceLinks";
 import { SITE_URL, SITE_NAME, SOCIAL_PROFILES } from "../../seo/siteConfig";
@@ -220,6 +220,7 @@ export const siteWideGraph = () => ({
       "@type": "MedicalBusiness",
       "@id": ORG_ID,
       name: SITE_NAME,
+      legalName: legal_entity_name,
       url: `${SITE_URL}/`,
       logo: `${SITE_URL}/images/logo.png`,
       image: `${SITE_URL}/images/logo.png`,
@@ -347,19 +348,6 @@ const STRUCTURED_DATA = {
     publisher: { "@id": ORG_ID },
     inLanguage: "en-IN",
   },
-  "/pricing-1": {
-    "@context": "https://schema.org",
-    "@type": "OfferCatalog",
-    "@id": `${SITE_URL}/pricing-1#catalog`,
-    name: "HealthPath services",
-    url: `${SITE_URL}/pricing-1`,
-    provider: { "@id": ORG_ID },
-    itemListElement: serviceItems().map((item, index) => ({
-      "@type": "Offer",
-      position: index + 1,
-      itemOffered: { "@type": "Service", name: item.name, url: item.url },
-    })),
-  },
   "/contacts-2": {
     "@context": "https://schema.org",
     "@type": "ContactPage",
@@ -388,11 +376,12 @@ const STRUCTURED_DATA = {
         "@type": "MedicalBusiness",
         "@id": `${SITE_URL}/about-us#organization`,
         name: "HealthPath",
+        legalName: legal_entity_name,
         url: `${SITE_URL}/about-us`,
         logo: `${SITE_URL}/images/logo.png`,
         image: `${SITE_URL}/images/logo.png`,
         description:
-          "HealthPath provides online doctor consultations, in-clinic appointments and home healthcare - doctor home visits, nursing care, lab tests and medicine delivery - across India.",
+          "HealthPath provides online doctor consultations, in-clinic appointments and home healthcare - doctor home visits, nursing care, physiotherapy and lab tests - across India.",
         telephone: contact_no,
         email: email,
         address: {

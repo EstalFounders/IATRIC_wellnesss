@@ -10,7 +10,6 @@ import {
   HealthCampIcon,
   HomeCareIcon,
   LabInvestigation,
-  MedicineDelivery,
   NursingCareIcon,
   NutritionistIcon,
   OphthalmologyIcon,
@@ -386,12 +385,6 @@ export const AllDepartmentService = [
     icon: <HomeCareIcon />,
   },
   {
-    title: "Medicine Delivery",
-    description:
-      "Get medicines delivered at your doorstep reliably and quickly.",
-    icon: <MedicineDelivery />,
-  },
-  {
     title: "Lab Investigation",
     description: "Book pathology tests and health checkups at home.",
     icon: <LabInvestigation />,
@@ -448,7 +441,7 @@ export const demo5ServiceHighlights = [
     // Own content block: home care is a separate branch from nursing care.
     service: "home-care",
     description:
-      "Doctor visits, nursing, physiotherapy, medicines, lab sample collection, GDA attendants and medical equipment - all at home.",
+      "Doctor visits, nursing, physiotherapy, lab sample collection, GDA attendants and medical equipment - all at home.",
     icon: <HomeCareIcon size={70} />,
     btntext: "View Details",
   },

@@ -226,7 +226,7 @@ export const renderInvoiceHtml = (invoice = {}, options = {}) => {
         </div>
         <div class="contact">
           <div>Contact: ${escapeHtml(contact_no)}</div>
-          <div>www.healthpath.co.in</div>
+          <div>healthpath.co.in</div>
           <div>customercare@healthpath.co.in</div>
         </div>
       </div>

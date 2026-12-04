@@ -1,8 +1,16 @@
 import React from "react";
 import Link from "next/link";
-import { address, contact_no, email, color_schema } from "../../constant";
+import {
+  address,
+  contact_no,
+  contact_nos,
+  email,
+  color_schema,
+  gst_no,
+  legal_entity_name,
+} from "../../constant";
 
-const website_url = "https://www.healthpath.co.in";
+const website_url = "https://healthpath.co.in";
 
 const TermsPage = () => (
   <div className="container py-5" style={{ maxWidth: 800, margin: "0 auto" }}>
@@ -154,10 +162,10 @@ const TermsPage = () => (
       <li>
         Phone / WhatsApp:{" "}
         <a
-          href={`tel:${contact_no}`}
+          href={`tel:${contact_no.replace(/\s/g, "")}`}
           style={{ color: color_schema.green, fontWeight: 700 }}
         >
-          {contact_no}
+          {contact_nos}
         </a>
       </li>
       <li>
@@ -177,10 +185,12 @@ const TermsPage = () => (
           rel="noopener noreferrer"
           style={{ color: color_schema.green, fontWeight: 700 }}
         >
-          www.healthpath.co.in
+          healthpath.co.in
         </a>
       </li>
-      <li>Address: {address}</li>
+      <li>Registered entity: {legal_entity_name}</li>
+      <li>Registered office: {address}</li>
+      <li>GSTIN: {gst_no}</li>
     </ul>
     <p>
       For a complaint about how your personal information is handled, please use

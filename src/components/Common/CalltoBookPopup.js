@@ -6,6 +6,7 @@ import DialogActions from "@mui/material/DialogActions";
 import IconButton from "@mui/material/IconButton";
 import CloseIcon from "@mui/icons-material/Close";
 import { ConsultationButton } from "./commonUi";
+import DataConsentNote from "./DataConsentNote";
 import { color_schema } from "../../constant";
 import { isMobileValid } from "../../helper";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -112,6 +113,9 @@ const CalltoBookPopup = ({ show, onClose, onSubmit, onOtpRequired }) => {
             }
           }}
         />
+
+        {/* The number is captured here, so the disclosure sits above the CTA. */}
+        <DataConsentNote align="center" size="0.75rem" />
 
         {response && (
           <div className="text-danger text-center mt-3">{response}</div>
