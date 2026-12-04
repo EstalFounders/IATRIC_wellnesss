@@ -451,13 +451,15 @@ function parseConsultationTypes(raw) {
       if (!name) return null;
       const numeric = Number(entry?.price);
       const price = Number.isFinite(numeric) && numeric >= 0 ? numeric : null;
+      const onRequest = entry?.onRequest === true;
       // Optional clinic details typed per consultation type in Add Doctor step
       // 3; stored only when provided so older payloads are unchanged.
       const clinicName = String(entry?.clinicName || "").trim();
       const clinicLocation = String(entry?.clinicLocation || "").trim();
       return {
         name,
-        price,
+        price: onRequest ? 0 : price,
+        ...(onRequest ? { onRequest: true } : {}),
         ...(clinicName ? { clinicName } : {}),
         ...(clinicLocation ? { clinicLocation } : {}),
       };

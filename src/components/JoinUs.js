@@ -1,6 +1,12 @@
 import Link from "next/link";
 import React, { useState } from "react";
-import { api, staff_support_email, staff_support_no } from "../constant";
+import {
+  api,
+  clinic_address,
+  staff_support_email,
+  staff_support_no,
+  staff_support_no_digits,
+} from "../constant";
 import { isMobileValid } from "../helper";
 import { useRouter } from "next/router";
 import { FaPhoneAlt } from "react-icons/fa";
@@ -8,6 +14,7 @@ import { MdEmail } from "react-icons/md";
 import PopupDialog from "./Common/PopupDialog";
 import CircleLoader from "./circleLoader";
 import { ConsultationButton } from "./Common/commonUi";
+import DataConsentNote from "./Common/DataConsentNote";
 import { sendUserQuery } from "./ApiService/UtilService";
 
 const JoinUs = () => {
@@ -46,10 +53,10 @@ const JoinUs = () => {
 
   // Join Us and HR enquiries go to the staff line, not the patient support line.
   const dialStaff = () => {
-    window.location.href = `tel:${staff_support_no}`;
+    window.location.href = `tel:${staff_support_no_digits}`;
   };
   const whatsappStaff = () => {
-    window.open(`https://web.whatsapp.com/send?phone=${staff_support_no}`, "_blank");
+    window.open(`https://web.whatsapp.com/send?phone=${staff_support_no_digits}`, "_blank");
   };
   const dialOptions = [
     { label: "Dial", action: dialStaff },
@@ -107,7 +114,7 @@ const JoinUs = () => {
             <div className="contact-box mb-40">
               <h2 className="text-dark">Contact Us</h2>
               <hr />
-              <h5>Gurgaon Haryana-122003</h5>
+              <h5>{clinic_address}</h5>
               <h5>
                 <FaPhoneAlt />{" "}
                 <Link legacyBehavior href="#">
@@ -222,6 +229,8 @@ const JoinUs = () => {
                     </div>
                   )}
                 </div>
+                {/* DPDP disclosure: doctor applications capture phone, email and CV. */}
+                <DataConsentNote className="col-md-12" />
               </form>
             </div>
           </div>

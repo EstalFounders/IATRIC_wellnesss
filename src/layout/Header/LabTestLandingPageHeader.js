@@ -22,7 +22,7 @@ import { TbReport } from "react-icons/tb";
 import { GoSignOut } from "react-icons/go";
 import { useRouter } from "next/router";
 import LabTestModel from "../../components/labTestComponent/modal/LabTestModel";
-import { address, contact_no, existingUser, facebook_page_url, color_schema, imageBlurDataUrl, Linkdn_url } from "../../constant";
+import { address, contact_no, contact_nos, existingUser, facebook_page_url, color_schema, imageBlurDataUrl, Linkdn_url } from "../../constant";
 import PopupDialog from "../../components/Common/PopupDialog";
 import Link from "next/link";
 import { dial, openSupportWhatsAppWeb } from "../../helper";
@@ -107,7 +107,7 @@ function LabTesLandingPageHeader() {
               <div className="address clearfix">
                 <span>
                   <a
-                    href="https://www.google.com/maps/search/?api=1&query=Sector%2057%20Gurgaon%20Haryana%20122003"
+                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
@@ -125,7 +125,7 @@ function LabTesLandingPageHeader() {
                       e.preventDefault();
                       handleDialDialogOpen();
                     }}
-                    href={`tel:${contact_no}`}
+                    href={`tel:${contact_no.replace(/\s/g, "")}`}
                     className="callusbtn"
                     onMouseOver={(e) => {
                       e.target.style.color = color_schema.yellow;
@@ -136,7 +136,7 @@ function LabTesLandingPageHeader() {
                   >
                     <FaWhatsapp className="mx-1" />
                     <b style={{ fontWeight: "bold", fontSize: 14 }}>
-                      {contact_no}
+                      {contact_nos}
                     </b>
                   </a>
                 </Link>

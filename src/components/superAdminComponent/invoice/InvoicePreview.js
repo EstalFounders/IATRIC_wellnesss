@@ -295,7 +295,7 @@ const InvoicePreview = ({ invoice, onClose, onSent }) => {
             <div className="col-md-6 text-right text-black font-weight-bold">
               {/* Customer-facing invoice - prints the customer-support number. */}
               <div className="mb-0">Contact: {contact_no}</div>
-              <div className="mb-0">www.healthpath.co.in</div>
+              <div className="mb-0">healthpath.co.in</div>
               <div>customercare@healthpath.co.in</div>
             </div>
           </div>

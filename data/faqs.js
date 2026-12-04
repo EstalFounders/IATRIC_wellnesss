@@ -19,7 +19,7 @@ import { canonicalServiceKey } from "../src/customUtils/serviceKeys";
  */
 export const faqIntro = {
   heading: "Frequently Asked Questions",
-  text: "Everything you need to know about HealthPath - booking a doctor consultation, our medical specialities, home nursing and home care, physiotherapy, lab tests, medicine delivery, corporate healthcare and health check-up camps. Can't find your answer? Our care desk is happy to help.",
+  text: "Everything you need to know about HealthPath - booking a doctor consultation, our medical specialities, home nursing and home care, physiotherapy, lab tests, corporate healthcare and health check-up camps. Can't find your answer? Our care desk is happy to help.",
 };
 
 export const faqGroups = [
@@ -39,22 +39,27 @@ export const faqGroups = [
       {
         question: "What are your working hours?",
         answer:
-          "Doctors and our care desk are available from 7:00 AM to 10:00 PM, all 7 days a week, including Sundays and public holidays. Home visits, nursing, physiotherapy, lab sample collection and medicine delivery run in the same window.",
+          "Doctors and our care desk are available from 7:00 AM to 10:00 PM, all 7 days a week, including Sundays and public holidays. Home visits, nursing, physiotherapy and lab sample collection run in the same window. Online booking itself is open 24 hours a day.",
+      },
+      {
+        question: "Can I book an appointment outside your working hours?",
+        answer:
+          "Yes. Online booking on this website is open 24 hours a day, all year round, so you can reserve any future slot at any hour - including nights, Sundays and public holidays - and we confirm it during working hours. Our care desk and doctors answer calls and WhatsApp, and carry out visits, from 7:00 AM to 10:00 PM, all 7 days.",
       },
       {
         question: "Which services does HealthPath provide?",
         answer:
-          "Online (audio and video) and in-clinic doctor consultations across 11 medical specialities, nursing care and home care at home, physiotherapy, home lab sample collection and diagnostics, medicine delivery, corporate healthcare and OHC programmes, and pan-India health check-up camps.",
+          "Online (audio and video) and in-clinic doctor consultations across 11 medical specialities, nursing care and home care at home, physiotherapy, home lab sample collection and diagnostics, corporate healthcare and OHC programmes, and pan-India health check-up camps.",
       },
       {
         question: "Where are your services available?",
         answer:
-          "Online consultations are available anywhere in India. Home-based services - doctor visits, nursing, physiotherapy, lab sample collection and medicine delivery - cover Gurgaon and Delhi NCR, while corporate healthcare and health check-up camps are delivered pan-India. Share your pin code and we will confirm availability for your address.",
+          "Online consultations are available anywhere in India. Home-based services - doctor visits, nursing, physiotherapy and lab sample collection - cover Gurgaon and Delhi NCR, while corporate healthcare and health check-up camps are delivered pan-India. Share your pin code and we will confirm availability for your address.",
       },
       {
         question: "How do I pay for a service?",
         answer:
-          "Consultations, home visits, lab tests and medicine orders can be paid online at the time of booking using UPI, credit or debit card and net banking. Corporate contracts and health camps are invoiced separately against a consolidated quotation.",
+          "Consultations, home visits and lab tests can be paid online at the time of booking using UPI, credit or debit card and net banking. Corporate contracts and health camps are invoiced separately against a consolidated quotation.",
       },
       {
         question: "Can I cancel or reschedule a booking?",
@@ -86,7 +91,7 @@ export const faqGroups = [
       {
         question: "How soon do I get my medical advice?",
         answer:
-          "The doctor shares digital medical advice at the end of your consultation, so you can download it immediately from your account or from the link we send you. You can then have the medicines delivered home or collect them from a pharmacy.",
+          "The doctor shares digital medical advice at the end of your consultation, so you can download it immediately from your account or from the link we send you. You can then have it dispensed at a pharmacy of your choice.",
       },
       {
         question: "Can I choose a specific doctor or speciality?",
@@ -429,27 +434,6 @@ export const faqGroups = [
         question: "Can I consult a doctor about my lab reports?",
         answer:
           "Yes. Once your reports are out you can book a follow-up or online consultation and the doctor will explain the values, compare them with your earlier reports and advise whether any treatment or repeat test is required.",
-      },
-    ],
-  },
-  {
-    title: "Medicine Delivery",
-    service: ["medicine-delivery", "Medicine Delivery", "Medicine", "Pharmacy"],
-    items: [
-      {
-        question: "Do you deliver medicines to my home?",
-        answer:
-          "Yes. Send us your doctor's advice and our pharmacy team dispenses the medicines and delivers them to your address in Gurgaon and Delhi NCR, so you do not have to step out for a refill.",
-      },
-      {
-        question: "Are the medicines genuine?",
-        answer:
-          "Yes. Medicines are dispensed by a licensed pharmacy from verified suppliers and are checked batch-wise before dispatch, with a proper invoice and batch details so you can always trace what you received.",
-      },
-      {
-        question: "How long does medicine delivery take?",
-        answer:
-          "Orders placed during working hours are usually delivered the same day, and later orders arrive the next day. For a one-off urgent medicine our care desk will tell you the earliest possible delivery time before you place the order.",
       },
     ],
   },

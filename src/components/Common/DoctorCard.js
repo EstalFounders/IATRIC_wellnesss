@@ -79,6 +79,7 @@ const DoctorCard = ({ doctor, preview = false }) => {
         name: shortConsultationLabel(entry.name),
         icon: consultationIcon(entry.name),
         price: entry.price,
+        onRequest: entry.onRequest,
         // Optional per-type clinic typed in Add Doctor step 3 ("At HealthPath
         // Clinic · Sector 45") - a second, muted line under the mode name.
         note: [entry.clinicName, entry.clinicLocation]
@@ -283,7 +284,9 @@ const DoctorCard = ({ doctor, preview = false }) => {
                         : styles["doctor-fee-price"]
                     }
                   >
-                    {row.price === null
+                    {row.onRequest
+                      ? t("doctor.onRequest", "On request")
+                      : row.price === null
                       ? "—"
                       : row.price === 0
                       ? t("doctor.free", "Free")
@@ -331,4 +334,3 @@ const DoctorCard = ({ doctor, preview = false }) => {
 };
 
 export default DoctorCard;
-

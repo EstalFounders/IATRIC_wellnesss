@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import PopupDialog from "./PopupDialog";
 import { dial, openSupportWhatsAppWeb } from "../../helper";
 import { Button } from "react-bootstrap";
-import { contact_no } from "../../constant";
+import { contact_no, contact_no_digits } from "../../constant";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { richText } from "../../i18n/richText";
 
@@ -37,7 +37,7 @@ const Services7 = () => {
               {/* SERVICE BOX #1 */}
               <div className="col-md-6 mb-4">
                 <div className="sbox-7 icon-xs h-100" data-wow-delay="0.4s">
-                  <Link legacyBehavior href="/service-1">
+                  <Link legacyBehavior href="/all-services">
                     <a>
                       <span className="flaticon-137-doctor blue-color" />
                       <div className="sbox-7-txt">
@@ -54,7 +54,7 @@ const Services7 = () => {
               {/* SERVICE BOX #2 */}
               <div className="col-md-6 mb-4">
                 <div className="sbox-7 icon-xs h-100" data-wow-delay="0.6s">
-                  <Link legacyBehavior href="/service-2">
+                  <Link legacyBehavior href="/all-services">
                     <a>
                       {/* Icon */}
                       <span className="flaticon-076-microscope blue-color" />
@@ -75,7 +75,7 @@ const Services7 = () => {
               {/* SERVICE BOX #3 */}
               <div className="col-md-6 mb-4">
                 <div className="sbox-7 icon-xs h-100" data-wow-delay="0.8s">
-                  <Link legacyBehavior href="/service-1">
+                  <Link legacyBehavior href="/all-services">
                     <a>
                       {/* Icon */}
                       <span className="flaticon-065-hospital-bed blue-color" />
@@ -96,7 +96,7 @@ const Services7 = () => {
               {/* SERVICE BOX #4 */}
               <div className="col-md-6 mb-4">
                 <div className="sbox-7 icon-xs h-100" data-wow-delay="1s">
-                  <Link legacyBehavior href="/service-2">
+                  <Link legacyBehavior href="/all-services">
                     <a>
                       {/* Icon */}
                       <span className="flaticon-058-blood-transfusion-2 blue-color" />
@@ -117,7 +117,7 @@ const Services7 = () => {
               {/* SERVICE BOX #5 */}
               <div className="col-md-6 mb-4">
                 <div className="sbox-7 icon-xs h-100" data-wow-delay="1.2s">
-                  <Link legacyBehavior href="/service-1">
+                  <Link legacyBehavior href="/all-services">
                     <a>
                       {/* Icon */}
                       <span className="flaticon-141-clinic-history blue-color" />
@@ -138,7 +138,7 @@ const Services7 = () => {
               {/* SERVICE BOX #6 */}
               <div className="col-md-6 mb-4">
                 <div className="sbox-7 icon-xs h-100" data-wow-delay="1.4s">
-                  <Link legacyBehavior href="/service-2">
+                  <Link legacyBehavior href="/all-services">
                     <a>
                       {/* Icon */}
                       <span className="flaticon-008-ambulance-6 blue-color" />
@@ -220,7 +220,7 @@ const Services7 = () => {
                 >
                   {t("s7.callLabel")}{" "}
                   <a
-                    href={`tel:${contact_no}`}
+                    href={`tel:${contact_no_digits}`}
                     style={{
                       fontWeight: "bold",
                       textDecoration: "none",

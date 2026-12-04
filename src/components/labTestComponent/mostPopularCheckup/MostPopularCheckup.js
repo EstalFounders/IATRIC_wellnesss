@@ -1,21 +1,12 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Container, Row, Col } from "react-bootstrap";
 import styles from "../css/MostPopularCheckup.module.css"; // Import the CSS module
 import HealthCheckupCard from "../common/HealthCheckupCard";
-import { HiArrowCircleRight } from "react-icons/hi";
 import {
-  filterActiveHealthTest,
   getCategoryCheckup,
-  getLabCategoryId,
-  getLabTestCategory,
   MoreButton,
 } from "../common/CommonMethod";
 import { useDispatch, useSelector } from "react-redux";
-import {
-  allTestDetails,
-  setAllTestDetails,
-  setMostPopularCheckUp,
-} from "../../../store/slices/labTest/labTestCategoryApiData";
 import { labtestCateogory } from "../../../constant";
 import {
   fetchLabCateogory,
@@ -47,11 +38,6 @@ const MostPopularCheckup = () => {
 
     fetchCategories();
   }, [dispatch]);
-
-  console.log(
-    healthCheckupData,
-    "health checkup data on 33 in most popular checkup"
-  );
 
   const mostPopularCheckup = getCategoryCheckup(
     labtestCateogory.fullBodyCheckup,
@@ -88,7 +74,8 @@ const MostPopularCheckup = () => {
             <div className="col" style={{ marginTop: "15%" }}>
               <div className={styles.mostPopularText}>Full Body checkups</div>
               <div className={styles.mostPopularTextSubtext}>
-                Lorem ipsum dolor sit amet consectetur.
+                Screening packages that group the tests doctors order most often.
+                Prices are shown per package before you add it to the cart.
               </div>
             </div>
           </div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import React from "react";
-import { contact_no, email } from "../../constant";
+import { contact_nos, email } from "../../constant";
 import { faqGroups, faqGroupAnchor, faqIntro } from "../../../data/faqs";
 import FaqSection from "../Common/FaqSection";
 
@@ -40,7 +40,7 @@ const FaqsPage = () => {
                 <h5 className="h5-md">Still have a question?</h5>
                 <p className="p-sm">
                   Our care desk is available from 7:00 AM to 10:00 PM, all 7
-                  days. Call or WhatsApp <b>{contact_no}</b> or write to{" "}
+                  days. Call or WhatsApp <b>{contact_nos}</b> or write to{" "}
                   <b>{email}</b> and we will get back to you.
                 </p>
                 <Link legacyBehavior href="/contacts-2">

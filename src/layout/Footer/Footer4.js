@@ -8,7 +8,15 @@ import {
   FaMapMarkedAlt,
   FaPhoneAlt,
 } from "react-icons/fa";
-import { address, contact_no, email, Linkdn_url } from "../../constant";
+import {
+  address,
+  contact_no,
+  contact_nos,
+  email,
+  facebook_page_url,
+  Linkdn_url,
+  legal_entity_name,
+} from "../../constant";
 import { SPECIALITY_SEO, departmentQueryFor } from "../../seo/servicesSeo";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { dial, openSupportWhatsAppWeb } from "../../helper";
@@ -71,7 +79,7 @@ const Footer4 = () => {
                       className="facebookicon"
                       title="Facebook"
                       target="blank"
-                      href="https://www.facebook.com/profile.php?id=61591711448902"
+                      href={facebook_page_url}
                     >
                       <FaFacebook size={40} color="#ffffff" />
                       <span className="mobiletext02">Facebook</span>
@@ -137,10 +145,15 @@ const Footer4 = () => {
               <div className="h5-xs font-weight-bold text-white mb-4">
                 <u>{t("footer.reachUs")}</u>
               </div>
-              {/* Address */}
+              {/* Registered entity + postal address. A verifiable business
+                  identity is what advertiser (Google Ads) review looks for. */}
               <span className="d-flex flex-row">
                 <FaMapMarkedAlt size={30} />
-                <b className="ml-2">{t("footer.address", address)}</b>
+                <b className="ml-2">
+                  {legal_entity_name}
+                  <br />
+                  {t("footer.address", address)}
+                </b>
               </span>
               {/* Email */}
               <div className="foo-email mt-20 d-flex flex-row mb-4">
@@ -171,7 +184,7 @@ const Footer4 = () => {
                       handleDialDialogOpen();
                     }}
                   >
-                    {contact_no}
+                    {contact_nos}
                   </a>
                 </div>
               </div>
@@ -208,11 +221,13 @@ const Footer4 = () => {
                 <Link href="/privacy-policy">Privacy Policy</Link>{" | "}
                 <Link href="/terms-of-service">Terms &amp; Conditions</Link>{" | "}
                 <Link href="/terms-of-service#refunds">Refund &amp; Cancellation</Link>
+                {" | "}
+                <Link href="/privacy-policy#grievance">Grievance Officer</Link>
               </p>
               <p className="footer-copyright text-dark text-right">
                 {new Date().getFullYear()} ©{" "}
                 <span className="text-dark">
-                  TTANSHE HEALTHPATH PRIVATE LIMITED
+                  {legal_entity_name}
                 </span>
                 . {t("footer.rights")}
               </p>

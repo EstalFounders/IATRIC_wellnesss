@@ -1,6 +1,7 @@
 import Link from "next/link";
 import React from "react";
 import { email } from "../../constant";
+import DataConsentNote from "../Common/DataConsentNote";
 
 const AllContacts2 = () => {
   return (
@@ -14,8 +15,8 @@ const AllContacts2 = () => {
             {/* Text */}
             <p>
               Have a question? Want to book an appointment for yourself or your
-              children? Give us a call or send an email to contact the
-              MedService.
+              children? Call or WhatsApp our care desk, or send us an email, and
+              we will help you book.
             </p>
           </div>
         </div>
@@ -195,6 +196,8 @@ const AllContacts2 = () => {
                     Send Your Message
                   </button>
                 </div>
+                {/* DPDP disclosure: this form collects a phone number. */}
+                <DataConsentNote className="col-md-12" />
                 {/* Contact Form Message */}
                 <div className="col-md-12 contact-form-msg text-center">
                   <div className="sending-msg">

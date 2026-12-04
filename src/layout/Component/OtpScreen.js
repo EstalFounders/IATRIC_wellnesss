@@ -2,6 +2,7 @@ import Image from "next/image";
 import styles from "../css/labTestLoginModel.module.css";
 import { useRef, useEffect, useState } from "react";
 import { api, imageBlurDataUrl } from "../../constant";
+import DataConsentNote from "../../components/Common/DataConsentNote";
 
 export const OtpScreen = ({ onClose, mobile, handleSubmitOtp }) => {
   console.log("Mobile number:", mobile);
@@ -191,6 +192,9 @@ export const OtpScreen = ({ onClose, mobile, handleSubmitOtp }) => {
         >
           Submit
         </div>
+
+        {/* DPDP disclosure: the number was captured at login / cart checkout. */}
+        <DataConsentNote align="center" size="0.75rem" />
       </div>
 
       {/* Close Button */}

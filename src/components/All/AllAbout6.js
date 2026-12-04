@@ -15,7 +15,7 @@ const AllAbout6 = () => {
             <div className="txt-block pc-30 wow fadeInUp" data-wow-delay="0.4s">
               {/* Section ID */}
               <span className="section-id blue-color">
-                Welcome to MedService
+                Welcome to HealthPath
               </span>
               {/* Title */}
               <h3 className="h3-md steelblue-color">

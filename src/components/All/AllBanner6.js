@@ -13,8 +13,8 @@ const AllBanner6 = () => {
             {/* Text */}
             <div className="banner-txt">
               <h4 className="h4-lg">
-                Do you search a good and quality medical clinic? We care about
-                your health 24/7
+                Looking for a good and quality medical clinic? We are open daily,
+                7 AM - 10 PM
               </h4>
               <p className="p-md">
                 Donec vel sapien augue integer urna vel turpis cursus porta

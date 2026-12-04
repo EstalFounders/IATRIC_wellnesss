@@ -14,7 +14,7 @@ const AllInfo6 = () => {
             >
               {/* Section ID */}
               <span className="section-id blue-color">
-                Welcome to MedService
+                Welcome to HealthPath
               </span>
               {/* Title */}
               <h3 className="h3-md">

@@ -10,6 +10,7 @@ import {
 import { useLanguage } from "../../i18n/LanguageContext";
 import { richText } from "../../i18n/richText";
 import { ConsultationButton } from "../Common/commonUi";
+import DataConsentNote from "../Common/DataConsentNote";
 import pageStyles from "./css/appointmentPage.module.css";
 import modalStyles from "./css/AppointmentModel.module.css";
 import {
@@ -442,9 +443,26 @@ const AppointmentDetailsStep = ({
                 style={{ color: color_schema.green, fontWeight: 600 }}
               >
                 ↗
+              </a>{" "}
+              {t("af.privacyJoin")}{" "}
+              <a
+                href="/privacy-policy"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={t("af.viewPrivacy")}
+                style={{ color: color_schema.green, fontWeight: 600 }}
+              >
+                ↗
               </a>
             </span>
           }
+        />
+        {/* DPDP / Google data-collection disclosure: the appointment form captures
+            health details, so the policy must be reachable before submitting. */}
+        <DataConsentNote
+          messageKey="consent.healthData"
+          align="center"
+          size="0.78rem"
         />
       </Form.Group>
 

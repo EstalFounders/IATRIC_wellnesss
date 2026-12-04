@@ -1,5 +1,13 @@
 import React from "react";
-import { contact_no, email, color_schema } from "../../constant";
+import {
+  address,
+  contact_no,
+  contact_nos,
+  email,
+  color_schema,
+  legal_entity_name,
+  grievance_officer_title,
+} from "../../constant";
 
 const PrivacyPolicy = () => (
   <div className="container py-5" style={{ maxWidth: 800, margin: "0 auto" }}>
@@ -128,27 +136,34 @@ const PrivacyPolicy = () => (
       of HealthPath after an update means you acknowledge the revised policy.
     </p>
 
-    <h2>11. Contact</h2>
+    <h2 id="contact">11. Contact</h2>
     <p>
       For privacy questions or requests, contact us at{" "}
       <a href={`mailto:${email}`} style={{ color: color_schema.green, fontWeight: 700 }}>
         {email}
       </a>{" "}
       or through WhatsApp at{" "}
-      <a href={`tel:${contact_no}`} style={{ color: color_schema.green, fontWeight: 700 }}>
-        {contact_no}
+      <a href={`tel:${contact_no.replace(/\s/g, "")}`} style={{ color: color_schema.green, fontWeight: 700 }}>
+        {contact_nos}
       </a>
       .
     </p>
+    <p>
+      <strong>{legal_entity_name}</strong>
+      <br />
+      Registered office: {address}
+    </p>
 
-    <h2>12. Grievance Officer</h2>
+    <h2 id="grievance">12. Grievance Officer</h2>
     <p>
       If you are unhappy with the way your personal information has been handled,
       or you want to exercise any right available under the Digital Personal Data
       Protection Act, 2023, please contact our Grievance Officer:
     </p>
     <p>
-      <strong>Grievance Officer, HealthPath</strong>
+      <strong>
+        {grievance_officer_title}, {legal_entity_name}
+      </strong>
       <br />
       Email:{" "}
       <a href={`mailto:${email}`} style={{ color: color_schema.green, fontWeight: 700 }}>
@@ -156,9 +171,11 @@ const PrivacyPolicy = () => (
       </a>
       <br />
       Phone / WhatsApp:{" "}
-      <a href={`tel:${contact_no}`} style={{ color: color_schema.green, fontWeight: 700 }}>
-        {contact_no}
+      <a href={`tel:${contact_no.replace(/\s/g, "")}`} style={{ color: color_schema.green, fontWeight: 700 }}>
+        {contact_nos}
       </a>
+      <br />
+      Registered office: {address}
     </p>
     <p>
       We acknowledge every complaint within 48 hours and aim to resolve it within

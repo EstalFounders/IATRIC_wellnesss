@@ -10,6 +10,10 @@ import {
   SLOT_STATUS,
   slotRangeLabel,
 } from '../src/components/Timetable/lib/weekSchedule';
+import {
+  formatConsultationTypePrices,
+  toConsultationTypeEntries,
+} from '../src/utils/consultationFee';
 
 test.describe('doctor availability clock formatting', () => {
   test('renders explicit and legacy hours as IST wall-clock values', () => {
@@ -100,4 +104,17 @@ test.describe('timetable slot expiration', () => {
       past: 1,
     });
   });
+});
+
+test('formats On request consultation entries without changing their zero fee', () => {
+  const entries = toConsultationTypeEntries([
+    { name: 'Audio', price: 0, onRequest: true },
+    { name: 'Video', price: 0 },
+    { name: 'Clinic', price: 500 },
+  ]);
+
+  expect(entries[0]).toMatchObject({ name: 'Audio', price: 0, onRequest: true });
+  expect(formatConsultationTypePrices(entries)).toBe(
+    'Audio - On request · Video ₹0 · Clinic ₹500',
+  );
 });

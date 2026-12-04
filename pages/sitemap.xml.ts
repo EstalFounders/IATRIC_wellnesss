@@ -27,7 +27,6 @@ const STATIC_ROUTES = [
   { path: "/our-blog", priority: "0.8", changefreq: "weekly" },
   { path: "/about-us", priority: "0.7", changefreq: "monthly" },
   { path: "/faqs", priority: "0.7", changefreq: "monthly" },
-  { path: "/pricing-1", priority: "0.6", changefreq: "monthly" },
   { path: "/contacts-2", priority: "0.6", changefreq: "monthly" },
   { path: "/gallery", priority: "0.5", changefreq: "monthly" },
   { path: "/join-us", priority: "0.5", changefreq: "monthly" },

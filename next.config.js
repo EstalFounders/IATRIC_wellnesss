@@ -27,9 +27,9 @@ module.exports = {
         pathname: "**",
       },
     ],
-    // Optimised images are cached for a year. Safe because every banner/blog URL is
-    // versioned (`&v=<lastUpdated>` via withCacheBuster), so a replaced image is a
-    // new URL and a new cache entry - repeat visits render the popup from cache.
+    // Optimised images are cached for a year. Safe because every blog cover URL is
+    // unique per upload (timestamped filename), so a replaced image is a new URL and
+    // a new cache entry.
     minimumCacheTTL: 60 * 60 * 24 * 365,
   },
   // The public blog moved to /our-blog; keep old /blog links working.

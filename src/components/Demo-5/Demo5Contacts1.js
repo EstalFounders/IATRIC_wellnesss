@@ -6,6 +6,7 @@ import { dial, isMobileValid, openSupportWhatsAppWeb } from "../../helper";
 import { useRouter } from "next/router";
 import CircleLoader from "../circleLoader";
 import { ConsultationButton } from "../Common/commonUi";
+import DataConsentNote from "../Common/DataConsentNote";
 import { FaPhoneAlt } from "react-icons/fa";
 import { MdEmail } from "react-icons/md";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -259,6 +260,9 @@ const Demo5Contacts1 = () => {
                     </div>
                   ) : null}
                 </div>
+                {/* DPDP disclosure: this is the homepage query form (also used on
+                    /demo-5, /service-1 and /join-us), which posts a phone number. */}
+                <DataConsentNote className="col-md-12" />
               </form>
             </div>
           </div>

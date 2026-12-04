@@ -99,32 +99,26 @@ const Demo5Blog1 = () => {
     {
       key: "post1",
       title: t("blog1.post1"),
-      href: "/single-post",
+      href: "/our-blog",
       cover: "images/blog/post-1-img.jpg",
-      date: "May 03, 2019",
-      author: "Dr.Jeremy Smith",
-      excerpt:
-        "Quaerat neque purus ipsum neque dolor primis libero tempus impedit tempor blandit sapien at gravida donec ipsum, at porta justo...",
+      author: "HealthPath Editorial Team",
+      excerpt: t("blog1.post1.excerpt"),
     },
     {
       key: "post2",
       title: t("blog1.post2"),
-      href: "/single-post",
+      href: "/our-blog",
       cover: "images/blog/post-2-img.jpg",
-      date: "Apr 28, 2019",
       author: "HealthPath Editorial Team",
-      excerpt:
-        "Quaerat neque purus ipsum neque dolor primis libero tempus impedit tempor blandit sapien at gravida donec ipsum, at porta justo...",
+      excerpt: t("blog1.post2.excerpt"),
     },
     {
       key: "post3",
       title: t("blog1.post3"),
-      href: "/single-post",
+      href: "/our-blog",
       cover: "images/blog/post-3-img.jpg",
-      date: "Apr 17, 2019",
-      author: "Dr.Megan Coleman",
-      excerpt:
-        "Quaerat neque purus ipsum neque dolor primis libero tempus impedit tempor blandit sapien at gravida donec ipsum, at porta justo...",
+      author: "HealthPath Editorial Team",
+      excerpt: t("blog1.post3.excerpt"),
     },
   ];
 

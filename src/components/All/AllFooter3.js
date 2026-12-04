@@ -135,7 +135,7 @@ const AllFooter3 = () => {
           <div className="row">
             <div className="col-md-12">
               <p className="footer-copyright">
-                © {new Date().getFullYear()} <span>MedService</span>. All Rights
+                © {new Date().getFullYear()} <span>HealthPath</span>. All Rights
                 Reserved
               </p>
             </div>

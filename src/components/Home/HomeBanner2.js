@@ -20,7 +20,7 @@ const HomeBanner2 = () => {
                 <span className="section-id id-color">Powerful Shortcodes</span>
                 <h2>70+ Ready to Use Sections</h2>
                 <p>
-                  MedService includes well designed components which always
+                  HealthPath includes well designed components which always
                   gives you best results as you wanted. Each content element has
                   been crafted with terrific attention to details and offers
                   multiple options. Combine the content elements to create

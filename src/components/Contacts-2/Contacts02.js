@@ -4,6 +4,7 @@ import { FaPhoneVolume } from "react-icons/fa6";
 import { MdEmail } from "react-icons/md";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { ConsultationButton } from "../Common/commonUi";
+import DataConsentNote from "../Common/DataConsentNote";
 import PopupDialog from "../Common/PopupDialog";
 import CircleLoader from "../circleLoader";
 import {
@@ -12,9 +13,11 @@ import {
   api,
   booking_btn_txt,
   contact_no,
+  contact_nos,
   email,
   facebook_page_url,
   instagram_page_url,
+  legal_entity_name,
 } from "../../constant";
 import { dial, isMobileValid, openSupportWhatsAppWeb } from "../../helper";
 
@@ -146,7 +149,7 @@ const Contacts02 = () => {
             <h4 className="h4-md steelblue-color">
               {t(
                 "contacts2.title",
-                "Have a Question? We Review and Accept Patients Requests on 24/7 Basis."
+                "Have a Question? We Accept Patient Requests Every Day, 7 AM - 10 PM."
               )}
             </h4>
             <p className="contact-notice">{t("contacts2.notice")}</p>
@@ -157,10 +160,16 @@ const Contacts02 = () => {
                   <h5 className="h5-sm steelblue-color">
                     {t("footer.reachUs")}
                   </h5>
-                  {/* Address */}
+                  {/* Registered entity + postal address (same block the footer
+                      and the Terms/Privacy pages publish - advertiser review
+                      cross-checks these three). */}
                   <p className="contacts2-info-line">
                     <FaMapMarkedAlt size={20} />
-                    <span>{t("footer.address", address)}</span>
+                    <span>
+                      <strong>{legal_entity_name}</strong>
+                      <br />
+                      {t("footer.address", address)}
+                    </span>
                   </p>
                   {/* Email */}
                   <p className="contacts2-info-line">
@@ -180,7 +189,7 @@ const Contacts02 = () => {
                         setIsDialDialogOpen(true);
                       }}
                     >
-                      {contact_no}
+                      {contact_nos}
                     </a>
                   </p>
                 </div>
@@ -278,6 +287,8 @@ const Contacts02 = () => {
                     </div>
                   ) : null}
                 </div>
+                {/* DPDP disclosure: the form posts a name, phone and message. */}
+                <DataConsentNote className="col-lg-12" />
               </form>
               {/* Contact Form Message */}
               <div
