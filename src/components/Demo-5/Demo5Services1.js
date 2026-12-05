@@ -11,9 +11,6 @@ import {
 import {
   getServiceDescription,
   isComingSoonService,
-  isLabService,
-  LAB_SERVICE_KEY,
-  LAB_SERVICE_NAME,
   serviceDetailsPath,
 } from "../../customUtils/serviceLinks";
 import {
@@ -25,8 +22,6 @@ import {
   GynaecologyIcon,
   HealthCampIcon,
   HomeCareIcon,
-  LabInvestigation,
-  MedicineDelivery,
   NursingCareIcon,
   NutritionistIcon,
   OphthalmologyIcon,
@@ -63,11 +58,8 @@ const ICON_BY_NAME = {
   dietetics: NutritionistIcon,
   diet: NutritionistIcon,
   // services (serviceOffered MAJOR items)
-  labtest: LabInvestigation,
-  "lab investigation": LabInvestigation,
   "nursing care": NursingCareIcon,
   "home care": HomeCareIcon,
-  "medicine delivery": MedicineDelivery,
   "corporate healthcare": CorporateHealthcareIcon,
   healthcamp: HealthCampIcon,
   audio: GeneralPhysician,
@@ -167,13 +159,7 @@ const Demo5Services1 = () => {
   };
 
   const handleClick = (item) => {
-    // Clean URL: the service name is what the details page displays. The merged
-    // lab service always links to its single canonical URL whatever alias the
-    // DB/static list happens to carry ("Labtest", "Blood Test & Diagnostics").
-    if (isLabService(item.name || item.title || item.service)) {
-      router.push(serviceDetailsPath({ name: LAB_SERVICE_NAME, service: LAB_SERVICE_KEY }));
-      return;
-    }
+    // Clean URL: the service name is what the details page displays.
     router.push(serviceDetailsPath(item));
   };
 

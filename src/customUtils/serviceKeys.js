@@ -73,10 +73,14 @@ export const isConsultationService = (value) =>
   CONSULTATION_SERVICE_ALIASES.includes(canonicalServiceKey(value));
 
 /**
- * Services that are published but not bookable yet: they carry the "Coming
- * Soon" tag in the header mega-menu, the mobile drawer and the homepage cards,
- * and their detail page (flag-driven, see ServiceDetailsComponent) shows a
- * coming-soon notice instead of a booking CTA.
+ * Services Healthpath does not sell. They were published once and still exist as
+ * MAJOR rows in the serviceOffered collection, so every consumer has to know
+ * them by name:
+ *   - globalDataSlice drops them before the list reaches the header mega-menu,
+ *     the mobile drawer, the homepage cards and /all-services (the site is
+ *     doctor-consultation only - no lab, no diagnostics, no medicine delivery);
+ *   - ServiceDetailsComponent still shows a coming-soon notice if someone opens
+ *     a retired service's detail URL directly.
  *
  * Bare "medicine" / "pharmacy" are deliberately excluded so the pharmacy
  * module and unrelated medicine names never match.
