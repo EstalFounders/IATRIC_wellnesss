@@ -2181,6 +2181,99 @@ h2.steelblue-color,
   }
 }
 
+/* Header strip (Header1): both customer-care numbers are live on call AND
+   WhatsApp. One line only: the number is the tel: link (single call glyph) and a
+   green WhatsApp chip sits beside each number, so both channels are visible and
+   clickable for both numbers. Scoped to .headertopleft so Header2-6 and
+   LabTestLandingPageHeader keep their own .address styling. */
+.headertopleft .address.header-contact-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  line-height: 40px;
+  overflow: hidden;
+}
+
+/* One number + its WhatsApp chip. `.address span` sets line-height:40px /
+   margin-right:9px on spans, so both are neutralised here. */
+.headertopleft .address.header-contact-row .header-contact-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 40px;
+  margin-right: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.headertopleft .address.header-contact-row .header-contact-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 16px;
+  line-height: 40px;
+  padding: 0 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.headertopleft .address.header-contact-row .header-contact-number:hover,
+.headertopleft .address.header-contact-row .header-contact-number:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  text-decoration: underline;
+}
+
+.headertopleft .address.header-contact-row .header-contact-icon {
+  font-size: 14px;
+}
+
+/* WhatsApp chip: solid white pill on the dark strip, green glyph/label. */
+.headertopleft .address.header-contact-row .header-contact-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ffffff;
+  color: #0f7a3d;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.headertopleft .address.header-contact-row .header-contact-wa:hover,
+.headertopleft .address.header-contact-row .header-contact-wa:focus-visible {
+  background: #eaf7ef;
+  color: #0b5c2e;
+  text-decoration: underline;
+  box-shadow: 0 0 0 2px rgba(37, 211, 102, 0.55);
+}
+
+.headertopleft .address.header-contact-row .header-contact-wa-label {
+  font-size: 11px;
+  line-height: 20px;
+  margin-right: 0;
+  color: inherit;
+}
+
+/* 992-1099px: the left half of the strip is ~465px, so drop the chip label and
+   keep the WhatsApp glyph (title/aria-label still announce the action). */
+@media only screen and (min-width: 992px) and (max-width: 1099px) {
+  .headertopleft .address.header-contact-row .header-contact-wa-label {
+    display: none;
+  }
+
+  .headertopleft .address.header-contact-row {
+    gap: 8px;
+  }
+}
+
 /* Screen reader only - for SEO H1 tags */
 .sr-only {
   position: absolute;
@@ -2193,3 +2286,91 @@ h2.steelblue-color,
   white-space: nowrap;
   border-width: 0;
 }
+
+/* "Why Choose Us" -> Easy Accessible card: one helpline number per row, at a
+   size slightly larger than the card copy. The rows are plain inline spans with
+   `white-space: nowrap`, so a number can never split ("+91 84485" / "59925") and
+   the sentence's closing punctuation still sits right after the last number.
+   The row is xs=12 / sm=6 / xl=3, i.e. a quarter-width cell only from 1200px up,
+   where a single number (~115px) has plenty of room. */
+.benefit-phones {
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.benefit-phones > span {
+  white-space: nowrap;
+}
+
+/* Footer 4 (the global footer): tighter vertical rhythm + one shared gutter for
+   the "Reach us" rows. Font sizes stay on the template scale - this pass only
+   removes dead space (the template's own `.demo .footer` in public/demo/style.css
+   sets 80px / 60px padding) and lines the contact icons up with their text.
+   `#page` is needed because customStyle.css is imported last but the padding
+   comes from a two-class selector in demo/style.css. */
+#page .hp-footer {
+  padding-top: 48px;
+  padding-bottom: 28px;
+}
+
+@media (max-width: 767.98px) {
+  #page .hp-footer {
+    padding-top: 32px;
+    padding-bottom: 24px;
+  }
+}
+
+/* Clearance so the floating WhatsApp / call buttons and the language pill (fixed
+   bottom-right on every page) never cover the copyright line once the page is
+   scrolled all the way down - they used to sit on top of it. */
+#page .hp-footer .bottom-footer {
+  margin-top: 12px;
+  padding-top: 20px;
+  padding-bottom: 72px;
+}
+
+/* Icon + text share one gutter: `flex-start` keeps a 2-3 line address beside the
+   pin instead of under it, and `gap` makes the pin (24px), mail and phone icons
+   (20px) all start their text at the same x position. */
+.hp-footer-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hp-footer-line svg {
+  flex: 0 0 auto;
+  margin-top: 4px;
+}
+
+.hp-footer-line a,
+a.hp-footer-line {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.hp-footer-line:hover,
+a.hp-footer-line:focus {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.hp-footer-line--button {
+  cursor: pointer;
+}
+
+/* Two helplines, one per row - a single string used to wrap as
+   "…59925 / +91" + "78959 59925". */
+.hp-footer-phones > span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Socials stay on one row at every width (they used to stack below 768px,
+   because each icon sat in its own `md` column). */
+.hp-footer-socials {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+

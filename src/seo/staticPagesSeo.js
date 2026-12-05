@@ -10,11 +10,11 @@
  */
 export const ROUTE_SEO = {
   "/": {
-    title: "HealthPath | Doctors, Nursing, Lab Tests & Home Care",
+    title: "HealthPath | Online Doctor Consultation, Nursing & Home Care",
     description:
-      "Book doctor consultations online or at home, nursing care, lab tests at home and physiotherapy across Gurgaon, Delhi NCR and India.",
+      "Book a doctor consultation by audio call, video call, clinic visit or home visit, plus nursing care, physiotherapy and corporate healthcare across Gurgaon, Delhi NCR and India.",
     keywords:
-      "online doctor consultation, home healthcare, nursing at home, lab test at home, home care Gurgaon",
+      "online doctor consultation, audio consultation, video consultation, doctor home visit, nursing at home, home care Gurgaon",
   },
   "/about-us": {
     title: "About HealthPath | Home Healthcare & Doctor Network",
@@ -40,9 +40,9 @@ export const ROUTE_SEO = {
   "/all-services": {
     title: "All Healthcare Services | HealthPath",
     description:
-      "Doctor consultation, home nursing, lab tests at home, physiotherapy, home care, corporate healthcare and health camps - all in one place.",
+      "Doctor consultation by audio, video, clinic or home visit, plus home nursing, physiotherapy, home care, corporate healthcare and health camps - all in one place.",
     keywords:
-      "healthcare services, doctor consultation service, home nursing service, diagnostic services",
+      "healthcare services, doctor consultation service, home nursing service, doctor home visit",
   },
   "/appointment": {
     title: "Book a Doctor Appointment Online | HealthPath",
@@ -52,11 +52,11 @@ export const ROUTE_SEO = {
       "book doctor appointment, online consultation booking, video doctor consultation, clinic appointment",
   },
   "/faqs": {
-    title: "FAQs | Doctor Consultation, Nursing & Lab Tests | HealthPath",
+    title: "FAQs | Doctor Consultation & Nursing | HealthPath",
     description:
-      "Answers on online consultation, home nursing, lab sample collection, physiotherapy, payments, medical advice and reports.",
+      "Answers on online consultation, clinic and home visits, home nursing, physiotherapy, payments, medical advice and prescriptions.",
     keywords:
-      "healthpath faqs, online consultation questions, home nursing faq, lab test faq",
+      "healthpath faqs, online consultation questions, home nursing faq, doctor consultation faq",
   },
   "/gallery": {
     title: "HealthPath Gallery | Clinics, Camps & Home Care",
@@ -75,7 +75,7 @@ export const ROUTE_SEO = {
   "/our-blog": {
     title: "Health Blog | Doctor-Written Health Guides | HealthPath",
     description:
-      "Practical health guides written and reviewed by HealthPath doctors - symptoms, home care, nutrition, lab tests and when to see a specialist.",
+      "Practical health guides written and reviewed by HealthPath doctors - symptoms, home care, nutrition and when to see a specialist.",
     keywords:
       "health blog, health guides, doctor advice, home care tips, nutrition articles",
   },
@@ -101,14 +101,14 @@ export const ROUTE_SEO = {
   "/contacts-2": {
     title: "Contact HealthPath | Book a Consultation",
     description:
-      "Talk to the HealthPath team about an appointment, home visit, lab test or corporate plan. Phone, WhatsApp, email and enquiry form.",
+      "Talk to the HealthPath team about an appointment, home visit or corporate plan. Phone, WhatsApp, email and enquiry form.",
     keywords: "healthpath contact, book consultation, home visit enquiry",
   },
   "/demo-5": {
     title: "HealthPath Homecare & Doctor Consultation",
     description:
-      "Doctors, nursing, lab tests, physiotherapy and home care from one HealthPath team - online, in clinic or at your door across India.",
-    keywords: "homecare, doctor consultation, nursing services, lab tests",
+      "Doctor consultations, nursing, physiotherapy and home care from one HealthPath team - online, in clinic or at your door across India.",
+    keywords: "homecare, doctor consultation, nursing services, video consultation",
   },
   "/doctor-info": {
     title: "Doctor Profile & Appointment | HealthPath",
@@ -130,7 +130,7 @@ export const ROUTE_SEO = {
   "/service-1": {
     title: "Healthcare Services | HealthPath",
     description:
-      "Doctor consultation, nursing, lab tests and home care services from HealthPath.",
+      "Doctor consultation, nursing and home care services from HealthPath.",
     canonicalPath: "/all-services",
     noindex: true,
   },
@@ -144,7 +144,7 @@ export const ROUTE_SEO = {
   "/discover-more": {
     title: "Explore HealthPath Services | HealthPath",
     description:
-      "Explore doctor consultation, home nursing, lab tests, physiotherapy and corporate healthcare from HealthPath.",
+      "Explore doctor consultation, home nursing, physiotherapy and corporate healthcare from HealthPath.",
     canonicalPath: "/all-services",
   },
   "/timetable": {
@@ -159,7 +159,7 @@ export const ROUTE_SEO = {
   "/feedback": {
     title: "Share Your Feedback | HealthPath",
     description:
-      "Tell us how your HealthPath consultation, nursing visit or lab test went so we can keep improving patient care.",
+      "Tell us how your HealthPath consultation or nursing visit went so we can keep improving patient care.",
     noindex: true,
   },
   "/all": { title: "HealthPath", noindex: true },

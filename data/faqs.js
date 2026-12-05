@@ -404,40 +404,6 @@ export const faqGroups = [
     ],
   },
   {
-    title: "Lab Tests & Diagnostics",
-    service: [
-      "lab-test",
-      "Lab Tests & Diagnostics",
-      "Lab Tests",
-      "Labtest",
-      "Lab Investigation",
-      "Blood Test & Diagnostics",
-      "Diagnostics",
-    ],
-    items: [
-      {
-        question: "Do you collect blood samples at home?",
-        answer:
-          "Yes. Book a lab test online and a trained phlebotomist reaches your address at the slot you choose, with sterile single-use collection material. Home sample collection is available in Gurgaon and Delhi NCR, and you can also use a partner lab.",
-      },
-      {
-        question: "How soon will I receive my reports?",
-        answer:
-          "Most routine reports are ready the same day or within 24 hours, and specialised tests take 24 to 72 hours. Reports are delivered digitally with normal and abnormal values flagged, and you can discuss them with a doctor in a follow-up consultation.",
-      },
-      {
-        question: "Do I need to fast before my blood test?",
-        answer:
-          "Some tests, such as fasting blood sugar and lipid profile, need 8 to 12 hours of fasting, while most others do not. The test details in your booking show whether fasting applies, and our care desk confirms it before your sample collection.",
-      },
-      {
-        question: "Can I consult a doctor about my lab reports?",
-        answer:
-          "Yes. Once your reports are out you can book a follow-up or online consultation and the doctor will explain the values, compare them with your earlier reports and advise whether any treatment or repeat test is required.",
-      },
-    ],
-  },
-  {
     title: "Corporate Healthcare",
     service: ["corporate-healthcare", "Corporate Healthcare", "Corporate Health Care", "Corporate"],
     items: [
