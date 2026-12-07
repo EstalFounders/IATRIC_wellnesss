@@ -221,6 +221,24 @@ export const sessionStorageName = {
 };
 
 export const price_symbol = "₹";
+
+// Online ordering of medicines is OFF.
+//
+// Two independent reasons:
+//  1. Google Ads (and Google's healthcare policy) does not allow a business in
+//     India to promote online pharmacy / prescription-drug sales. A public store
+//     with "Add to cart" buttons on Schedule H drugs is the fastest way to a
+//     domain-level ad disapproval or an account suspension.
+//  2. The Drugs & Cosmetics Act, 1940 only permits the retail sale of Schedule H
+//     drugs against a prescription from a registered medical practitioner, and
+//     the Drugs & Magic Remedies Act, 1954 forbids advertising drugs to the public.
+//
+// The catalogue itself stays online (it is `noindex` and blocked in robots.txt) so
+// the team can look products up; every patient-facing CTA goes to a consultation
+// instead of a cart. Flip this to true only after the pharmacy is licensed and the
+// prescription-verification flow exists.
+export const MEDICINE_ORDERS_ENABLED = false;
+
 export const showUpdate = "showUpdate";
 export const roles = {
   superAdmin: "superAdmin",

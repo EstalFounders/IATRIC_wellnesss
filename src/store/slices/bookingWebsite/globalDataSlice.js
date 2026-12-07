@@ -32,7 +32,7 @@ const collapseLabDuplicates = (items) => {
 const splitByCategory = (payload) => {
   const active = collapseLabDuplicates(
     (Array.isArray(payload) ? payload : []).filter(
-      (item) => item && item.isActive !== false
+      (item) => item && item.isActive === true
     )
   );
 

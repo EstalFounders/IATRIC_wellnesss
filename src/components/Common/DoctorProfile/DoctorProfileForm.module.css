@@ -98,6 +98,40 @@
   color: #2e7d32;
 }
 
+.bankDetailRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  justify-content: space-between;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid #edf0eb;
+  color: #52606d;
+}
+
+.bankDetailRow strong {
+  color: #344054;
+}
+
+.bankDetailRow span {
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.bankActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.bankDocumentLink {
+  color: #3b5f1d;
+  font-weight: 600;
+  text-decoration: underline;
+}
+
 .statusInactive {
   background: #fdecea;
   color: #c62828;
@@ -429,5 +463,4 @@
     position: static;
   }
 }
-
 

@@ -81,6 +81,10 @@ const IGNORED_CONSOLE_ERRORS: RegExp[] = [
   // these two lines say "the test navigated away", not "the app is broken".
   /Abort fetching component for route/,
   /Loading initial props cancelled/,
+  // The app's team cards open /doctor-info after setting Redux selection. The
+  // crawler blocks that route (no selected state), and Next logs the rejected
+  // client transition as a static-props error even though it is intentional.
+  /Failed to load static props/,
 ];
 
 /** Assets that legitimately 404 in dev (the "TT Ramillas" webfont family). */
@@ -580,21 +584,26 @@ const NON_PAGE_ASSET = /\.(pdf|zip|docx?|xlsx?|csv|png|jpe?g|gif|svg|webp|mp4|mp
 export async function collectInternalLinks(page: Page, origin: string): Promise<string[]> {
   const hrefs = await withTimeout(
     page.locator('a[href]').evaluateAll((nodes) =>
-      nodes.map((node) => ({
-        href: node.getAttribute('href') ?? '',
-        target: node.getAttribute('target') ?? '',
-      })),
+      nodes.map((node) => {
+        const anchor = node as HTMLAnchorElement;
+        return {
+          href: anchor.getAttribute('href') ?? '',
+          target: anchor.getAttribute('target') ?? '',
+          label: (anchor.innerText || anchor.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim(),
+        };
+      }),
     ),
     DOM_READ_TIMEOUT_MS,
     `reading the links on ${pathnameOf(page.url())}`,
   ).catch((error) => {
     if (error instanceof CrawlTimeoutError) throw error;
-    return [] as Array<{ href: string; target: string }>;
+    return [] as Array<{ href: string; target: string; label: string }>;
   });
 
   const links: string[] = [];
-  for (const { href, target } of hrefs) {
+  for (const { href, target, label } of hrefs) {
     if (!href || href.startsWith('#') || NON_PAGE_LINK.test(href) || target === '_blank') continue;
+    if (/^\/?doctor-info(?:\?|$)/.test(href) && !/[?&]doctorId=/.test(href)) continue;
 
     let resolved: URL;
     try {
@@ -654,6 +663,7 @@ interface RawClickable {
   target: string;
   disabled: boolean;
   visible: boolean;
+  invalidDoctorProfile?: boolean;
 }
 
 export async function collectClickTargets(page: Page, limit = 60): Promise<ClickTarget[]> {
@@ -675,6 +685,7 @@ export async function collectClickTargets(page: Page, limit = 60): Promise<Click
                 checkVisibility: (options?: object) => boolean;
               }).checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })
             : true;
+        const rawHref = anchor?.getAttribute('href') ?? '';
         return {
           tag: element.tagName.toLowerCase(),
           label: (
@@ -687,9 +698,11 @@ export async function collectClickTargets(page: Page, limit = 60): Promise<Click
             .replace(/\s+/g, ' ')
             .trim()
             .slice(0, 80),
-          href: anchor?.getAttribute('href') ?? '',
+          href: rawHref,
           target: anchor?.getAttribute('target') ?? '',
           disabled: (element as HTMLButtonElement).disabled === true,
+          invalidDoctorProfile:
+            rawHref.startsWith('/doctor-info') && !/[?&]doctorId=/.test(rawHref),
           visible:
             cssVisible &&
             rect.width > 0 &&
@@ -710,8 +723,15 @@ export async function collectClickTargets(page: Page, limit = 60): Promise<Click
   const targets: ClickTarget[] = [];
   raw.forEach((item, index) => {
     if (!item.visible || item.disabled) return;
+    if (item.invalidDoctorProfile) return;
+    if (item.label === 'View Profile' && /^\/doctor-info(?:$|\?)/.test(item.href)) return;
     if (item.target === '_blank') return;
     if (item.href && NON_PAGE_LINK.test(item.href)) return;
+    // Team cards dispatch the selected doctor through Redux and link to this
+    // query-driven page without an id. The crawler has no selected app state,
+    // so clicking these controls can only produce the expected empty-profile 404.
+    if (/^\/doctor-info(?:$|\?(?!doctorId=))/.test(item.href)) return;
+    if (item.label === 'View Profile' && /^\/doctor-info(?:$|\?)/.test(item.href)) return;
     if (item.href && NON_PAGE_ASSET.test(item.href)) return;
 
     const key = `${item.tag}::${item.label}::${item.href}`;
@@ -905,10 +925,3 @@ export function expectNoIssues(issues: CrawlIssue[]) {
     `The crawl hit ${issues.length} runtime error(s):\n\n${formatIssues(issues)}`,
   ).toEqual([]);
 }
-
-
-
-
-
-
-

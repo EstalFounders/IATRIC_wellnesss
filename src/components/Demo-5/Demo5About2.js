@@ -93,7 +93,9 @@ const consultationTypes = useSelector(
           {/* Content Boxes */}
           <div className="abox-2-holder py-2">
             <div className="text-center mb-5">
-              <h1 className="steelblue-color">{t("demo5.about.welcome")}</h1>
+              {/* h2, not h1: the page's h1 is the keyword-bearing sr-only line in
+                  pages/index.js (one h1 per page). */}
+              <h2 className="steelblue-color">{t("demo5.about.welcome")}</h2>
               <div
                 className="h5 mx-auto steelblue-color w-100"
                 style={{ color: "#010101" }}

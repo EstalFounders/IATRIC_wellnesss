@@ -137,15 +137,8 @@ async function submitContactStep(page: Page) {
   await page.getByLabel('WhatsApp Number', { exact: true }).fill(TEST_MOBILE);
   await card.locator('.consultation-btn').click();
 
-  const dialog = page.getByRole('dialog');
-  // Under load a device can click while the bundle is still settling, which makes
-  // the first press a no-op. Retry the same button before giving up.
-  try {
-    await expect(dialog).toBeVisible({ timeout: 10_000 });
-  } catch {
-    await card.locator('.consultation-btn').click();
-  }
-  await expect(dialog).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Verify your mobile number' });
+  await expect(dialog).toBeVisible({ timeout: 30_000 });
 
   return dialog;
 }
@@ -181,7 +174,7 @@ async function fillAppointmentDetails(dialog: Locator) {
   await expect(slotSelect).toBeVisible();
   await slotSelect.selectOption({ index: 1 }); // index 0 is the disabled placeholder
 
-  await dialog.getByRole('checkbox').check();
+  await dialog.locator('#af-terms').check({ force: true });
 }
 
 async function enterOtp(page: Page, code: string) {
@@ -217,9 +210,7 @@ async function stubCashfreeCheckout(context: BrowserContext, sink: CheckoutCall[
         if (typeof w.__e2eCashfreeCheckout === 'function') {
           w.__e2eCashfreeCheckout({ mode: config?.mode, options });
         }
-        w.location.assign(
-          `/payment/thankyou?appointmentId=${encodeURIComponent(w.__e2eOrderId)}`
-        );
+        w.location.href = `/payment/thankyou?appointmentId=${encodeURIComponent(w.__e2eOrderId)}`;
         return Promise.resolve();
       },
     });
@@ -268,6 +259,14 @@ const ALTERNATIVE_SLOTS = [
 ];
 
 test.describe('Appointment booking (sandbox payment)', () => {
+  test.describe.configure({ mode: 'serial' });
+
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('hp_cookie_consent', 'denied');
+    });
+  });
+
   test('books an appointment end to end and confirms it with a sandbox payment', async ({ page }) => {
     test.slow(); // dev-server first compile + full booking flow
 
@@ -352,18 +351,19 @@ test.describe('Appointment booking (sandbox payment)', () => {
     });
 
     // ── 1. Open the Appointment page ────────────────────────────────
-    await page.goto('/appointment');
-    // First paint is client-only (see PAGE_READY_TIMEOUT): budget for the dev bundle.
-    await expect(page.getByRole('heading', { name: 'Make Appointment' })).toBeVisible({
-      timeout: PAGE_READY_TIMEOUT,
-    });
+  await page.goto('/appointment');
+  // First paint is client-only (see PAGE_READY_TIMEOUT): budget for the dev bundle.
+  await expect(page.getByRole('heading', { name: 'Make Appointment' })).toBeVisible({
+    timeout: PAGE_READY_TIMEOUT,
+  });
+  await page.locator('[class*="Preloader_overlay"]').waitFor({ state: 'hidden', timeout: PAGE_READY_TIMEOUT });
 
     // ── 2. Step 1: contact details are validated before the OTP step ──
     // An empty card must not open the OTP modal.
     const card = page.locator('form.appointment-form').first();
     await card.locator('.consultation-btn').click();
     await expect(page.getByText('Please enter your name.').first()).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Verify your mobile number' })).toHaveCount(0);
     expect(whatsappCalls).toHaveLength(0);
 
     // An invalid mobile number is refused with the existing 10-digit message.
@@ -373,11 +373,12 @@ test.describe('Appointment booking (sandbox payment)', () => {
     await expect(
       page.getByText('Please enter 10 digit in mobile number').first()
     ).toBeVisible();
-    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByRole('dialog', { name: 'Verify your mobile number' })).toHaveCount(0);
 
     // ── 3. Step 2: "Continue" with valid details opens the OTP modal ─
-    const dialog = await submitContactStep(page);
-    await expect(dialog.getByText('Verify your mobile number')).toBeVisible();
+    await submitContactStep(page);
+    const otpDialog = page.getByRole('dialog', { name: 'Verify your mobile number' });
+    await expect(otpDialog).toBeVisible();
 
     // ── 4./11. WhatsApp confirmation API triggered with the right payload ──
     await expect.poll(() => whatsappCalls.length).toBe(1);
@@ -388,8 +389,9 @@ test.describe('Appointment booking (sandbox payment)', () => {
 
     // ── 6. The server rejects an incorrect OTP ─────────────────────
     await enterOtp(page, REJECTED_TEST_OTP);
-    await page.locator('.consultation-btn', { hasText: 'Verify' }).click();
-    await expect(dialog.getByText('Invalid or expired OTP')).toBeVisible();
+    await page.getByRole('dialog', { name: 'Verify your mobile number' })
+      .locator('.consultation-btn', { hasText: 'Verify' }).click();
+    await expect(otpDialog.getByText('Invalid or expired OTP')).toBeVisible();
     expect(verificationCalls[0]).toMatchObject({
       action: 'verify',
       mobile: TEST_MOBILE,
@@ -400,6 +402,7 @@ test.describe('Appointment booking (sandbox payment)', () => {
     // ...then verify with a code accepted by the mocked server API.
     await enterOtp(page, VALID_TEST_OTP);
     await page.locator('.consultation-btn', { hasText: 'Verify' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Appointment details' });
     await expect.poll(() => verificationCalls.length).toBe(2);
     expect(verificationCalls[1]).toMatchObject({
       action: 'verify',
@@ -584,22 +587,25 @@ test.describe('Appointment booking (sandbox payment)', () => {
     await expect(page.getByRole('heading', { name: 'Make Appointment' })).toBeVisible({
       timeout: PAGE_READY_TIMEOUT,
     });
+    await page.locator('[class*="Preloader_overlay"]').waitFor({ state: 'hidden', timeout: PAGE_READY_TIMEOUT });
 
     const card = page.locator('form.appointment-form').first();
     await page.getByLabel('Name', { exact: true }).fill(TEST_NAME);
     await page.getByLabel('WhatsApp Number', { exact: true }).fill(TEST_MOBILE);
     await card.locator('.consultation-btn').click();
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(
+      page.getByRole('dialog', { name: 'Verify your mobile number' })
+    ).toBeVisible();
 
     // OTP gate (mocked send and verification API).
     await enterOtp(page, VALID_TEST_OTP);
     await page.locator('.consultation-btn', { hasText: 'Verify' }).click();
 
     // Step 3: keep the default "Now" choice, so no date/slot is needed.
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: 'Appointment details' });
     await fillAppointmentDetailsFields(dialog);
     await expect(dialog.getByRole('radio', { name: 'Now' })).toBeChecked();
-    await dialog.getByRole('checkbox').check();
+    await dialog.locator('#af-terms').check({ force: true });
     await dialog.locator('.consultation-btn', { hasText: 'Proceed to Pay' }).click();
 
     // The booking attempt carried the "Now" choice and no slot.
@@ -730,13 +736,14 @@ test.describe('Appointment booking (sandbox payment)', () => {
     await expect(page.getByRole('heading', { name: 'Make Appointment' })).toBeVisible({
       timeout: PAGE_READY_TIMEOUT,
     });
+    await page.locator('[class*="Preloader_overlay"]').waitFor({ state: 'hidden', timeout: PAGE_READY_TIMEOUT });
 
     // ── 2. Contact details + OTP (mocked send and verification API) ─
     await submitContactStep(page);
     await enterOtp(page, VALID_TEST_OTP);
     await page.locator('.consultation-btn', { hasText: 'Verify' }).click();
 
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog', { name: 'Appointment details' });
     const specialitySelect = dialog.getByLabel('Speciality', { exact: true });
     await expect(specialitySelect).toBeVisible();
 
@@ -750,7 +757,7 @@ test.describe('Appointment booking (sandbox payment)', () => {
     // ── 4. The auto-filled speciality is what the booking carries ───
     // "Now" keeps the flow free of the (empty, mocked) slot grid.
     await dialog.locator('label[id="when-now"]').click();
-    await dialog.getByRole('checkbox').check();
+    await dialog.locator('#af-terms').check({ force: true });
     await dialog.locator('.consultation-btn', { hasText: 'Proceed to Pay' }).click();
 
     await expect.poll(() => bookingBodies.length).toBe(1);

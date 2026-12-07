@@ -18,4 +18,8 @@ const Appointment = () => {
   );
 };
 
+// Server-rendered: this is an ad destination and the main conversion page, so the
+// form, fees and "not for emergencies" notice must be in the HTML (pages/_app.js).
+Appointment.allowSsr = true;
+
 export default Appointment;

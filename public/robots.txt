@@ -8,7 +8,6 @@ Disallow: /api/
 Disallow: /payment/
 Disallow: /meeting/
 Disallow: /feedback
-Disallow: /all
 # Logged-in lab / pharmacy flows and staff records (their public story lives on
 # /service-details). /_next/ is deliberately NOT blocked - Google needs the CSS
 # and JS to render the pages.
@@ -21,7 +20,34 @@ Disallow: /blog/
 Sitemap: https://healthpath.co.in/sitemap.xml
 
 User-agent: GPTBot
-Disallow: /
+Allow: /
+Disallow: /superAdmin/
+Disallow: /registerDoc/
+Disallow: /marketing/
+Disallow: /api/
+Disallow: /payment/
+Disallow: /meeting/
+Disallow: /labTest/
+Disallow: /medicine/
 
 User-agent: CCBot
-Disallow: /
+Allow: /
+Disallow: /superAdmin/
+Disallow: /registerDoc/
+Disallow: /marketing/
+Disallow: /api/
+Disallow: /payment/
+Disallow: /meeting/
+Disallow: /labTest/
+Disallow: /medicine/
+
+User-agent: OAI-SearchBot
+Allow: /
+Disallow: /superAdmin/
+Disallow: /registerDoc/
+Disallow: /marketing/
+Disallow: /api/
+Disallow: /payment/
+Disallow: /meeting/
+Disallow: /labTest/
+Disallow: /medicine/

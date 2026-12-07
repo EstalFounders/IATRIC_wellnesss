@@ -18,8 +18,7 @@
 export const PAN_PATTERN = /^[A-Z]{5}[0-9]{4}[A-Z]$/;
 export const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
-// The flat multipart field names the wizard sends and the API maps onto the
-// `panNumber` / `bankDetails` paths of the Doctor document.
+// Flat field names used by Add Doctor before secure API persistence.
 export const BANK_TEXT_FIELDS = [
   "panNumber",
   "bankAccountHolderName",
@@ -111,17 +110,15 @@ export function validateBankDetails({
 }
 
 /**
- * API side: turns the flat multiparty fields into the values the Doctor document
- * stores.
+ * Parses and validates the Add Doctor wizard's plaintext multipart fields.
  *
  * Returns
  *   { present: false }                      - the request carried no bank field
  *                                             (the doctor-panel approval PUT, or
  *                                             a wizard that skipped step 4)
  *   { present: true, errors: {...} }        - a provided value is invalid (400)
- *   { present: true, panNumber, bankDetails } - ready to write; `panNumber` is ""
- *                                             and `bankDetails` null when blank,
- *                                             which clears them on an update.
+ *   { present: true, panNumber, bankDetails } - normalized values for the
+ *                                             dedicated banking collection.
  */
 export function parseBankDetailsPayload(fields = {}) {
   const present = BANK_TEXT_FIELDS.some((key) => fields[key] !== undefined);
@@ -155,3 +152,46 @@ export function parseBankDetailsPayload(fields = {}) {
     bankDetails: Object.values(bankDetails).some(Boolean) ? bankDetails : null,
   };
 }
+
+/**
+ * Server-side validator for the dedicated API. Ciphertexts are versioned
+ * AES-GCM envelopes, so they must not be passed through plaintext PAN/IFSC
+ * regular expressions here. Plaintext normalization and validation remains
+ * available via validateBankDetails for server-owned callers during migration.
+ */
+export function validateEncryptedBankDetails(payload = {}) {
+  const errors = {};
+  const encryptedFields = [
+    "panNumber",
+    "accountHolderName",
+    "accountNumber",
+    "ifscCode",
+    "bankName",
+    "branchName",
+  ];
+  const supplied = encryptedFields.some((field) => payload[field] !== undefined);
+  if (!supplied) return { present: false, errors };
+
+  for (const field of encryptedFields) {
+    const value = payload[field];
+    if (value !== undefined && value !== "" && !isEncryptedBankValue(value)) {
+      errors[field] = "Banking values must be encrypted before submission";
+    }
+  }
+
+  const account = payload.accountNumber || "";
+  const ifsc = payload.ifscCode || "";
+  const holder = payload.accountHolderName || "";
+  if (Boolean(account) !== Boolean(ifsc)) {
+    errors.accountNumber = "Account number and IFSC must be provided together";
+    errors.ifscCode = "Account number and IFSC must be provided together";
+  }
+  if ((account || ifsc) && !holder) {
+    errors.accountHolderName = "Account holder name is required with bank details";
+  }
+
+  return { present: true, errors };
+}
+
+export const isEncryptedBankValue = (value) =>
+  typeof value === "string" && /^v1\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(value);

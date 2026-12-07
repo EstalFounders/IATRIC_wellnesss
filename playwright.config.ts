@@ -60,7 +60,7 @@ export default defineConfig({
   /* Maximum time one test can run (Next.js compiles pages on demand, so keep this generous) */
   timeout: 180_000,
   /* Run tests in files in parallel */
-  fullyParallel: true,
+  fullyParallel: false,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
@@ -69,7 +69,7 @@ export default defineConfig({
      routes on demand: every worker requesting a cold `/appointment` at once starves it
      and the navigation blows WebKit's 90s timeout (`page.goto ... waiting until "load"`
      at tests/appointment.spec.ts:306). The same case passes in ~47s on its own. */
-  workers: process.env.CI ? 1 : 4,
+  workers: process.env.CI ? 1 : 2,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
   reporter: 'html',
   /* Assertion timeout (payment polling / slow device emulation) */

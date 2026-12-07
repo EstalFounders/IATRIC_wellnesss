@@ -10,11 +10,11 @@
  */
 export const ROUTE_SEO = {
   "/": {
-    title: "HealthPath | Doctors, Nursing, Lab Tests & Home Care",
+    title: "HealthPath | Doctors, Nursing & Home Care",
     description:
-      "Book doctor consultations online or at home, nursing care, lab tests at home and physiotherapy across Gurgaon, Delhi NCR and India.",
+      "Book doctor consultations online or at home, nursing care and physiotherapy across Gurgaon, Delhi NCR and India.",
     keywords:
-      "online doctor consultation, home healthcare, nursing at home, lab test at home, home care Gurgaon",
+      "online doctor consultation, home healthcare, nursing at home, home care Gurgaon",
   },
   "/about-us": {
     title: "About HealthPath | Home Healthcare & Doctor Network",
@@ -40,7 +40,7 @@ export const ROUTE_SEO = {
   "/all-services": {
     title: "All Healthcare Services | HealthPath",
     description:
-      "Doctor consultation, home nursing, lab tests at home, physiotherapy, home care, corporate healthcare and health camps - all in one place.",
+      "Doctor consultation, home nursing, physiotherapy, home care, corporate healthcare and health camps - all in one place.",
     keywords:
       "healthcare services, doctor consultation service, home nursing service, diagnostic services",
   },
@@ -52,11 +52,11 @@ export const ROUTE_SEO = {
       "book doctor appointment, online consultation booking, video doctor consultation, clinic appointment",
   },
   "/faqs": {
-    title: "FAQs | Doctor Consultation, Nursing & Lab Tests | HealthPath",
+    title: "FAQs | Doctor Consultation, Nursing & Home Care | HealthPath",
     description:
-      "Answers on online consultation, home nursing, lab sample collection, physiotherapy, payments, medical advice and reports.",
+      "Answers on online consultation, home nursing, physiotherapy, payments, medical advice and reports.",
     keywords:
-      "healthpath faqs, online consultation questions, home nursing faq, lab test faq",
+      "healthpath faqs, online consultation questions, home nursing faq",
   },
   "/gallery": {
     title: "HealthPath Gallery | Clinics, Camps & Home Care",
@@ -101,14 +101,14 @@ export const ROUTE_SEO = {
   "/contacts-2": {
     title: "Contact HealthPath | Book a Consultation",
     description:
-      "Talk to the HealthPath team about an appointment, home visit, lab test or corporate plan. Phone, WhatsApp, email and enquiry form.",
+      "Talk to the HealthPath team about an appointment, home visit or corporate plan. Phone, WhatsApp, email and enquiry form.",
     keywords: "healthpath contact, book consultation, home visit enquiry",
   },
   "/demo-5": {
     title: "HealthPath Homecare & Doctor Consultation",
     description:
-      "Doctors, nursing, lab tests, physiotherapy and home care from one HealthPath team - online, in clinic or at your door across India.",
-    keywords: "homecare, doctor consultation, nursing services, lab tests",
+      "Doctors, nursing, physiotherapy and home care from one HealthPath team - online, in clinic or at your door across India.",
+    keywords: "homecare, doctor consultation, nursing services",
   },
   "/doctor-info": {
     title: "Doctor Profile & Appointment | HealthPath",
@@ -130,7 +130,7 @@ export const ROUTE_SEO = {
   "/service-1": {
     title: "Healthcare Services | HealthPath",
     description:
-      "Doctor consultation, nursing, lab tests and home care services from HealthPath.",
+      "Doctor consultation, nursing and home care services from HealthPath.",
     canonicalPath: "/all-services",
     noindex: true,
   },
@@ -144,7 +144,7 @@ export const ROUTE_SEO = {
   "/discover-more": {
     title: "Explore HealthPath Services | HealthPath",
     description:
-      "Explore doctor consultation, home nursing, lab tests, physiotherapy and corporate healthcare from HealthPath.",
+      "Explore doctor consultation, home nursing, physiotherapy and corporate healthcare from HealthPath.",
     canonicalPath: "/all-services",
   },
   "/timetable": {
@@ -186,4 +186,3 @@ export const PRIVATE_ROUTE_PREFIXES = [
 
 export const isPrivateRoute = (pathname = "") =>
   PRIVATE_ROUTE_PREFIXES.some((prefix) => String(pathname).startsWith(prefix));
-
