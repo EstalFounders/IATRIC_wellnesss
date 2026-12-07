@@ -10,11 +10,11 @@
  */
 export const ROUTE_SEO = {
   "/": {
-    title: "HealthPath | Doctors, Nursing & Home Care",
+    title: "HealthPath | Online Doctor Consultation, Nursing & Home Care",
     description:
-      "Book doctor consultations online or at home, nursing care and physiotherapy across Gurgaon, Delhi NCR and India.",
+      "Book a doctor consultation by audio call, video call, clinic visit or home visit, plus nursing care, physiotherapy and corporate healthcare across Gurgaon, Delhi NCR and India.",
     keywords:
-      "online doctor consultation, home healthcare, nursing at home, home care Gurgaon",
+      "online doctor consultation, audio consultation, video consultation, doctor home visit, nursing at home, home care Gurgaon",
   },
   "/about-us": {
     title: "About HealthPath | Home Healthcare & Doctor Network",
@@ -40,7 +40,7 @@ export const ROUTE_SEO = {
   "/all-services": {
     title: "All Healthcare Services | HealthPath",
     description:
-      "Doctor consultation, home nursing, physiotherapy, home care, corporate healthcare and health camps - all in one place.",
+      "Doctor consultation by audio, video, clinic or home visit, plus home nursing, physiotherapy, home care, corporate healthcare and health camps - all in one place.",
     keywords:
       "healthcare services, doctor consultation service, home nursing service, doctor home visit",
   },
@@ -52,11 +52,11 @@ export const ROUTE_SEO = {
       "book doctor appointment, online consultation booking, video doctor consultation, clinic appointment",
   },
   "/faqs": {
-    title: "FAQs | Doctor Consultation, Nursing & Home Care | HealthPath",
+    title: "FAQs | Doctor Consultation & Nursing | HealthPath",
     description:
-      "Answers on online consultation, home nursing, physiotherapy, payments, medical advice and reports.",
+      "Answers on online consultation, clinic and home visits, home nursing, physiotherapy, payments, medical advice and prescriptions.",
     keywords:
-      "healthpath faqs, online consultation questions, home nursing faq",
+      "healthpath faqs, online consultation questions, home nursing faq, doctor consultation faq",
   },
   "/gallery": {
     title: "HealthPath Gallery | Clinics, Camps & Home Care",
@@ -107,8 +107,8 @@ export const ROUTE_SEO = {
   "/demo-5": {
     title: "HealthPath Homecare & Doctor Consultation",
     description:
-      "Doctors, nursing, physiotherapy and home care from one HealthPath team - online, in clinic or at your door across India.",
-    keywords: "homecare, doctor consultation, nursing services",
+      "Doctor consultations, nursing, physiotherapy and home care from one HealthPath team - online, in clinic or at your door across India.",
+    keywords: "homecare, doctor consultation, nursing services, video consultation",
   },
   "/doctor-info": {
     title: "Doctor Profile & Appointment | HealthPath",
