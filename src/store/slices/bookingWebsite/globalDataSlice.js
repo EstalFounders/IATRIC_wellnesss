@@ -3,7 +3,7 @@
 // "speciality" (categoryType SUB) lists, fed from the serviceOffered API.
 import { createSlice } from "@reduxjs/toolkit";
 import { serviceCategoryType } from "../../../constant";
-import { isLabService } from "../../../customUtils/serviceKeys";
+import { isComingSoonService } from "../../../customUtils/serviceKeys";
 
 const initialState = {
   services: [],
@@ -11,26 +11,26 @@ const initialState = {
   hasFetched: false,
 };
 
-// The lab service exists twice in servicesoffereds today (the active MAJOR rows
-// "Labtest" and "Lab Investigation"), which made it render twice everywhere:
-// both mega-menu columns, the homepage marquee and the mobile drawer (where the
-// two rows even collided on the same React key). Keep the first row only, so one
-// lab entry survives in its original position - the left Quick Links column.
-const collapseLabDuplicates = (items) => {
-  let labSeen = false;
-
-  return items.filter((item) => {
-    if (!isLabService(item.name || item.title || item.service)) return true;
-    if (labSeen) return false;
-    labSeen = true;
-    return true;
-  });
-};
+// HealthPath sells doctor consultations, nursing, home care, physiotherapy and
+// corporate care - it does NOT run lab/diagnostic or pharmacy operations. The
+// serviceOffered collection still carries those MAJOR rows ("Labtest", "Lab
+// Investigation", "Medicine Delivery"), which made them render as bookable tiles
+// in the desktop mega-menu, the homepage marquee and the mobile drawer.
+//
+// Dropping them here - the single source of truth every one of those surfaces
+// reads - retires them everywhere at once instead of patching four components.
+// `isComingSoonService` is exactly that set of aliases (lab tests/diagnostics +
+// medicine delivery/pharmacy, see customUtils/serviceKeys). The lab-test and
+// medicine modules keep their own data and helpers, so nothing else breaks.
+const dropRetiredServices = (items) =>
+  items.filter(
+    (item) => !isComingSoonService(item.name || item.title || item.service)
+  );
 
 // Split the raw serviceOffered payload into the two website lists.
 // Missing categoryType falls back to the model default (MAJOR).
 const splitByCategory = (payload) => {
-  const active = collapseLabDuplicates(
+  const active = dropRetiredServices(
     (Array.isArray(payload) ? payload : []).filter(
       (item) => item && item.isActive === true
     )

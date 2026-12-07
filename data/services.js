@@ -9,7 +9,6 @@ import {
   GynaecologyIcon,
   HealthCampIcon,
   HomeCareIcon,
-  LabInvestigation,
   NursingCareIcon,
   NutritionistIcon,
   OphthalmologyIcon,
@@ -385,11 +384,6 @@ export const AllDepartmentService = [
     icon: <HomeCareIcon />,
   },
   {
-    title: "Lab Investigation",
-    description: "Book pathology tests and health checkups at home.",
-    icon: <LabInvestigation />,
-  },
-  {
     title: "Corporate Healthcare",
     description:
       "Pan-India employee health and OHC programs - onsite doctors, nursing, health camps and training.",
@@ -443,17 +437,6 @@ export const demo5ServiceHighlights = [
     description:
       "Doctor visits, nursing, physiotherapy, lab sample collection, GDA attendants and medical equipment - all at home.",
     icon: <HomeCareIcon size={70} />,
-    btntext: "View Details",
-  },
-  {
-    // Merged "Labtest" / "Lab Investigation" service - single card, single name.
-    title: "Lab Investigation",
-    nameId: "lab-investigation",
-    service: "lab-test",
-    comingSoon: true,
-    description:
-      "Blood tests and lab investigations at home, with reports on your phone.",
-    icon: <LabInvestigation size={70} />,
     btntext: "View Details",
   },
   {

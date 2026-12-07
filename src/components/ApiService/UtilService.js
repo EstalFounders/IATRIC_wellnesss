@@ -2,10 +2,11 @@ import { useCallback } from "react";
 import { debounce } from "lodash";
 import { api } from "../../constant";
 import { fetchAllDoctors } from "../../store/slices/bookingWebsite/allDoctorsPageSlice";
-import { setActiveConsultation } from "../../store/slices/bookingWebsite/otherConfig";
+import { setActiveConsultation, setConsultationFees } from "../../store/slices/bookingWebsite/otherConfig";
 import { setServiceOffered } from "../../store/slices/superAdmin/homepageSlice";
 import { setServiceOfferedData } from "../../store/slices/bookingWebsite/globalDataSlice";
 import { getIconByName } from "../Common/commonMethod";
+import { toFee, typeKeyFor } from "../../utils/consultationFee";
 
 export const fetchBasicConfiguration = async (dispatch) => {
   try {
@@ -54,8 +55,9 @@ export const fetchConsultations = async (dispatch) => {
     if (!response.ok) throw new Error("Failed to fetch consultations");
 
     const data = await response.json();
+    const rows = Array.isArray(data) ? data : [];
 
-    const activeConsultations = data
+    const activeConsultations = rows
       .filter((item) => item.isActive)
       .map((item) => ({
         label: item.name,
@@ -64,6 +66,23 @@ export const fetchConsultations = async (dispatch) => {
       }));
 
     dispatch(setActiveConsultation(activeConsultations));
+
+    // The same payload feeds the homepage price table, which needs every type -
+    // including the ones the panel has switched off ("Coming soon") - in panel
+    // order and normalised to the stable `key` + numeric fee.
+    dispatch(
+      setConsultationFees(
+        rows
+          .map((item) => ({
+            key: typeKeyFor(item.key || item.name),
+            name: item.name,
+            fee: toFee(item.fee),
+            isActive: item.isActive !== false,
+            sortOrder: Number(item.sortOrder) || 0,
+          }))
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+      )
+    );
   } catch (error) {
     console.error("Error fetching consultations:", error);
   }

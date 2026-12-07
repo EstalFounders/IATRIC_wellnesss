@@ -42,7 +42,7 @@ export const ROUTE_SEO = {
     description:
       "Doctor consultation, home nursing, physiotherapy, home care, corporate healthcare and health camps - all in one place.",
     keywords:
-      "healthcare services, doctor consultation service, home nursing service, diagnostic services",
+      "healthcare services, doctor consultation service, home nursing service, doctor home visit",
   },
   "/appointment": {
     title: "Book a Doctor Appointment Online | HealthPath",
@@ -75,7 +75,7 @@ export const ROUTE_SEO = {
   "/our-blog": {
     title: "Health Blog | Doctor-Written Health Guides | HealthPath",
     description:
-      "Practical health guides written and reviewed by HealthPath doctors - symptoms, home care, nutrition, lab tests and when to see a specialist.",
+      "Practical health guides written and reviewed by HealthPath doctors - symptoms, home care, nutrition and when to see a specialist.",
     keywords:
       "health blog, health guides, doctor advice, home care tips, nutrition articles",
   },
@@ -159,7 +159,7 @@ export const ROUTE_SEO = {
   "/feedback": {
     title: "Share Your Feedback | HealthPath",
     description:
-      "Tell us how your HealthPath consultation, nursing visit or lab test went so we can keep improving patient care.",
+      "Tell us how your HealthPath consultation or nursing visit went so we can keep improving patient care.",
     noindex: true,
   },
   "/all": { title: "HealthPath", noindex: true },
