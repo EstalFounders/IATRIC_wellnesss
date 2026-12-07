@@ -17,4 +17,8 @@ const privacypolicy = () => {
   );
 };
 
+// Server-rendered so the privacy policy is crawlable (Google requires an
+// accessible privacy policy for data collection).
+privacypolicy.allowSsr = true;
+
 export default privacypolicy;

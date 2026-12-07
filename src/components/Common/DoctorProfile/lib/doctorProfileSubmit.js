@@ -15,6 +15,7 @@ import { appendLanguages } from "../../../../customUtils/languages";
 import { formatLocation } from "../../../../customUtils/indiaLocations";
 import { toConsultationTypeEntries } from "../../../../utils/consultationFee";
 import { firstWeeklyRange } from "../../../../customUtils/weeklyAvailability";
+import { validateBankDetails } from "../../../../customUtils/bankDetails";
 
 const isFile = (value) => typeof File !== "undefined" && value instanceof File;
 
@@ -255,6 +256,30 @@ export const submitDoctorUpdate = async (editedDoctor) => {
   return response;
 };
 
+/** Independently persist the Superadmin-edited payout details. */
+export const submitDoctorBankDetails = async (doctorId, details) => {
+  const errors = validateBankDetails(details);
+  if (Object.keys(errors).length > 0) {
+    const firstError = Object.values(errors)[0];
+    throw new Error(firstError);
+  }
+
+  const response = await fetch("/api/doctorBankDetails", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      doctorId,
+      details,
+      plaintext: true,
+    }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.message || "Banking details could not be saved");
+  }
+  return data;
+};
+
 /**
  * Run the save flow for one origin.
  *
@@ -274,10 +299,12 @@ export const saveDoctorProfile = async ({
   origin,
   doctor,
   editedDoctor,
+  bankDetails,
   onStatus = () => {},
 }) => {
   if (origin !== userTypeConstant.doctor) {
     await submitDoctorUpdate(editedDoctor);
+    if (bankDetails) await submitDoctorBankDetails(editedDoctor._id, bankDetails);
     return { ok: true, message: "Doctor has been updated" };
   }
 

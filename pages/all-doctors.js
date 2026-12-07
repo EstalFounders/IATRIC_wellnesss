@@ -33,4 +33,7 @@ const AllDoctors = () => {
   );
 };
 
+// Server-rendered: ad destination (pages/_app.js).
+AllDoctors.allowSsr = true;
+
 export default AllDoctors;

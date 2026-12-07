@@ -17,4 +17,7 @@ const Terms = () => {
   );
 };
 
+// Server-rendered so the policy text (and its effective date) is crawlable.
+Terms.allowSsr = true;
+
 export default Terms;

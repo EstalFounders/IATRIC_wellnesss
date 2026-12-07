@@ -38,6 +38,11 @@ const DoctorProfilePage = ({ origin }) => {
   const [saving, setSaving] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
   const [banner, setBanner] = useState("");
+  const [bankDetails, setBankDetails] = useState(null);
+  const [bankLoading, setBankLoading] = useState(false);
+  const [bankError, setBankError] = useState("");
+  const [bankReady, setBankReady] = useState(false);
+  const [showBankDetails, setShowBankDetails] = useState(false);
 
   // Doctor panel: the logged-in doctor, exactly like the header / popup did.
   useEffect(() => {
@@ -78,6 +83,40 @@ const DoctorProfilePage = ({ origin }) => {
     setLoading(false);
   }, [isDoctor, router.isReady, router.query.id, storedDoctors, doctorsLoading]);
 
+  // Load banking only after an authenticated doctor explicitly opens the section.
+  useEffect(() => {
+    if ((!showBankDetails && isDoctor) || !doctor?._id) return undefined;
+
+    const controller = new AbortController();
+    setBankLoading(true);
+    setBankReady(false);
+    setBankError("");
+    fetch(`/api/doctorBankDetails?doctorId=${encodeURIComponent(doctor._id)}`, {
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.message || "Could not load banking details");
+        return data;
+      })
+      .then((data) => {
+        setBankDetails(data.found ? data.details : {});
+        setBankReady(true);
+      })
+      .catch((error) => {
+        if (error.name !== "AbortError") {
+          setBankError(error.message);
+          setBankDetails({});
+          setBankReady(true);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setBankLoading(false);
+      });
+
+    return () => controller.abort();
+  }, [doctor?._id, isDoctor, showBankDetails]);
+
   const goBack = useCallback(() => {
     router.push(isDoctor ? DOCTOR_PANEL_ROUTE : DOCTOR_LIST_ROUTE);
   }, [isDoctor, router]);
@@ -92,7 +131,12 @@ const DoctorProfilePage = ({ origin }) => {
       const result = await saveDoctorProfile({
         origin,
         doctor,
-        editedDoctor,
+        editedDoctor: (() => {
+          const profile = { ...editedDoctor };
+          delete profile.bankDetails;
+          return profile;
+        })(),
+        bankDetails: !isDoctor && bankReady ? editedDoctor.bankDetails : null,
         onStatus: setUploadStatus,
       });
 
@@ -156,6 +200,10 @@ const DoctorProfilePage = ({ origin }) => {
       saving={saving}
       uploadStatus={uploadStatus}
       banner={banner}
+      bankDetails={bankDetails}
+      bankLoading={bankLoading}
+      bankError={bankError}
+      onOpenBankDetails={() => setShowBankDetails(true)}
     />
   );
 };

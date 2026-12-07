@@ -115,6 +115,12 @@ const DoctorCard = ({ doctor, preview = false }) => {
 
   const locationLabel = formatLocation(doctor.location);
 
+  // State medical council registration ("Reg. No."). Google's healthcare landing
+  // page requirements and the NMC's Telemedicine Practice Guidelines both expect a
+  // patient to be able to check that the doctor is registered, so it is printed
+  // whenever the record has it. Optional in the schema: many legacy records do not.
+  const registrationLabel = String(doctor.doctorRegistrationNo || "").trim();
+
   const metaRows = [
     {
       key: "speciality",
@@ -135,6 +141,16 @@ const DoctorCard = ({ doctor, preview = false }) => {
       icon: "fa-briefcase-medical",
       text: experienceLabel,
       title: experienceLabel,
+    },
+    {
+      key: "registration",
+      icon: "fa-id-card",
+      text: registrationLabel
+        ? `${t("doctor.registrationLabel", "Reg. No.")} ${registrationLabel}`
+        : "",
+      title: registrationLabel
+        ? `${t("doctor.registrationLabel", "Reg. No.")} ${registrationLabel}`
+        : "",
     },
     {
       key: "location",

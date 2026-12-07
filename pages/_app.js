@@ -13,6 +13,7 @@ import LanguageToggle from "../src/components/Common/LanguageToggle";
 import SeoMetadata from "../src/marketing/components/SeoMetadata";
 import PageStructuredData from "../src/components/Common/PageStructuredData";
 import GoogleAnalytics from "../src/components/Common/GoogleAnalytics";
+import CookieConsent from "../src/components/Common/CookieConsent";
 import ClientErrorReporter from "../src/components/Common/ClientErrorReporter";
 import ErrorBoundary from "../src/components/Common/ErrorBoundary";
 import { ThemeProvider, createTheme } from "@mui/material/styles";
@@ -132,6 +133,31 @@ function MyApp({ Component, pageProps, router, ...rest }) {
     };
   }, [routePath, router]);
 
+  // Google Ads / Search crawlers (AdsBot-Google, Googlebot) do not execute
+  // JavaScript. While the whole tree sat inside <NoSsr> the server HTML held
+  // nothing but the preloader, so a landing-page review saw "Destination not
+  // crawlable / insufficient original content" and organic traffic got an empty
+  // document too. Pages now opt in to server rendering with `Page.allowSsr = true`
+  // (see pages/index.js). Pages that still read browser APIs while rendering keep
+  // the old client-only behaviour instead of crashing the prerender.
+  const ssrSafe = Component?.allowSsr === true;
+
+  const appTree = (
+    <Provider store={store}>
+      <LanguageProvider>
+        <ThemeProvider theme={brandTheme}>
+          {/* A boundary keeps the app shell alive when one page throws, and the
+              `key` remounts it on navigation so the next page still has a chance
+              to render. */}
+          <ErrorBoundary key={router.pathname}>
+            <Component {...props.pageProps} />
+          </ErrorBoundary>
+          {!isMeetingRoom && <LanguageToggle />}
+        </ThemeProvider>
+      </LanguageProvider>
+    </Provider>
+  );
+
   return (
     <Fragment>
       <Head>
@@ -143,7 +169,7 @@ function MyApp({ Component, pageProps, router, ...rest }) {
           rendered outside <NoSsr>/<PersistGate> so the tags are in the SSR HTML. */}
       <SeoMetadata metadata={pageProps?.seoMetadata} />
       {/* Same reason: JSON-LD has to be in the HTML, not added after hydration. */}
-      <PageStructuredData />
+      <PageStructuredData doctorData={pageProps?.doctorData} />
       {/* GA4 (gtag.js). Kept outside <NoSsr> like the tags above so the loader
           starts with the page instead of waiting for hydration. */}
       <GoogleAnalytics />
@@ -151,23 +177,17 @@ function MyApp({ Component, pageProps, router, ...rest }) {
           nothing; mounted here so a crash on any page is reported. */}
       <ClientErrorReporter />
       {loader && <Preloader />}
-      <NoSsr>
-        <Provider store={store}>
+      {ssrSafe ? (
+        appTree
+      ) : (
+        <NoSsr>
           <PersistGate loading={null} persistor={persistor}>
-            <LanguageProvider>
-              <ThemeProvider theme={brandTheme}>
-                {/* A boundary keeps the app shell alive when one page throws, and
-                    the `key` remounts it on navigation so the next page still
-                    has a chance to render. */}
-                <ErrorBoundary key={router.pathname}>
-                  <Component {...props.pageProps} />
-                </ErrorBoundary>
-                {!isMeetingRoom && <LanguageToggle />}
-              </ThemeProvider>
-            </LanguageProvider>
+            {appTree}
           </PersistGate>
-        </Provider>
-      </NoSsr>
+        </NoSsr>
+      )}
+      {/* Consent Mode v2 grants nothing until the visitor answers this banner. */}
+      {!isMeetingRoom && <CookieConsent />}
     </Fragment>
   );
 }

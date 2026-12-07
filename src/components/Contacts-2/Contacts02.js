@@ -56,7 +56,14 @@ const Contacts02 = () => {
   // Same two options the footer offers for the phone number.
   const dialOptions = [
     { label: t("footer.dial"), action: dial, icon: 0 },
-    { label: t("footer.whatsapp"), action: openSupportWhatsAppWeb, icon: 1 },
+    {
+      label: t("footer.whatsapp"),
+      action: () => {
+        trackLeadAction("whatsappClick", "contact-page-whatsapp");
+        openSupportWhatsAppWeb();
+      },
+      icon: 1,
+    },
   ];
 
   const handleInputChange = (e) => {
@@ -315,4 +322,3 @@ const Contacts02 = () => {
 };
 
 export default Contacts02;
-

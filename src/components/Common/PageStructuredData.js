@@ -10,6 +10,7 @@ import {
   getServiceSeo,
   departmentQueryFor,
   serviceQueryFor,
+  isServicePubliclyAvailable,
 } from "../../seo/servicesSeo";
 
 /**
@@ -143,6 +144,7 @@ const topicStructuredData = (topic, path, queryString = "") => {
   const entry = getServiceSeo(topic);
 
   if (!group?.items?.length && !entry) return null;
+  if (entry && !isServicePubliclyAvailable(entry)) return null;
 
   const url = queryString
     ? `${SITE_URL}${path}?${queryString}`
@@ -381,7 +383,7 @@ const STRUCTURED_DATA = {
         logo: `${SITE_URL}/images/logo.png`,
         image: `${SITE_URL}/images/logo.png`,
         description:
-          "HealthPath provides online doctor consultations, in-clinic appointments and home healthcare - doctor home visits, nursing care, physiotherapy and lab tests - across India.",
+          "HealthPath provides online doctor consultations, in-clinic appointments and home healthcare including doctor home visits, nursing care and physiotherapy.",
         telephone: contact_no,
         email: email,
         address: {
@@ -428,10 +430,6 @@ const STRUCTURED_DATA = {
           {
             "@type": "MedicalTherapy",
             name: "Home nursing care",
-          },
-          {
-            "@type": "MedicalTest",
-            name: "Home lab test and blood work",
           },
         ],
       },

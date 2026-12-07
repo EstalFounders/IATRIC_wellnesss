@@ -437,7 +437,8 @@ export type MeetingRole = 'patient' | 'doctor';
  * `_app` preloader is gone and the control bar is on screen.
  */
 export async function openMeeting(page: Page, role: MeetingRole, meetingId: string) {
-  await page.goto(`/meeting/${role}/${meetingId}`);
+  await page.goto(`/meeting/${role}/${meetingId}`, { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('404', { exact: true })).toHaveCount(0, { timeout: 15_000 });
   await expect(page.locator('img[alt="Loading..."]')).toHaveCount(0, { timeout: 30_000 });
   await expect(page.getByTitle('End Call')).toBeVisible({ timeout: 30_000 });
 }

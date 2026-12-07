@@ -22,7 +22,11 @@ import {
   MoreButton,
 } from "../../labTestComponent/common/CommonMethod";
 import { Snackbar } from "@mui/material";
-import { price_symbol, imageBlurDataUrl } from "../../../constant";
+import {
+  price_symbol,
+  imageBlurDataUrl,
+  MEDICINE_ORDERS_ENABLED,
+} from "../../../constant";
 import { useSelector } from "react-redux";
 import { ConsultationButton } from "../../Common/commonUi";
 import HealthCheckupCard from "../../labTestComponent/common/HealthCheckupCard";
@@ -64,45 +68,65 @@ const ViewDetails = () => {
             {medicine.title}
           </div>
 
-          {/* Price Details */}
-          <div
-            className={`d-flex align-items-center justify-content-center mb-3 mt-4 ${styles.priceDetails}`}
-          >
-            {/* Discount */}
-            <span className={`${styles.discount} me-2`}>
-              -{medicine.discount}%
-            </span>
-
-            {/* Current Price */}
-            <span className={`${styles.currentPrice} me-2`}>
-              {medicine.price}
-            </span>
-
-            {/* Original Price */}
-            <span className={`${styles.originalPrice} me-2`}>
-              M.R.P: {price_symbol}
-              {medicine.price}
-            </span>
-
-            {/* Divider */}
+          {/* Price Details. Hidden while ordering is off: the price fields on this
+              catalogue are not populated, so the block used to render "₹ NaN" and
+              "M.R.P: ₹ NaN" - a broken-looking page a landing-page review rejects. */}
+          {MEDICINE_ORDERS_ENABLED && (
             <div
-              className={`vr ${styles.divider} mx-2 d-none d-md-inline-block`}
-            ></div>
+              className={`d-flex align-items-center justify-content-center mb-3 mt-4 ${styles.priceDetails}`}
+            >
+              {/* Discount */}
+              <span className={`${styles.discount} me-2`}>
+                -{medicine.discount}%
+              </span>
 
-            {/* Booking Info */}
-            <span className={`${styles.bookingInfo} d-flex align-items-center`}>
-              <FaUserGroup className="mr-2" />
-              4K people booked this test
-            </span>
-          </div>
+              {/* Current Price */}
+              <span className={`${styles.currentPrice} me-2`}>
+                {price_symbol}
+                {medicine.price}
+              </span>
 
-          {/* Add to Cart Button */}
-          <div
-            className="mt-3 bg-success"
-            onClick={() => handleAddToCart({ medicine })}
-          >
-            <ConsultationButton>ADD TO CART</ConsultationButton>
-          </div>
+              {/* Original Price */}
+              <span className={`${styles.originalPrice} me-2`}>
+                M.R.P: {price_symbol}
+                {medicine.price}
+              </span>
+
+              {/* Divider */}
+              <div
+                className={`vr ${styles.divider} mx-2 d-none d-md-inline-block`}
+              ></div>
+
+              {/* Booking Info */}
+              <span className={`${styles.bookingInfo} d-flex align-items-center`}>
+                <FaUserGroup className="mr-2" />
+                Dispensed against a valid prescription
+              </span>
+            </div>
+          )}
+
+          {/* Ordering is off (see MEDICINE_ORDERS_ENABLED in src/constant.js):
+              prescription medicines cannot be sold online in India, so the patient
+              CTA is a consultation with a registered doctor instead of a cart. */}
+          {MEDICINE_ORDERS_ENABLED ? (
+            <div
+              className="mt-3 bg-success"
+              onClick={() => handleAddToCart({ medicine })}
+            >
+              <ConsultationButton>ADD TO CART</ConsultationButton>
+            </div>
+          ) : (
+            <div className="mt-3 text-center">
+              <ConsultationButton path="/appointment?service=Book_Consultation">
+                Consult a doctor
+              </ConsultationButton>
+              <p className={`${styles.bookingInfo} mt-2 mb-0`}>
+                HealthPath does not sell medicines online. A registered doctor can
+                issue a prescription during your consultation, which you can take
+                to any pharmacy.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Image Section */}

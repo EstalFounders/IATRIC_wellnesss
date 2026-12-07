@@ -13,6 +13,7 @@ import {
   PAYMENT_CANCELLED_MESSAGE,
   normalizeReturnPaymentStatus,
 } from "../../src/lib/paymentStatus";
+import { trackAdsConversion } from "../../src/components/Common/GoogleAnalytics";
 
 const MAX_ATTEMPTS = 12; // ~36s max, then show Retry instead of infinite spinner
 const POLL_INTERVAL = 3000;
@@ -81,6 +82,9 @@ const ThankYou = () => {
   const pollTimerRef = useRef(null);
   const attemptCountRef = useRef(0);
   const hasVerifiedRef = useRef(false);
+  // The poll loop can hit the PAID branch more than once (a slow first response
+  // plus a retry); a conversion must be reported exactly once per order.
+  const adsConversionSentRef = useRef(false);
 
   const verifyPayment = () => {
     if (!orderId || hasVerifiedRef.current) return;
@@ -113,6 +117,17 @@ const ThankYou = () => {
           setResultMessage(
             "Your payment was successful and your consultation has been confirmed."
           );
+          // Google Ads conversion: the one action campaigns should bid on. No-op
+          // until NEXT_PUBLIC_GOOGLE_ADS_ID and NEXT_PUBLIC_AW_LABEL_APPOINTMENT
+          // are set (see src/components/Common/GoogleAnalytics.js).
+          if (!adsConversionSentRef.current) {
+            adsConversionSentRef.current = true;
+            trackAdsConversion("appointmentBooked", {
+              transaction_id: orderId,
+              value: data.amountAfterOffer ?? data.amount,
+              currency: "INR",
+            });
+          }
           return;
         }
 

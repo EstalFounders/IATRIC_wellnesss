@@ -54,8 +54,9 @@ const DetailSection = ({ icon, title, children }) => (
   </section>
 );
 
-const Doctor1Details = () => {
-  const doctorInfo = useSelector((state) => state.allDoctorS.doctorInfo) || {};
+const Doctor1Details = ({ initialDoctor = null }) => {
+  const storedDoctor = useSelector((state) => state.allDoctorS.doctorInfo);
+  const doctorInfo = storedDoctor || initialDoctor || {};
   const { t } = useLanguage();
   // The speciality captured in Add Doctor step 2 (`expertise`), falling back to the
   // legacy services list - the exact accessor the public doctor cards use, so the

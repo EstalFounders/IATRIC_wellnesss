@@ -88,6 +88,8 @@ const ROUTE_EXCLUDES: RegExp[] = [
   /^\/__dev/,
   /^\/_error$/,
   /^\/404$/,
+  // Requires an application-selected doctor or an explicit doctorId query.
+  /^\/doctor-info$/,
 ];
 
 /** Pages where a click could start something expensive or real. */
@@ -285,4 +287,3 @@ test.describe('site crawler', () => {
     expectNoIssues(monitor.issues);
   });
 });
-
