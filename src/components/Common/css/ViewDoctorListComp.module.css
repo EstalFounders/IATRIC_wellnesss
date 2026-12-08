@@ -369,6 +369,15 @@
   box-shadow: 0 8px 18px -12px rgba(59, 95, 29, 0.9) !important;
 }
 
+/* Profile disabled / not bookable: kept visible so the profile stays reachable,
+   but the Book button reads as unavailable and ignores clicks. */
+.book-button--disabled {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+  filter: grayscale(0.2);
+  box-shadow: none !important;
+}
+
 /* Secondary action: a quiet outlined pill next to the primary CTA. */
 .doctor-profile-link {
   display: inline-flex;

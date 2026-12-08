@@ -37,6 +37,17 @@ export const ROUTE_SEO = {
     keywords:
       "doctors near me, verified doctors, specialist doctors, book doctor appointment",
   },
+  "/find-doctor": {
+    // Symptom search results. Query-driven = thin/duplicate content, so it is
+    // noindex and points its canonical at the doctor listing that should rank.
+    title: "Find a Doctor by Symptom | HealthPath",
+    description:
+      "Type your symptoms and see the HealthPath doctors who can treat them, then book an online, video or in-clinic appointment.",
+    keywords:
+      "find doctor by symptom, symptom to specialist, doctor for my symptoms, book specialist online",
+    canonicalPath: "/all-doctors",
+    noindex: true,
+  },
   "/all-services": {
     title: "All Healthcare Services | HealthPath",
     description:

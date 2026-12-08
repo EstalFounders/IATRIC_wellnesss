@@ -5,6 +5,7 @@ import { useRouter } from "next/router";
 import { fetchBasicConfiguration } from "../ApiService/UtilService";
 import { useDispatch } from "react-redux";
 import { useLanguage } from "../../i18n/LanguageContext";
+import Demo5CallbackLink from "./Demo5CallbackLink";
 
 // Terms that rotate into the headline, one every 2.5s (30s loop). Only the
 // leading phrase changes ("Medical treatment" -> "Doctor consultation" -> ...);
@@ -79,7 +80,11 @@ const Demo5Hero5 = () => {
                 colour live in CSS (not inline) exactly so a breakpoint can
                 repaint them. */}
             <div className="hero-5-strip hero-float-strip white-color">
-              <div className="h2 m-0 font-weight-bold">{t("demo5.hero.provides")}</div>
+              {/* The strip is the homepage's only <h1>: the "Welcome to
+                  Healthpath" card that used to carry one is gone, and an h1
+                  smaller than the h3 headline is fine - `.h2` keeps the exact
+                  look the div had, so nothing shifts visually. */}
+              <h1 className="h2 m-0 font-weight-bold">{t("demo5.hero.provides")}</h1>
             </div>
             <div className="hero-txt hero-float-card">
               {/* Title */}
@@ -112,35 +117,31 @@ const Demo5Hero5 = () => {
                 </span>{" "}
                 <span aria-hidden="true">{t("demo5.hero.titleSuffix")}</span>
               </h3>
-              {/* CONTENT BOX #1 */}
+              {/* CONTENT BOX #1 - kept exactly as it was: "Get optimal health,
+                  ANYTIME, ANYWHERE!" */}
               <div className="box-list grey-color">
                 <div className="box-list-icon">
                   {/* <i className="fas fa-genderless" /> */}
                 </div>
                 <div className="h5 mx-auto steelblue-color">
-                  {t("demo5.hero.optimal")} ,{" "}
+                  {t("demo5.hero.optimal")},{" "}
                   <strong>
                     {t("demo5.hero.anytime")}
-                  </strong>{" "}
-                  <br />
-                  <br />
-                  <b>{t("demo5.hero.onestopLabel")}</b>{" "}{t("demo5.hero.onestop")}
-
-
+                  </strong>
                 </div>
               </div>
-              {/* CONTENT BOX #3 */}
-              <div className="box-list grey-color mb-15">
-                <div className="box-list-icon">
-                  {/* <i className="fas fa-genderless" /> */}
-                </div>
-                <p>
-                  {/* Your health is important to us. Whether you have questions,
-                  concerns, or need to schedule an appointment, Iatric
-                  healthcare is here to help! We're committed to your
-                  satisfaction and look forward to partnering with you on your
-                  healthcare journey. */}
-                </p>
+              {/* BRIEF - what HealthPath is, one short block above the CTAs.
+                  This replaces both the old "One-stop care" sentence and the
+                  separate "Welcome to Healthpath" card: the homepage now has a
+                  single upper area, so the brand promise, the service list, the
+                  booking line and the hours all sit here. Sizes and colours are
+                  in `#hero-5 .hero-brief*` (customStyle.css), which also repaints
+                  the block white on phones. */}
+              <div className="hero-brief">
+                <p className="hero-brief-title">{t("demo5.hero.briefTitle")}</p>
+                <p className="hero-brief-body">{t("demo5.hero.briefBody")}</p>
+                <p className="hero-brief-book">{t("demo5.about.bookOnline")}</p>
+                <p className="hero-brief-hours">{t("demo5.about.hours")}</p>
               </div>
               {/* CTA pair - primary "Book Now" (solid, attention pulse) next to
                   the secondary "Discover More" (ghost/outline). `.hero-cta`
@@ -159,6 +160,10 @@ const Demo5Hero5 = () => {
                   {t("common.discoverMore")}
                 </ConsultationButton>
               </div>
+              {/* Quiet third action: the "Get a Call back" button that used to
+                  sit in the Welcome card is now a small text link under the two
+                  solid CTAs - it must not compete with "Book Now". */}
+              <Demo5CallbackLink />
             </div>
           </div>
           {/* END HERO TEXT */}
