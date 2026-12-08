@@ -11,6 +11,7 @@ import {
   buildFilterOptions,
   filterAndSortDoctors,
 } from "../filterbar/filterDoctors";
+import { resolveSymptomFilter } from "../../customUtils/findDoctorIndex";
 
 const AllDoctorsDoctors3 = () => {
   const [filters, setFilters] = useState(EMPTY_FILTERS);
@@ -34,9 +35,29 @@ const AllDoctorsDoctors3 = () => {
     [visibleDoctors, specialityNames]
   );
 
+  // Typing a complaint ("chest pain") has no doctor-name match, so it would empty
+  // the grid. Resolve it to the speciality that treats it instead - the same
+  // buckets the suggestion panel and the homepage block use. A speciality picked
+  // in the dropdown always wins; the hint then correctly disappears.
+  const symptomMatch = useMemo(
+    () =>
+      filters.speciality
+        ? null
+        : resolveSymptomFilter(filters.search, specialityNames),
+    [filters.search, filters.speciality, specialityNames]
+  );
+
+  const effectiveFilters = useMemo(
+    () =>
+      symptomMatch
+        ? { ...filters, search: "", speciality: symptomMatch.speciality }
+        : filters,
+    [filters, symptomMatch]
+  );
+
   const filteredDoctors = useMemo(
-    () => filterAndSortDoctors(visibleDoctors, filters),
-    [visibleDoctors, filters]
+    () => filterAndSortDoctors(visibleDoctors, effectiveFilters),
+    [visibleDoctors, effectiveFilters]
   );
 
   const handleFilterChange = useCallback((key, value) => {
@@ -61,6 +82,7 @@ const AllDoctorsDoctors3 = () => {
           locations={locations}
           resultCount={filteredDoctors.length}
           totalCount={visibleDoctors.length}
+          symptomLabel={symptomMatch ? symptomMatch.symptom : ""}
         />
       </div>
 

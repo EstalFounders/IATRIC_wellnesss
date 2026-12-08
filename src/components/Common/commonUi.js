@@ -27,10 +27,18 @@ export const ConsultationButton = ({
   color,
   variant,
   isBlinking = false,
+  disabled = false,
   className: extraClassName,
 }) => {
   const router = useRouter();
   const handleClick = (e) => {
+    if (disabled) {
+      // Disabled CTAs must not navigate and must not let the click bubble to a
+      // parent card handler (which would open the profile instead).
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     if (onClick) {
       onClick(e);
       return;
@@ -85,7 +93,8 @@ export const ConsultationButton = ({
       style={bgColor ? { backgroundColor: bgColor,color: color } : undefined}
       onClick={handleClick}
       onKeyDown={handleKeyDown}
-      tabIndex={0}
+      aria-disabled={disabled || undefined}
+      tabIndex={disabled ? -1 : 0}
     >
       {children}
     </div>

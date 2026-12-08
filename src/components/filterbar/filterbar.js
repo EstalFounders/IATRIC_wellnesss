@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { BiSearch, BiX } from "react-icons/bi";
+import { BiX } from "react-icons/bi";
 import FilterDropdown from "./filterDropdown";
+import SymptomSearch from "../FindDoctor/SymptomSearch";
 import styles from "./css/filterBar.module.css";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { fmt } from "../../i18n/format";
@@ -20,7 +21,8 @@ const SHOW_ALL_FILTERS = false;
  * Fully controlled: it renders `filters` and reports every change through
  * `onChange(key, value)`, so the parent owns the state and filters the list
  * instantly. Typing is debounced (300ms) so a keystroke does not re-filter a
- * long list on every character.
+ * long list on every character - the suggestion panel inside `SymptomSearch`
+ * debounces itself and navigates on select, so the two never fight.
  */
 const FilterBar = ({
   filters = EMPTY_FILTERS,
@@ -30,6 +32,7 @@ const FilterBar = ({
   locations = [],
   resultCount = 0,
   totalCount = 0,
+  symptomLabel = "",
 }) => {
   const { t } = useLanguage();
   const [searchText, setSearchText] = useState(filters.search || "");
@@ -51,10 +54,12 @@ const FilterBar = ({
     return () => clearTimeout(timer);
   }, [searchText, filters.search, onChange]);
 
-  const handleClearSearch = () => {
-    setSearchText("");
-    onChange("search", "");
-  };
+  // The suggestion panel does the resolving for symptoms; this bar only needs
+  // the placeholder copy to say what can be typed.
+  const searchPlaceholder = t(
+    "doctors.searchPlaceholder",
+    "Search by doctor name, speciality or symptom"
+  );
 
   const sortOptions = useMemo(
     () => [
@@ -136,32 +141,16 @@ const FilterBar = ({
     <div className={styles.wrapper}>
       <div className={styles.bar} style={{ "--fb-primary": color_schema.green }}>
         <div className={styles.searchRow}>
-          <div className={styles.searchBox}>
-            <span className={styles.searchIcon}>
-              <BiSearch aria-hidden="true" />
-            </span>
-            <input
-              id="searchInput"
-              type="text"
-              className={styles.searchInput}
-              placeholder={t("doctors.searchPlaceholder", "Search by Doctor Name")}
-              aria-label={t("doctors.searchPlaceholder", "Search by Doctor Name")}
-              value={searchText}
-              onChange={(event) => setSearchText(event.target.value)}
-              autoComplete="off"
-            />
-            {searchText !== "" && (
-              <button
-                type="button"
-                className={styles.clearSearch}
-                onClick={handleClearSearch}
-                aria-label={t("doctors.clearSearch", "Clear search")}
-                title={t("doctors.clearSearch", "Clear search")}
-              >
-                <BiX aria-hidden="true" />
-              </button>
-            )}
-          </div>
+          <SymptomSearch
+            inputId="searchInput"
+            value={searchText}
+            onChange={setSearchText}
+            placeholder={searchPlaceholder}
+            label={searchPlaceholder}
+            // Already on the full listing, so "view all doctors" would be a
+            // link to this very page.
+            viewAllDoctors={false}
+          />
         </div>
 
         <div className={styles.controls}>
@@ -209,6 +198,14 @@ const FilterBar = ({
 
         {totalCount > 0 && (
           <div className={styles.meta}>
+            {symptomLabel ? (
+              <p className={styles.symptomHint}>
+                {fmt(
+                  t("doctors.symptomHint", "Showing doctors for “{symptom}”"),
+                  { symptom: symptomLabel }
+                )}
+              </p>
+            ) : null}
             <p className={styles.count}>{countLabel}</p>
             {activeCount > 0 && (
               <button type="button" className={styles.clearAll} onClick={onReset}>

@@ -46,7 +46,7 @@ const Footer4 = () => {
     <footer className="bg-image wide-40 footer division text-secondary hp-footer">
       <div className="container h5 box-list">
         {/* FOOTER CONTENT */}
-        <div className="row d-flex justify-content-around">
+        <div className="row gx-4 gy-4 align-items-start">
           {/* FOOTER INFO */}
           <div className="col-12 col-sm-6 col-lg-4">
             <div className="footer-info mb-4">
@@ -54,16 +54,10 @@ const Footer4 = () => {
               {/* For Retina Ready displays take a image with double the amount of pixels that your image will be displayed (e.g 360 x 80  pixels) */}
               <Image src="/images/logo-grey.png" alt="footer-logo" width={200} height={60} priority={false} loading="lazy" />
               {/* Text */}
-              <div
-                className="p-sm mt-10"
-                style={{ fontWeight: "bold", fontSize: 20, color: "white" }}
-              >
+              <div className="hp-footer-tagline mt-10">
                 {t("footer.tagline1")}
               </div>
-              <div
-                className="p-sm mb-3"
-                style={{ fontWeight: "bold", fontSize: 20, color: "white" }}
-              >
+              <div className="hp-footer-tagline hp-footer-tagline--last mb-3">
                 {t("footer.tagline2")}
               </div>
               {/* Social Icons. A flex row (not `Row`/`Col`) so the three icons
@@ -105,17 +99,14 @@ const Footer4 = () => {
           </div>
 
           {/* FOOTER WORKING HOURS */}
-          <div className="col-12 col-sm-6 col-lg-2">
+          <div className="col-12 col-sm-6 col-lg-3">
             <div className="footer-box mb-4">
               {/* Title */}
-              <div className="h5-xs font-weight-bold text-white mb-4">
-                <u>{t("footer.workingHours")}</u>
+              <div className="hp-footer-heading mb-4">
+                {t("footer.workingHours")}
               </div>
               {/* Working Hours */}
-              <div
-                className="p-sm text-nowrap"
-                style={{ fontWeight: "bold", fontSize: 20, color: "white" }}
-              >
+              <div className="hp-footer-hours text-nowrap">
                 <span>{t("footer.days")} </span>
                 <br />
                 <span>{t("footer.hours")}</span>
@@ -123,14 +114,11 @@ const Footer4 = () => {
             </div>
           </div>
           {/* FOOTER CONTACTS */}
-          <div className="col-12 col-lg-4">
-            <div
-              className="footer-box mb-4"
-              style={{ fontWeight: "bold", fontSize: 20, color: "white" }}
-            >
+          <div className="col-12 col-lg-5">
+            <div className="footer-box hp-footer-contact mb-4">
               {/* Title */}
-              <div className="h5-xs font-weight-bold text-white mb-4">
-                <u>{t("footer.reachUs")}</u>
+              <div className="hp-footer-heading mb-4">
+                {t("footer.reachUs")}
               </div>
               {/* Registered entity + postal address. A verifiable business
                   identity is what advertiser (Google Ads) review looks for.

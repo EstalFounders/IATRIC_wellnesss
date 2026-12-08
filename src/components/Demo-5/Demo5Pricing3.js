@@ -7,7 +7,7 @@ import { useLanguage } from "../../i18n/LanguageContext";
 import {
   CONSULTATION_TYPE_KEY,
   formatFee,
-  resolveFee,
+  toFee,
   typeKeyFor,
 } from "../../utils/consultationFee";
 
@@ -29,52 +29,89 @@ const PRICING_ROWS = [
   },
 ];
 
-const Demo5Pricing3 = () => {
+const Demo5Pricing3 = ({ initialPricing }) => {
   const { t } = useLanguage();
   // Filled by Header1's `fetchConsultations` (every page mounts the header), so
-  // the table shows the admin panel's live fees without a second request.
+  // a panel edit to a type's default fee / on-off switch is followed live.
   const consultationFees = useSelector(
     (state) => state.otherConfigSlice?.consultationFees
   );
 
-  // key -> admin row. `typeKeyFor` normalises legacy keys/names ("Call", "Home
-  // Visit") onto the same stable key, so the panel can rename a type freely.
-  const feeByKey = useMemo(() => {
+  // Everything the table needs, and where it comes from:
+  //   initialPricing - computed server-side in pages/demo-5.js getStaticProps
+  //     (60s ISR): `types` (panel rows) + `lowestByMode` (cheapest price any
+  //     active doctor charges for that mode). This is what ships with the page,
+  //     so there is no "Loading..." price on a cold visit.
+  //   redux - the header's fetch of the panel rows, fresher than the static page
+  //     for the type default fee and the on/off switch.
+  // key -> panel row, and key -> cheapest live doctor price for that mode.
+  const { typeByKey, lowestByMode } = useMemo(() => {
+    const types =
+      Array.isArray(consultationFees) && consultationFees.length > 0
+        ? consultationFees
+        : Array.isArray(initialPricing?.types)
+        ? initialPricing.types
+        : [];
+
+    // `typeKeyFor` normalises legacy keys/names ("Call", "Home Visit") onto the
+    // same stable key, so the panel can rename a type freely.
     const map = {};
-    (Array.isArray(consultationFees) ? consultationFees : []).forEach((entry) => {
+    types.forEach((entry) => {
       const key = typeKeyFor(entry?.key || entry?.name);
       if (!key || map[key]) return;
       map[key] = entry;
     });
-    return map;
-  }, [consultationFees]);
 
-  // One price cell. Three honest states:
-  //   - panel has the type switched off  -> "Coming soon"
-  //   - fee configured (or none = free)  -> ₹<amount> / Free, via the shared
-  //     pricing contract, so the table can never drift from what the booking
-  //     form charges
-  //   - data not arrived yet             -> "Loading..."
+    return {
+      typeByKey: map,
+      lowestByMode: initialPricing?.lowestByMode || {},
+    };
+  }, [consultationFees, initialPricing]);
+
+  /**
+   * What one row costs, cheapest first:
+   *   1. the panel has switched the type off          -> "Coming soon"
+   *   2. cheapest price a live doctor charges         -> "from ₹299"
+   *   3. the panel's type default (no doctor priced)  -> "from ₹<default>"
+   *   4. nothing anywhere, or ₹0 everywhere           -> "Coming soon" / "Free"
+   * "from" is literal: the price is a starting point, and a specific doctor in
+   * the list can be more expensive than the cheapest one.
+   */
+  const priceFor = (key) => {
+    const type = typeByKey[key];
+    if (type && type.isActive === false) return null;
+
+    const doctorLowest = toFee(lowestByMode?.[key]);
+    if (doctorLowest !== null && doctorLowest > 0) return doctorLowest;
+
+    const typeDefault = toFee(type?.fee);
+    if (typeDefault !== null) return typeDefault;
+
+    return null;
+  };
+
+  // The service's cheapest price overall - shown once beside the "Price" header
+  // so the per-row "from" amounts are anchored to a concrete starting point.
+  const startingPrice = PRICING_ROWS.reduce((cheapest, row) => {
+    const amount = priceFor(row.key);
+    if (amount === null || amount <= 0) return cheapest;
+    return cheapest === null ? amount : Math.min(cheapest, amount);
+  }, null);
+
   const renderPrice = (key) => {
-    const entry = feeByKey[key];
-    if (!entry) {
-      // Still waiting for the panel data, or the panel has no such type at all -
-      // both must never print a fake ₹0.
-      const loaded = Array.isArray(consultationFees) && consultationFees.length > 0;
-      return (
-        <span className="text-muted">
-          {t(loaded ? "common.comingSoon" : "common.loading")}
-        </span>
-      );
-    }
-    if (!entry.isActive) {
+    const amount = priceFor(key);
+
+    if (amount === null) {
       return <span className="text-muted">{t("common.comingSoon")}</span>;
     }
 
-    const amount = resolveFee({ type: entry });
+    if (amount === 0) {
+      return <span className="price-amount">{t("demo5.pricing.free")}</span>;
+    }
+
     return (
       <span className="price-amount">
-        {amount === 0 ? t("demo5.pricing.free") : formatFee(amount)}
+        {t("demo5.pricing.fromFee", "", { fee: formatFee(amount) })}
       </span>
     );
   };
@@ -110,7 +147,22 @@ const Demo5Pricing3 = () => {
                     <tr>
                       <th scope="col">#</th>
                       <th scope="col">{t("demo5.pricing.service")}</th>
-                      <th scope="col">{t("demo5.pricing.price")}</th>
+                      <th scope="col">
+                        {t("demo5.pricing.price")}
+                        {/* The service's lowest switched-on fee, stated once
+                            here so the "from" prices in the rows are anchored
+                            to a concrete starting point. */}
+                        {startingPrice ? (
+                          <span className="text-muted">
+                            {" "}
+                            (
+                            {t("demo5.pricing.fromFee", "", {
+                              fee: formatFee(startingPrice),
+                            })}
+                            )
+                          </span>
+                        ) : null}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
