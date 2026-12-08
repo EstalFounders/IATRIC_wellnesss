@@ -220,7 +220,7 @@ export const SERVICE_SEO = [
     h1: "Online & In-Clinic Doctor Consultation",
     title: "Expert Medical Consultation | Online & In-Clinic | HealthPath",
     description:
-      "Book audio/video consultations or in-clinic visits with verified physicians. Trusted care from HealthPath.",
+      "Book instant audio/video consultations or in-clinic visits with top-rated physicians. Trusted care from HealthPath.",
     keywords:
       "doctor consultation, online doctor, video consultation, audio consultation, book appointment",
   },
@@ -234,7 +234,7 @@ export const SERVICE_SEO = [
     title:
       "Home Nursing Services in Gurgaon | IV Drip, Injection & Attendant Care | HealthPath",
     description:
-      "Book nurses at home in Gurgaon for IV drips, injections, dressing, vaccination, post-operative and elderly care. Trained medical attendants, all 7 days.",
+      "Book certified nurses at home in Gurgaon for IV drips, injections, dressing, vaccination, post-operative and elderly care. Trained medical attendants, all 7 days.",
     keywords:
       "home nursing services, nurse at home Gurgaon, IV drip at home, injection at home, attendant care",
   },
@@ -313,25 +313,11 @@ export const SERVICE_SEO = [
     title:
       "Home Care Services in Gurgaon | Doctor Visit, Nursing & Physiotherapy at Home | HealthPath",
     description:
-      "Home care from HealthPath brings doctor home visits, nursing, physiotherapy, GDA attendants and family support to your door.",
+      "Home care from HealthPath brings doctor home visits, nursing, physiotherapy, lab sample collection, GDA attendants, medical equipment and family support to your door.",
     keywords:
       "home care services, doctor home visit, nursing at home, physiotherapy at home, GDA attendant",
   },
 ];
-
-// Acquisition surfaces must use this single policy instead of independently
-// deciding which operational services are promoted.
-export const SERVICE_AVAILABILITY = {
-  doctorConsultation: true,
-  nursingHomeCare: true,
-  physiotherapy: true,
-  labTesting: false,
-  medicineDelivery: false,
-};
-
-const UNAVAILABLE_SERVICE_KEYS = new Set(["labtest", "medicinedelivery"]);
-export const isServicePubliclyAvailable = (entry) =>
-  Boolean(entry) && !UNAVAILABLE_SERVICE_KEYS.has(entry.key);
 
 // canonicalServiceKey() -> entry. Built once so a lookup is a Map hit.
 const SERVICE_INDEX = SERVICE_SEO.reduce((index, entry) => {
@@ -376,10 +362,10 @@ export const serviceQueryFor = (entry) =>
 
 /** Every topic that has a department page (nav, footer, sitemap). */
 export const SPECIALITY_SEO = SERVICE_SEO.filter((entry) =>
-  entry.kind.includes("department") && isServicePubliclyAvailable(entry)
+  entry.kind.includes("department")
 );
 
 /** Every topic that has a /service-details page. */
 export const SERVICE_PAGE_SEO = SERVICE_SEO.filter((entry) =>
-  entry.kind.includes("service") && isServicePubliclyAvailable(entry)
+  entry.kind.includes("service")
 );

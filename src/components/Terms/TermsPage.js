@@ -61,13 +61,6 @@ const TermsPage = () => (
       the doctor recording your clinical notes, medical advice and treatment
       plan for your medical record.
     </p>
-    <p>
-      HealthPath does not sell, stock, or deliver medicines online. A prescription
-      issued during a consultation is a document you may take to any licensed
-      pharmacy of your choice. Schedule H and Schedule X medicines can only be
-      dispensed by a pharmacy against such a prescription, in line with the Drugs
-      and Cosmetics Act, 1940 and its Rules.
-    </p>
 
     <h2>3. User Responsibilities</h2>
     <p>
