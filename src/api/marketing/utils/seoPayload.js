@@ -22,7 +22,6 @@ export const MARKETING_PAGES = {
   blog: { label: "Our Blog", path: "/our-blog" },
   demo5: { label: "Demo 5 Landing", path: "/demo-5" },
   faqs: { label: "FAQs", path: "/faqs" },
-  pricing: { label: "Pricing", path: "/pricing-1" },
   gallery: { label: "Gallery", path: "/gallery" },
   joinUs: { label: "Join Us", path: "/join-us" },
   privacyPolicy: { label: "Privacy Policy", path: "/privacy-policy" },

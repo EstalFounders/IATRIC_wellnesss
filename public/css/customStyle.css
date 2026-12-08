@@ -909,10 +909,25 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 12px;
   width: 100%;
   max-width: 100%;
-  margin-top: 8px;
+  margin-top: 16px;
+}
+
+/* The shared `.consultation-btn` scales its label up to 24px, which made the two
+   hero buttons taller than the copy above them. Inside the hero they are a
+   normal body-size action; every other page keeps the global clamp.
+   `border-width` is restated at 2px because `auto` height adds the border: the
+   solid button carries 1px, the ghost variant 2px, so their layout boxes were
+   2px apart. (The primary also paints ~3% smaller than its box - `.consultation-btn--book-now`
+   rests at `scale: 0.97` for the breathing animation - so measure these with
+   animations disabled, or the pair looks 1-4px out of step at random.) */
+#hero-5 .hero-cta .consultation-btn {
+  font-size: 1.1rem;
+  border-width: 2px;
+  padding: 11px 22px;
 }
 
 /* Secondary (ghost) CTA: transparent surface with the brand-green keyline and
@@ -1030,6 +1045,9 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
   /* Curvy corners: the banner is the only painted surface left in this block. */
   -webkit-border-radius: 14px 14px 0 0;
   border-radius: 14px 14px 0 0;
+  /* Tighter than style.css/responsive.css (20px 40px): the label is a tab, not a
+     heading, so the padding only needs to frame one line of label type. */
+  padding: 16px 30px;
   /* solid green first: browsers without color-mix() keep the opaque banner */
   background-color: var(--color-primary, #3b5f1d);
   background-color: color-mix(in srgb, var(--color-primary, #3b5f1d) 92%, transparent);
@@ -1046,6 +1064,10 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
      an edge. */
   -webkit-border-radius: 0 14px 14px 14px;
   border-radius: 0 14px 14px 14px;
+  /* style.css/responsive.css use 50px 40px / 45px 40px / 45px 30px. This wins at
+     every breakpoint (two classes vs one), so the smaller panel padding is
+     stated here and phones override it below. */
+  padding: 36px 32px;
   background-color: transparent;
   background-image: linear-gradient(
     103deg,
@@ -1085,6 +1107,39 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
 #hero-5 .hero-float-card .h5 b,
 #hero-5 .hero-float-card p {
   color: #010101;
+}
+
+/* Vertical rhythm: style.css/responsive.css space the two headings for a
+   headline-only hero (15px / 20px) - too loose now that a brief block and a CTA
+   row follow them. Same 4-8-12-16px progression everywhere in the card. */
+#hero-5 .hero-float-card h4 {
+  margin-bottom: 8px;
+}
+
+/* The kicker's text sits in an inner div (inline font-size in the JSX), so the
+   div must not add a second bottom margin on top of the h4's. */
+#hero-5 .hero-float-card h4 div {
+  margin-bottom: 0;
+}
+
+#hero-5 .hero-float-card h3 {
+  margin-bottom: 12px;
+}
+
+/* The "Get optimal health" line: Bootstrap's `.h5` was 20px/500, larger than
+   everything below it. It is now the smallest step above the brief, so the
+   lead-in and the brief below it read as one block. */
+#hero-5 .hero-float-card .h5 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.45;
+  margin-bottom: 6px;
+}
+
+/* "ANYTIME, ANYWHERE!" is a fixed phrase - keep it whole instead of letting the
+   wrapper break between the comma and "ANYWHERE!" on narrow phones. */
+#hero-5 .hero-float-card .h5 strong {
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------------------
@@ -1130,6 +1185,9 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
     box-shadow: none;
     -webkit-border-radius: 0;
     border-radius: 0;
+    /* Slightly tighter than the 36px/32px desktop panel: the photo is the
+       surface here, so the copy can use more of the width. */
+    padding: 28px 24px;
     color: #ffffff;
     /* Inherited, so every child - kicker, headline, body - gets it for free. */
     text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
@@ -1163,6 +1221,22 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
     border-color: #ffffff;
     color: var(--color-primary, #3b5f1d);
   }
+
+  /* Callback link: the desktop green would vanish over the photo (there is no
+     white veil on phones), so it turns white and keeps its underline instead of
+     a colour change as the hover cue. */
+  #hero-5 .hero-callback-link {
+    color: #ffffff;
+  }
+
+  #hero-5 .hero-callback-link:hover {
+    color: #ffffff;
+    text-decoration-thickness: 2px;
+  }
+
+  #hero-5 .hero-callback-link:focus-visible {
+    outline-color: #ffffff;
+  }
 }
 
 /* No backdrop filter => no blur, so the veil alone has to carry the contrast.
@@ -1192,6 +1266,673 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
 @media (min-width: 768px) {
   #hero-5 .hero-float-card .consultation-btn--outline:not(:hover):not(:focus-visible) {
     background-color: rgba(255, 255, 255, 0.55);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   HERO BRIEF + "GET A CALL BACK" LINK (#hero-5)
+
+   The "Welcome to Healthpath" card that used to sit under the hero (pulled up
+   -120px over it) is gone: its copy now lives INSIDE the hero card as one short
+   block above the CTAs, so the homepage has a single upper area.
+
+   All of it is scoped under `#hero-5 .hero-float-card` because
+   `#hero-5 .hero-float-card p` (further up) paints every paragraph near-black
+   at a specificity of (1 id, 1 class, 1 type) - a bare `.hero-brief-book` would
+   lose the gold/white colour to it.
+
+   `#hero-5`'s own bottom padding is reset here as well: the 210px in style.css
+   (145/160px in responsive.css) only existed so the pulled-up card had room to
+   overlap. customStyle.css is imported last, so these win at the same
+   specificity - re-state per breakpoint, never leak into `#about-2` (AllAbout2
+   on /all still uses that section's styles).
+
+   The value is the blank card's overlap PLUS the gap below the panel:
+   72 + 32 = 104px here, 56 + 32 = 88px at 768-991.99, 64 + 32 = 96px at
+   <=767.98. The 32px is the visible band of photo that separates the float
+   panel's bottom edge from the card's top edge - keep it in sync with the
+   `#welcome-5` margins below.
+   --------------------------------------------------------------------------- */
+#hero-5 {
+  padding-bottom: 104px;
+}
+
+/* ---------------------------------------------------------------------------
+   WHITE CARD + FIND-DOCTOR SEARCH (#welcome-5)
+
+   The white "Welcome to Healthpath" card (Demo5About2) that used to sit under
+   the hero is replaced by this card at the same spot in the page; it now holds
+   the "Find the right doctor" block (`Demo5FindDoctor`). It overlaps the bottom
+   of the hero photo as deep as `#hero-5`'s bottom padding MINUS a 32px gap:
+   -72px here (padding 104), -56px at 768-991.99 (padding 88), -64px at
+   <=767.98 (padding 96). The 32px is what keeps a band of photo - and
+   therefore a visible gap - between the panel's bottom edge and the card's top
+   edge, so the panel no longer looks glued to the card and the card never
+   covers the panel or the "Get a Call back" link. The old card's -120px is
+   deliberately NOT reused: it went deeper than the padding, which is exactly
+   why the hero used to carry 210px of bottom padding to have room for it.
+
+   => If `#hero-5 { padding-bottom }` (just above) is ever retuned, retune these
+   three values with it (margin-top = padding - 32), or the card climbs into the
+   panel again.
+
+   The negative margin only raises the card over the photo; `margin-bottom`
+   below still controls the gap to "OUR HEALTHPATH EXPERTS" (that section has no
+   top padding), and `z-index` keeps the card above the photo it overlaps. The
+   page renders this card outside `AnimatedSection` so nothing creates a second
+   stacking context around it (see `pages/demo-5.js`).
+
+   The card used to be an empty shell with a fixed 220 / 200 / 180px height. It
+   now holds real content, so its height comes from that content and only the
+   padding is re-stated per breakpoint. It is scoped to `#welcome-5` on purpose:
+   `#about-2` and `.abox-2-holder` (style.css / responsive.css) still belong to
+   AllAbout2 on /all, and re-styling them here would change that page.
+   --------------------------------------------------------------------------- */
+#welcome-5 {
+  position: relative;
+  z-index: 1;
+  margin-top: -72px;
+  /* The section below has no top padding of its own, so without this the card
+     would end ~16px above "OUR HEALTHPATH EXPERTS". */
+  margin-bottom: 64px;
+}
+
+@media (min-width: 768px) and (max-width: 991.99px) {
+  #welcome-5 {
+    margin-top: -56px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  #welcome-5 {
+    margin-top: -64px;
+    margin-bottom: 44px;
+  }
+}
+
+#welcome-5 .welcome-card {
+  background-color: #ffffff;
+  border-radius: 10px;
+  /* `.abox-2-holder` has this shadow commented out because that card sat ON the
+     hero photo and needed no edge. It is on here: it separates the white card
+     from the white page below and reads as a drop shadow on the photo above. */
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1), 0 0 10px rgba(0, 0, 0, 0.06);
+  /* No fixed height any more: the card holds the "Find the right doctor" block
+     and has to grow with it (and with the suggestion dropdown, which is
+     absolutely positioned and therefore does not contribute height). */
+  padding: 26px 28px 24px;
+  position: relative;
+}
+
+/* Breakpoint re-statements - same specificity, so source order decides. */
+@media (min-width: 768px) and (max-width: 991.99px) {
+  #welcome-5 .welcome-card {
+    padding: 22px 22px 20px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  #welcome-5 .welcome-card {
+    padding: 18px 16px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   FIND-DOCTOR MODULE (#welcome-5 .find-doctor) - component: Demo5FindDoctor
+
+   The search block inside the white card: headline, one combobox, popular
+   chips, the CareMatch row. Everything is scoped to `#welcome-5` so `.btn`,
+   `h2` and form rules from style.css / responsive.css cannot leak in or out.
+
+   The suggestion list is absolutely positioned under the input: it must not add
+   height to the card (the card sits on the hero photo edge), so the card is the
+   positioning anchor and `z-index` here only has to beat the card's own content.
+   The card itself paints above the sections below because `#welcome-5` carries
+   `z-index: 1` - which is also why the page must not wrap this card in
+   `AnimatedSection` (a `transform` there would trap the dropdown in a new
+   stacking context and push it under "OUR HEALTHPATH EXPERTS").
+
+   The CareMatch dialog renders through a portal on <body>, so its `.find-doctor-
+   cm-*` rules are deliberately NOT scoped under `#welcome-5`.
+
+   Layout is CENTRED: headline, subtitle, search bar (still capped at 760px),
+   chips and the CareMatch block all sit on the card's centre line. Three things
+   are left left-aligned on purpose, because centred text there reads as a bug:
+   the typed query (`.find-doctor-input`), the suggestion rows (`.find-doctor-
+   option`, they are a list, not a paragraph) and the CareMatch dialog.
+   --------------------------------------------------------------------------- */
+#welcome-5 .find-doctor {
+  position: relative;
+  /* Centres the headline and subtitle; `.find-doctor-head` has no rules of its
+     own, so nothing overrides it. Block children need their own centring below:
+     the form (max-width + auto margins), the chip row (flex justify-content). */
+  text-align: center;
+}
+
+#welcome-5 .find-doctor-title {
+  /* 2rem = the step between the hero strip's <h1> label (1.75rem) and the page's
+     real section headings (2.5rem), so the card's headline stays subordinate to
+     "OUR HEALTHPATH EXPERTS" below. The phone rule scales it to 1.75rem, which is
+     24.5px there because `responsive.css` drops the root to 14px under 575px. */
+  font-size: 2rem;
+  line-height: 1.3;
+  font-weight: 700;
+  /* Brand green, same token as the hero h3 - the fallback hex is only for the
+     (never-shipped) case where globals.css has not loaded. */
+  color: var(--color-primary, #3b5f1d);
+  margin: 0 0 6px;
+}
+
+#welcome-5 .find-doctor-sub {
+  font-size: 0.875rem;
+  color: #6b7280;
+  /* `auto` (not `0`) horizontally: the subtitle is centred text, so it is capped
+     short of the 760px bar to keep it on ~one line instead of one long ribbon.
+     The phone rule below only retunes `margin-bottom`, which keeps these autos. */
+  max-width: 620px;
+  margin: 0 auto 16px;
+}
+
+/* --- Search bar ------------------------------------------------------------ */
+#welcome-5 .find-doctor-form {
+  position: relative;
+  /* Capped and centred; the suggestion dropdown is `left:0; right:0` of this
+     element, so it inherits both the width and the centring. */
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+#welcome-5 .find-doctor-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 14px;
+  background-color: #ffffff;
+  border: 1px solid #d8dde3;
+  border-radius: 8px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#welcome-5 .find-doctor-field:focus-within {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(59, 95, 29, 0.12);
+}
+
+#welcome-5 .find-doctor-field-icon {
+  flex: 0 0 auto;
+  font-size: 1.15rem;
+  color: var(--color-primary);
+}
+
+#welcome-5 .find-doctor-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 12px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  color: #22262b;
+}
+
+#welcome-5 .find-doctor-input::placeholder {
+  color: #9aa1a9;
+}
+
+#welcome-5 .find-doctor-submit {
+  flex: 0 0 auto;
+  align-self: stretch;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 0 7px 7px 0;
+  background-color: var(--color-primary);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#welcome-5 .find-doctor-submit:hover,
+#welcome-5 .find-doctor-submit:focus-visible {
+  background-color: #2f4d17;
+}
+
+/* --- Suggestions ----------------------------------------------------------- */
+#welcome-5 .find-doctor-suggestions {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 6px;
+  max-height: 280px;
+  overflow-y: auto;
+  list-style: none;
+  background-color: #ffffff;
+  border: 1px solid #e3e7ec;
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+}
+
+#welcome-5 .find-doctor-suggestions li {
+  margin: 0;
+}
+
+#welcome-5 .find-doctor-option {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  font-size: 0.9rem;
+  color: #22262b;
+  cursor: pointer;
+}
+
+#welcome-5 .find-doctor-option.is-active,
+#welcome-5 .find-doctor-option:hover {
+  background-color: #f2f6ee;
+}
+
+#welcome-5 .find-doctor-option-label {
+  font-weight: 600;
+}
+
+#welcome-5 .find-doctor-option-kind {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+#welcome-5 .find-doctor-empty {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+  color: #b45309;
+}
+
+#welcome-5 .find-doctor-empty-link {
+  color: var(--color-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* --- Popular searches ------------------------------------------------------ */
+#welcome-5 .find-doctor-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  /* "Popular:" + chips stay on the card's centre line and wrap from the middle. */
+  justify-content: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+#welcome-5 .find-doctor-chips-label {
+  font-size: 0.95rem;
+  color: #6b7280;
+  margin-right: 2px;
+}
+
+#welcome-5 .find-doctor-chip {
+  /* Pill height is padding + 0.95rem * 1.25 line-height, i.e. ~37px on a 16px
+     root and ~33px on the 14px phone root - large enough to read as a tappable
+     pill without competing with the search button. */
+  padding: 9px 18px;
+  border: 1px solid #dde2e8;
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: #3f4650;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+#welcome-5 .find-doctor-chip:hover,
+#welcome-5 .find-doctor-chip:focus-visible {
+  border-color: var(--color-primary);
+  background-color: #f4f8f0;
+  color: var(--color-primary);
+}
+
+/* --- CareMatch row --------------------------------------------------------- */
+/* Stacked and centred (not copy-left / CTA-right): the rest of the block is on
+   the centre line, so a `space-between` row underneath it read as misaligned.
+   This is also the layout the phone breakpoint already needed, so the phone rule
+   below is now just the full-width CTA. */
+#welcome-5 .find-doctor-carematch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px dashed #e3e7ec;
+}
+
+#welcome-5 .find-doctor-carematch-title {
+  margin: 0 0 2px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #22262b;
+}
+
+#welcome-5 .find-doctor-carematch-body {
+  /* Wide enough for the sentence to sit on ONE line at desktop (measured 824px
+     EN / 808px HI at 0.95rem) while still staying well inside the 1110px card,
+     so it never stretches edge to edge. Tablet/phone wrap naturally. */
+  max-width: 880px;
+  margin: 0 auto;
+  font-size: 0.95rem;
+  color: #6b7280;
+}
+
+#welcome-5 .find-doctor-carematch-cta {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  padding: 13px 24px;
+  border: 0;
+  border-radius: 999px;
+  background-color: var(--color-secondary);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+#welcome-5 .find-doctor-carematch-cta svg {
+  font-size: 1.25rem;
+}
+
+#welcome-5 .find-doctor-carematch-cta:hover,
+#welcome-5 .find-doctor-carematch-cta:focus-visible {
+  background-color: #7a5c2e;
+}
+
+/* --- CareMatch dialog (portal on <body>, so not scoped) --------------------- */
+.find-doctor-cm-intro {
+  margin: 0 0 14px;
+  font-size: 0.875rem;
+  color: #6b7280;
+}
+
+.find-doctor-cm-rows {
+  display: grid;
+  gap: 8px;
+}
+
+.find-doctor-cm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #e3e7ec;
+  border-radius: 10px;
+  background-color: #ffffff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.find-doctor-cm-row-label {
+  flex: 1 1 auto;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #22262b;
+}
+
+.find-doctor-cm-row-meta {
+  flex: 0 0 auto;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+.find-doctor-cm-row svg {
+  flex: 0 0 auto;
+  font-size: 1.1rem;
+  color: var(--color-primary);
+}
+
+.find-doctor-cm-row:hover,
+.find-doctor-cm-row:focus-visible {
+  border-color: var(--color-primary);
+  background-color: #f4f8f0;
+}
+
+.find-doctor-cm-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.find-doctor-cm-action {
+  display: inline-flex;
+  flex: 1 1 140px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 1px solid var(--color-primary);
+  border-radius: 999px;
+  background-color: #ffffff;
+  color: var(--color-primary);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.find-doctor-cm-action.is-whatsapp {
+  border-color: #25d366;
+  color: #128c48;
+}
+
+.find-doctor-cm-action svg {
+  font-size: 1.05rem;
+}
+
+/* --- Phones ----------------------------------------------------------------- */
+@media (max-width: 767.98px) {
+  #welcome-5 .find-doctor-title {
+    /* `responsive.css` drops the root to 14px under 575px, so this is 24.5px, not
+       the 28px a 1.75rem would be on a 16px root - keep rems here so the heading
+       still tracks that global phone scale. */
+    font-size: 1.75rem;
+  }
+
+  #welcome-5 .find-doctor-sub {
+    margin-bottom: 12px;
+  }
+
+  #welcome-5 .find-doctor-field {
+    gap: 8px;
+    padding-left: 11px;
+  }
+
+  #welcome-5 .find-doctor-submit {
+    padding: 0 14px;
+    font-size: 0.8rem;
+  }
+
+  #welcome-5 .find-doctor-chip {
+    padding: 9px 14px;
+    font-size: 0.9rem;
+  }
+
+  /* The CareMatch block is already stacked and centred at every width; on phones
+     the CTA only goes full width for a bigger tap target. */
+  #welcome-5 .find-doctor-carematch {
+    align-items: stretch;
+  }
+
+  #welcome-5 .find-doctor-carematch-cta {
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #welcome-5 .find-doctor-field,
+  #welcome-5 .find-doctor-submit,
+  #welcome-5 .find-doctor-chip,
+  #welcome-5 .find-doctor-carematch-cta,
+  .find-doctor-cm-row {
+    transition: none;
+  }
+}
+
+#hero-5 .hero-float-card .hero-brief {
+  margin: 6px 0 16px;
+  max-width: 100%;
+}
+
+#hero-5 .hero-float-card .hero-brief p {
+  margin-bottom: 0;
+}
+
+#hero-5 .hero-float-card .hero-brief-title,
+#hero-5 .hero-float-card .hero-brief-body,
+#hero-5 .hero-float-card .hero-brief-hours {
+  color: #010101;
+}
+
+/* This block is the hero's reading copy, so it runs slightly larger than the
+   panel's original 15px: 1.15 title / 1.05 sentence, with the booking line and
+   hours at 1.05/1rem (see below). Only two weights remain: 700 for the two
+   "headings", 400 for the sentence and 600 for the hours so it sits back from
+   the booking line. */
+#hero-5 .hero-float-card .hero-brief-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+#hero-5 .hero-float-card .hero-brief-body {
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+/* Gold is the brand's "this is the action" colour - same as the pricing and
+   booking lines elsewhere. The booking line and the hours are the start of the
+   action group (they continue into the centred CTAs and the callback link), so
+   they are centred and set a notch larger than the intro above them. */
+#hero-5 .hero-float-card .hero-brief-book {
+  color: var(--color-secondary, #916f38);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: center;
+  margin-top: 12px;
+}
+
+#hero-5 .hero-float-card .hero-brief-hours {
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  margin-top: 4px;
+}
+
+/* The callback link closes the same action group, so it is a centred row of its
+   own rather than an inline-block hanging off the left edge. `display: block`
+   + `width: 100%` gives the button the full row to centre its label in; the
+   underline is text-level, so it follows the label, not the row. */
+#hero-5 .hero-float-card .hero-callback-link {
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 1rem;
+  margin-top: 12px;
+}
+
+/* The strip label is an <h1> now (it used to be a plain `div.h2`). style.css
+   paints every bare <h1> #222, and `.white-color` only whitelists h2-h6 - so
+   without this the label turns near-black on the green strip. It is also sized
+   here instead of keeping Bootstrap's `.h2` (32px): a 32px tab was the tallest
+   thing in the block and pushed everything down. 1.75rem = 28px on desktop and
+   24.5px on phones (the site drops the root to 14px under 768px) - large enough
+   to read as the block's label, still one line in both languages inside the
+   column. No uppercase - the label is a sentence in English and Devanagari has
+   no case. */
+#hero-5 .hero-5-strip h1 {
+  color: #ffffff;
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+}
+
+/* Small text link, not a third button: it sits under the solid CTA pair and
+   must stay clearly secondary. Reset the native button chrome (it opens a
+   dialog, so it is a real <button>, not an <a>). */
+.hero-callback-link {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary, #3b5f1d);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.hero-callback-link:hover {
+  color: #2c4715;
+}
+
+.hero-callback-link:focus-visible {
+  outline: 3px solid var(--color-secondary); /* company gold */
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+/* Phones: the brief's gold + near-black pair is unreadable over the photo (no
+   white veil there), so every line turns white. Must come AFTER the desktop
+   colour rules above - same specificity, so source order decides. */
+@media (max-width: 767.98px) {
+  #hero-5 .hero-float-card .hero-brief-title,
+  #hero-5 .hero-float-card .hero-brief-body,
+  #hero-5 .hero-float-card .hero-brief-book,
+  #hero-5 .hero-float-card .hero-brief-hours {
+    color: #ffffff;
+  }
+}
+
+/* Breakpoint re-statements of the hero's bottom padding (see the block above). */
+@media (min-width: 768px) and (max-width: 991.99px) {
+  #hero-5 {
+    padding-bottom: 88px;
+  }
+}
+
+@media (min-width: 576px) and (max-width: 767.99px) {
+  #hero-5 {
+    padding-bottom: 96px;
+  }
+}
+
+@media (max-width: 575px) {
+  #hero-5 {
+    padding-bottom: 96px;
   }
 }
 
@@ -2181,6 +2922,99 @@ h2.steelblue-color,
   }
 }
 
+/* Header strip (Header1): both customer-care numbers are live on call AND
+   WhatsApp. One line only: the number is the tel: link (single call glyph) and a
+   green WhatsApp chip sits beside each number, so both channels are visible and
+   clickable for both numbers. Scoped to .headertopleft so Header2-6 and
+   LabTestLandingPageHeader keep their own .address styling. */
+.headertopleft .address.header-contact-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 12px;
+  line-height: 40px;
+  overflow: hidden;
+}
+
+/* One number + its WhatsApp chip. `.address span` sets line-height:40px /
+   margin-right:9px on spans, so both are neutralised here. */
+.headertopleft .address.header-contact-row .header-contact-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  line-height: 40px;
+  margin-right: 0;
+  font-size: 16px;
+  white-space: nowrap;
+}
+
+.headertopleft .address.header-contact-row .header-contact-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #fff;
+  font-size: 16px;
+  line-height: 40px;
+  padding: 0 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease;
+}
+
+.headertopleft .address.header-contact-row .header-contact-number:hover,
+.headertopleft .address.header-contact-row .header-contact-number:focus-visible {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.16);
+  text-decoration: underline;
+}
+
+.headertopleft .address.header-contact-row .header-contact-icon {
+  font-size: 14px;
+}
+
+/* WhatsApp chip: solid white pill on the dark strip, green glyph/label. */
+.headertopleft .address.header-contact-row .header-contact-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #ffffff;
+  color: #0f7a3d;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 20px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.headertopleft .address.header-contact-row .header-contact-wa:hover,
+.headertopleft .address.header-contact-row .header-contact-wa:focus-visible {
+  background: #eaf7ef;
+  color: #0b5c2e;
+  text-decoration: underline;
+  box-shadow: 0 0 0 2px rgba(37, 211, 102, 0.55);
+}
+
+.headertopleft .address.header-contact-row .header-contact-wa-label {
+  font-size: 11px;
+  line-height: 20px;
+  margin-right: 0;
+  color: inherit;
+}
+
+/* 992-1099px: the left half of the strip is ~465px, so drop the chip label and
+   keep the WhatsApp glyph (title/aria-label still announce the action). */
+@media only screen and (min-width: 992px) and (max-width: 1099px) {
+  .headertopleft .address.header-contact-row .header-contact-wa-label {
+    display: none;
+  }
+
+  .headertopleft .address.header-contact-row {
+    gap: 8px;
+  }
+}
+
 /* Screen reader only - for SEO H1 tags */
 .sr-only {
   position: absolute;
@@ -2193,3 +3027,140 @@ h2.steelblue-color,
   white-space: nowrap;
   border-width: 0;
 }
+
+/* "Why Choose Us" -> Easy Accessible card: one helpline number per row, at a
+   size slightly larger than the card copy. The rows are plain inline spans with
+   `white-space: nowrap`, so a number can never split ("+91 84485" / "59925") and
+   the sentence's closing punctuation still sits right after the last number.
+   The row is xs=12 / sm=6 / xl=3, i.e. a quarter-width cell only from 1200px up,
+   where a single number (~115px) has plenty of room. */
+.benefit-phones {
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.benefit-phones > span {
+  white-space: nowrap;
+}
+
+/* Footer 4 (the global footer): tighter vertical rhythm + one shared gutter for
+   the "Reach us" rows. Font sizes stay on the template scale - this pass only
+   removes dead space (the template's own `.demo .footer` in public/demo/style.css
+   sets 80px / 60px padding) and lines the contact icons up with their text.
+   `#page` is needed because customStyle.css is imported last but the padding
+   comes from a two-class selector in demo/style.css. */
+#page .hp-footer {
+  padding-top: 48px;
+  padding-bottom: 28px;
+}
+
+@media (max-width: 767.98px) {
+  #page .hp-footer {
+    padding-top: 32px;
+    padding-bottom: 24px;
+  }
+}
+
+/* Clearance so the floating WhatsApp / call buttons and the language pill (fixed
+   bottom-right on every page) never cover the copyright line once the page is
+   scrolled all the way down - they used to sit on top of it. */
+#page .hp-footer .bottom-footer {
+  margin-top: 12px;
+  padding-top: 20px;
+  padding-bottom: 72px;
+}
+
+/* Icon + text share one gutter: `flex-start` keeps a 2-3 line address beside the
+   pin instead of under it, and `gap` makes the pin (24px), mail and phone icons
+   (20px) all start their text at the same x position. */
+.hp-footer-line {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hp-footer-line svg {
+  flex: 0 0 auto;
+  margin-top: 4px;
+}
+
+.hp-footer-line a,
+a.hp-footer-line {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.hp-footer-line:hover,
+a.hp-footer-line:focus {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.hp-footer-line--button {
+  cursor: pointer;
+}
+
+/* Two helplines, one per row - a single string used to wrap as
+   "…59925 / +91" + "78959 59925". */
+.hp-footer-phones > span {
+  display: block;
+  white-space: nowrap;
+}
+
+/* Socials stay on one row at every width (they used to stack below 768px,
+   because each icon sat in its own `md` column). */
+.hp-footer-socials {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* Typography / rhythm pass (colors untouched): the old markup set every text
+   block to bold 20px inline, which read tense. These classes keep the exact
+   same white-on-dark palette but calm the scale, weight and line-height so
+   the footer feels reassuring rather than shouty. */
+.hp-footer-tagline {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.6;
+  letter-spacing: 0.2px;
+}
+
+.hp-footer-tagline--last {
+  font-weight: 400;
+  opacity: 0.92;
+}
+
+.hp-footer-contact {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
+.hp-footer-contact b {
+  font-weight: 600;
+}
+
+.hp-footer-hours {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.75;
+}
+
+/* Section titles: replaces the old `<u>` underline with a small, evenly
+   spaced label plus a thin rule on the brand accent tone. */
+.hp-footer-heading {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(145, 111, 56, 0.55); /* --color-secondary */
+}
+
+

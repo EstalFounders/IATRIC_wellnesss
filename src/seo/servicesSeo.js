@@ -156,7 +156,7 @@ export const SERVICE_SEO = [
     h1: "Psychiatry & Mental Health Support",
     title: "Online Psychiatrist Consultation for Anxiety | HealthPath",
     description:
-      "Consult a psychiatrist online for anxiety, depression, stress, sleep problems and addiction. Confidential video consultations with prescription support.",
+      "Consult a psychiatrist online for anxiety, depression, stress, sleep problems and addiction. Confidential video consultations with medical advice support.",
     keywords:
       "psychiatrist, online psychiatrist, mental health consultation, anxiety treatment, depression help",
   },
@@ -313,7 +313,7 @@ export const SERVICE_SEO = [
     title:
       "Home Care Services in Gurgaon | Doctor Visit, Nursing & Physiotherapy at Home | HealthPath",
     description:
-      "Home care from HealthPath brings doctor home visits, nursing, physiotherapy, medicine delivery, lab sample collection, GDA attendants, medical equipment and family support to your door.",
+      "Home care from HealthPath brings doctor home visits, nursing, physiotherapy, lab sample collection, GDA attendants, medical equipment and family support to your door.",
     keywords:
       "home care services, doctor home visit, nursing at home, physiotherapy at home, GDA attendant",
   },

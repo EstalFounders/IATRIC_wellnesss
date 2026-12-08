@@ -4,13 +4,11 @@ import { api } from "../../constant";
 import styles from "./css/marketingPanel.module.css";
 import MarketingShell from "./MarketingShell";
 import SEOKeywordsCard from "./SEOKeywordsCard";
-import PopupBannerCard from "./banner/HomepageBannerCard";
 import BlogManagementCard from "./BlogManagementCard";
 
-// Local render order for the three modules; live status comes from the guarded API.
+// Local render order for the two modules; live status comes from the guarded API.
 const BLOCKS = [
   { id: "seo-keywords", Component: SEOKeywordsCard },
-  { id: "popup-banner", Component: PopupBannerCard },
   { id: "blog-management", Component: BlogManagementCard },
 ];
 
@@ -45,7 +43,7 @@ const MarketingDashboard = () => {
   return (
     <MarketingShell
       title="Marketing dashboard"
-      subtitle="Three modules are scaffolded below. Phase 1 covers authentication and navigation; each module's features arrive in the next phases."
+      subtitle="Two modules are scaffolded below. Phase 1 covers authentication and navigation; each module's features arrive in the next phases."
     >
       {moduleError && <div className={styles.notice}>{moduleError}</div>}
 

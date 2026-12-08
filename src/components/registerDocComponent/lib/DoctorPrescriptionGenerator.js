@@ -1056,7 +1056,7 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
           >
             <span>
               <AiOutlineGlobal size={23} />
-              www.healthpath.co.in
+              healthpath.co.in
             </span>
             <span>
               <MdEmail size={23} /> customercare@healthpath.co.in

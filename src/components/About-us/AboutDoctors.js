@@ -4,6 +4,7 @@ import { useDoctors } from "../../customUtils/useDoctors";
 import { serviceDetailsPath } from "../../customUtils/serviceLinks";
 import DoctorCard from "../Common/DoctorCard";
 import { useLanguage } from "../../i18n/LanguageContext";
+import { contact_nos } from "../../constant";
 import styles from "./css/AboutUs.module.css";
 
 /**
@@ -41,7 +42,11 @@ const AboutDoctors = () => {
             ))}
           </div>
         ) : (
-          !isLoading && <p className={styles.teamNote}>{t("about.team.empty")}</p>
+          !isLoading && (
+            <p className={styles.teamNote}>
+              {t("about.team.empty", "", { phones: contact_nos })}
+            </p>
+          )
         )}
 
         <div className={styles.teamFoot}>

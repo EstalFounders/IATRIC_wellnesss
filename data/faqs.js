@@ -19,7 +19,7 @@ import { canonicalServiceKey } from "../src/customUtils/serviceKeys";
  */
 export const faqIntro = {
   heading: "Frequently Asked Questions",
-  text: "Everything you need to know about HealthPath - booking a doctor consultation, our medical specialities, home nursing and home care, physiotherapy, lab tests, medicine delivery, corporate healthcare and health check-up camps. Can't find your answer? Our care desk is happy to help.",
+  text: "Everything you need to know about HealthPath - booking a doctor consultation, our medical specialities, home nursing and home care, physiotherapy, lab tests, corporate healthcare and health check-up camps. Can't find your answer? Our care desk is happy to help.",
 };
 
 export const faqGroups = [
@@ -39,22 +39,27 @@ export const faqGroups = [
       {
         question: "What are your working hours?",
         answer:
-          "Doctors and our care desk are available from 7:00 AM to 10:00 PM, all 7 days a week, including Sundays and public holidays. Home visits, nursing, physiotherapy, lab sample collection and medicine delivery run in the same window.",
+          "Doctors and our care desk are available from 7:00 AM to 10:00 PM, all 7 days a week, including Sundays and public holidays. Home visits, nursing, physiotherapy and lab sample collection run in the same window. Online booking itself is open 24 hours a day.",
+      },
+      {
+        question: "Can I book an appointment outside your working hours?",
+        answer:
+          "Yes. Online booking on this website is open 24 hours a day, all year round, so you can reserve any future slot at any hour - including nights, Sundays and public holidays - and we confirm it during working hours. Our care desk and doctors answer calls and WhatsApp, and carry out visits, from 7:00 AM to 10:00 PM, all 7 days.",
       },
       {
         question: "Which services does HealthPath provide?",
         answer:
-          "Online (audio and video) and in-clinic doctor consultations across 11 medical specialities, nursing care and home care at home, physiotherapy, home lab sample collection and diagnostics, medicine delivery, corporate healthcare and OHC programmes, and pan-India health check-up camps.",
+          "Online (audio and video) and in-clinic doctor consultations across 11 medical specialities, nursing care and home care at home, physiotherapy, home lab sample collection and diagnostics, corporate healthcare and OHC programmes, and pan-India health check-up camps.",
       },
       {
         question: "Where are your services available?",
         answer:
-          "Online consultations are available anywhere in India. Home-based services - doctor visits, nursing, physiotherapy, lab sample collection and medicine delivery - cover Gurgaon and Delhi NCR, while corporate healthcare and health check-up camps are delivered pan-India. Share your pin code and we will confirm availability for your address.",
+          "Online consultations are available anywhere in India. Home-based services - doctor visits, nursing, physiotherapy and lab sample collection - cover Gurgaon and Delhi NCR, while corporate healthcare and health check-up camps are delivered pan-India. Share your pin code and we will confirm availability for your address.",
       },
       {
         question: "How do I pay for a service?",
         answer:
-          "Consultations, home visits, lab tests and medicine orders can be paid online at the time of booking using UPI, credit or debit card and net banking. Corporate contracts and health camps are invoiced separately against a consolidated quotation.",
+          "Consultations, home visits and lab tests can be paid online at the time of booking using UPI, credit or debit card and net banking. Corporate contracts and health camps are invoiced separately against a consolidated quotation.",
       },
       {
         question: "Can I cancel or reschedule a booking?",
@@ -76,7 +81,7 @@ export const faqGroups = [
         question:
           "What is the difference between an audio, a video and an in-clinic consultation?",
         answer:
-          "An audio consultation is a phone call with the doctor, a video consultation is a face-to-face call on your phone or laptop, and an in-clinic consultation is a physical visit at the clinic. All three give you the same medical advice and a digital prescription - choose whichever is most convenient.",
+          "An audio consultation is a phone call with the doctor, a video consultation is a face-to-face call on your phone or laptop, and an in-clinic consultation is a physical visit at the clinic. All three give you the same medical advice, delivered digitally - choose whichever is most convenient.",
       },
       {
         question: "Do I need to install an app for an online consultation?",
@@ -84,9 +89,9 @@ export const faqGroups = [
           "No. Online consultations run in your browser - we send you a secure joining link before your slot. You only need a stable internet connection and, for a video consultation, a working camera and microphone.",
       },
       {
-        question: "How soon do I get my prescription?",
+        question: "How soon do I get my medical advice?",
         answer:
-          "The doctor issues a digital prescription at the end of your consultation, so you can download it immediately from your account or from the link we send you. You can then have the medicines delivered home or collect them from a pharmacy.",
+          "The doctor shares digital medical advice at the end of your consultation, so you can download it immediately from your account or from the link we send you. You can then have it dispensed at a pharmacy of your choice.",
       },
       {
         question: "Can I choose a specific doctor or speciality?",
@@ -96,7 +101,7 @@ export const faqGroups = [
       {
         question: "Can I take a follow-up for the same health problem?",
         answer:
-          "Yes. A follow-up consultation lets the doctor review your progress against the earlier prescription and adjust your treatment. Book a follow-up slot and mention your previous consultation so the doctor can pull up your history.",
+          "Yes. A follow-up consultation lets the doctor review your progress against the earlier medical advice and adjust your treatment. Book a follow-up slot and mention your previous consultation so the doctor can pull up your history.",
       },
     ],
   },
@@ -119,9 +124,9 @@ export const faqGroups = [
       },
       {
         question:
-          "Can I get a prescription for long-term medicines such as BP or diabetes tablets?",
+          "Can I get medical advice for long-term medicines such as BP or diabetes tablets?",
         answer:
-          "Yes. Our physicians manage blood pressure, diabetes, thyroid and cholesterol, review your reports, adjust doses and issue prescriptions. For stable long-term medication you can also request a repeat prescription during an online consultation.",
+          "Yes. Our physicians manage blood pressure, diabetes, thyroid and cholesterol, review your reports, adjust doses and share medical advice. For stable long-term medication you can also request a follow-up online consultation.",
       },
     ],
   },
@@ -265,7 +270,7 @@ export const faqGroups = [
       {
         question: "Can psychiatry consultations and medication be managed online?",
         answer:
-          "Yes. Online psychiatric consultations work well for counselling, initial assessment and regular medication review, and prescriptions are issued digitally. If a physical examination or admission is ever needed, the psychiatrist guides you to in-person care.",
+          "Yes. Online psychiatric consultations work well for counselling, initial assessment and regular medication review, and medical advice is shared digitally. If a physical examination or admission is ever needed, the psychiatrist guides you to in-person care.",
       },
     ],
   },
@@ -358,7 +363,7 @@ export const faqGroups = [
       {
         question: "Do your nurses give injections, IV drips and dressings at home?",
         answer:
-          "Yes. Certified nurses administer injections, set up IV drips and infusions, and carry out routine and post-operative dressings at home using sterile, single-use consumables and a doctor's prescription wherever one is required.",
+          "Yes. Certified nurses administer injections, set up IV drips and infusions, and carry out routine and post-operative dressings at home using sterile, single-use consumables and a doctor's medical advice wherever one is required.",
       },
       {
         question: "Can I book a nurse for elderly or post-operative care?",
@@ -384,72 +389,17 @@ export const faqGroups = [
       {
         question: "What is included in a home care visit?",
         answer:
-          "A home care visit covers a doctor's or nurse's assessment at your home, treatment and prescriptions as needed, vitals and monitoring, and guidance for the family on medicines, diet and warning signs. Add-on services such as physiotherapy, lab sample collection and medical equipment can be combined in one plan.",
+          "A home care visit covers a doctor's or nurse's assessment at your home, treatment and medical advice as needed, vitals and monitoring, and guidance for the family on medicines, diet and warning signs. Add-on services such as physiotherapy, lab sample collection and medical equipment can be combined in one plan.",
       },
       {
         question: "Can a doctor visit my home?",
         answer:
-          "Yes. You can book a doctor home visit for fever, body ache, elderly patients, a post-operative review or mobility issues. The doctor arrives with the required kit and issues a prescription on the spot, in Gurgaon and Delhi NCR.",
+          "Yes. You can book a doctor home visit for fever, body ache, elderly patients, a post-operative review or mobility issues. The doctor arrives with the required kit and shares medical advice on the spot, in Gurgaon and Delhi NCR.",
       },
       {
         question: "Do you also provide attendants and medical equipment at home?",
         answer:
           "Yes. Along with doctors and nurses we arrange trained caretakers and GDA attendants, physiotherapy and nursing shifts, and basic medical equipment such as hospital beds, oxygen concentrators, wheelchairs and nebulisers on request. Share your requirement and we will quote for the combination you need.",
-      },
-    ],
-  },
-  {
-    title: "Lab Tests & Diagnostics",
-    service: [
-      "lab-test",
-      "Lab Tests & Diagnostics",
-      "Lab Tests",
-      "Labtest",
-      "Lab Investigation",
-      "Blood Test & Diagnostics",
-      "Diagnostics",
-    ],
-    items: [
-      {
-        question: "Do you collect blood samples at home?",
-        answer:
-          "Yes. Book a lab test online and a trained phlebotomist reaches your address at the slot you choose, with sterile single-use collection material. Home sample collection is available in Gurgaon and Delhi NCR, and you can also use a partner lab.",
-      },
-      {
-        question: "How soon will I receive my reports?",
-        answer:
-          "Most routine reports are ready the same day or within 24 hours, and specialised tests take 24 to 72 hours. Reports are delivered digitally with normal and abnormal values flagged, and you can discuss them with a doctor in a follow-up consultation.",
-      },
-      {
-        question: "Do I need to fast before my blood test?",
-        answer:
-          "Some tests, such as fasting blood sugar and lipid profile, need 8 to 12 hours of fasting, while most others do not. The test details in your booking show whether fasting applies, and our care desk confirms it before your sample collection.",
-      },
-      {
-        question: "Can I consult a doctor about my lab reports?",
-        answer:
-          "Yes. Once your reports are out you can book a follow-up or online consultation and the doctor will explain the values, compare them with your earlier reports and advise whether any treatment or repeat test is required.",
-      },
-    ],
-  },
-  {
-    title: "Medicine Delivery",
-    service: ["medicine-delivery", "Medicine Delivery", "Medicine", "Pharmacy"],
-    items: [
-      {
-        question: "Do you deliver medicines to my home?",
-        answer:
-          "Yes. Share or upload your prescription and our pharmacy team dispenses the medicines and delivers them to your address in Gurgaon and Delhi NCR, so you do not have to step out for a refill.",
-      },
-      {
-        question: "Are the medicines genuine?",
-        answer:
-          "Yes. Medicines are dispensed by a licensed pharmacy from verified suppliers and are checked batch-wise before dispatch, with a proper invoice and batch details so you can always trace what you received.",
-      },
-      {
-        question: "How long does medicine delivery take?",
-        answer:
-          "Orders placed during working hours are usually delivered the same day, and later orders arrive the next day. For a one-off urgent medicine our care desk will tell you the earliest possible delivery time before you place the order.",
       },
     ],
   },

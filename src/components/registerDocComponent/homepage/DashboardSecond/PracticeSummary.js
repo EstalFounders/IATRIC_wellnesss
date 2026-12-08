@@ -12,10 +12,9 @@
 import React from "react";
 import { useRouter } from "next/router";
 import { FaFileContract } from "react-icons/fa";
-import { convertDateIntoTime } from "../../../../helper";
 import { formatConsultationTypePrices } from "../../../../utils/consultationFee";
 import { formatWorkDaysLabel } from "../../../../customUtils/workDays";
-import { formatWeeklyAvailability } from "../../../../customUtils/weeklyAvailability";
+import { formatDoctorAvailability } from "../../../../customUtils/weeklyAvailability";
 import styles from "../../css/HomePage.module.css";
 
 const CONTRACT_ROUTE = "/registerDoc/contract";
@@ -34,15 +33,9 @@ const formatDay = (value) => {
   });
 };
 
-/** Both slot bounds are full Dates; only the clock part is meaningful. */
+/** Display configured IST wall-clock hours, including legacy UTC-clock fields. */
 const formatSlotWindow = (doctor) => {
-  if (doctor.weeklyAvailability?.length) return formatWeeklyAvailability(doctor.weeklyAvailability);
-  const from = doctor.slotStartTime
-    ? convertDateIntoTime(doctor.slotStartTime)
-    : "";
-  const to = doctor.slotEndTime ? convertDateIntoTime(doctor.slotEndTime) : "";
-  if (!from && !to) return "";
-  return `${from || "?"} – ${to || "?"}`;
+  return formatDoctorAvailability(doctor);
 };
 
 const PracticeSummary = ({ doctor }) => {

@@ -641,7 +641,15 @@ const ConsultationFeedbackPage = ({ initialBookingId = "" }) => {
                   <div className={styles.actions}>
                     <p className={styles.privacyNote}>
                       Your feedback is shared with the doctor and our care team
-                      only. It never changes your booking or prescription.
+                      only. It never changes your booking or medical advice. See
+                      our{" "}
+                      <Link
+                        href="/privacy-policy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Privacy Policy ↗
+                      </Link>
                     </p>
                     <button
                       type="submit"

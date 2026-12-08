@@ -25,16 +25,15 @@ import {
   FaHeadset,
   FaPen,
 } from "react-icons/fa";
-import { api, staff_support_email, staff_support_no } from "../../../constant";
+import { api, staff_support_email, staff_support_no, staff_support_no_digits } from "../../../constant";
 import { fetchAllDoctors } from "../../../store/slices/bookingWebsite/allDoctorsPageSlice";
-import { convertDateIntoTime } from "../../../helper";
 import {
   formatEducationTrainingLabel,
   parseEducationTraining,
 } from "../../../customUtils/educationTraining";
 import { formatLanguagesLabel } from "../../../customUtils/languages";
 import { formatWorkDaysLabel } from "../../../customUtils/workDays";
-import { formatWeeklyAvailability } from "../../../customUtils/weeklyAvailability";
+import { formatDoctorAvailability } from "../../../customUtils/weeklyAvailability";
 import { formatWorkExperienceLabel } from "../../../customUtils/workExperience";
 import { doctorDisplayName } from "../../../utils/doctorName";
 import { consultationTypeNames, formatConsultationTypePrices } from "../../../utils/consultationFee";
@@ -61,13 +60,9 @@ const formatDay = (value) => {
   });
 };
 
-/** Both slot bounds are full Dates; only the clock part is meaningful. */
+/** Display configured IST wall-clock hours, including legacy UTC-clock fields. */
 const formatSlotWindow = (doctor) => {
-  if (doctor.weeklyAvailability?.length) return formatWeeklyAvailability(doctor.weeklyAvailability);
-  const from = doctor.slotStartTime ? convertDateIntoTime(doctor.slotStartTime) : "";
-  const to = doctor.slotEndTime ? convertDateIntoTime(doctor.slotEndTime) : "";
-  if (!from && !to) return "";
-  return `${from || "?"} – ${to || "?"}`;
+  return formatDoctorAvailability(doctor);
 };
 
 const formatShare = (value) => {
@@ -398,7 +393,7 @@ const DoctorContractPage = () => {
           </a>
           {"  ·  "}
           <a
-            href={`tel:${staff_support_no.replace(/\s+/g, "")}`}
+            href={`tel:${staff_support_no_digits}`}
             style={{ color: "#3b5f1d", fontWeight: 600 }}
           >
             {staff_support_no}

@@ -13,7 +13,7 @@ const HomeFooter = () => {
               </a>
             </p>
             <p>
-              © {new Date().getFullYear()} <span>MedService.</span> All Rights
+              © {new Date().getFullYear()} <span>HealthPath.</span> All Rights
               Reserved
             </p>
           </div>

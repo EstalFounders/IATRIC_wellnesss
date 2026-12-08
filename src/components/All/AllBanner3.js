@@ -16,7 +16,7 @@ const AllBanner3 = () => {
             <div className="banner-txt wow fadeInUp" data-wow-delay="0.4s">
               {/* Section ID */}
               <span className="section-id blue-color">
-                Why Choose MedService
+                Why Choose HealthPath
               </span>
               {/* Title  */}
               <h2 className="h2-xl">High Quality Medical Care</h2>

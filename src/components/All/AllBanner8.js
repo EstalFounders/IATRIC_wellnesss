@@ -16,7 +16,7 @@ const AllBanner8 = () => {
                                 Take the First Step to Help
                             </h3>
                             <h4 className="h4-lg">
-                                Call MedService Clinic Now
+                                Call HealthPath Clinic Now
                             </h4>
                             <h2 className="h2-lg">{contact_no}</h2>
                         </div>

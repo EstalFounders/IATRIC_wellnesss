@@ -57,7 +57,7 @@ const consultationIcon = (name) => {
 // AddDoctor wizard uses this same card as a live preview (`preview`), so what the
 // admin sees on step 6 is literally the card patients get on /all-doctors -
 // without navigating anywhere.
-const DoctorCard = ({ doctor, preview = false }) => {
+const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
   const router = useRouter();
   const dispatch = useDispatch();
   const { t } = useLanguage();
@@ -79,6 +79,7 @@ const DoctorCard = ({ doctor, preview = false }) => {
         name: shortConsultationLabel(entry.name),
         icon: consultationIcon(entry.name),
         price: entry.price,
+        onRequest: entry.onRequest,
         // Optional per-type clinic typed in Add Doctor step 3 ("At HealthPath
         // Clinic · Sector 45") - a second, muted line under the mode name.
         note: [entry.clinicName, entry.clinicLocation]
@@ -151,7 +152,9 @@ const DoctorCard = ({ doctor, preview = false }) => {
   }, [doctor]);
 
   const workDaysLabel = formatWorkDaysLabel(doctor.workDays);
-  const availabilityText = availableToday
+  const availabilityText = disabled
+    ? t("doctor.currentlyUnavailable", "Currently unavailable")
+    : availableToday
     ? t("doctor.availableToday", "Available Today")
     : workDaysLabel || t("doctor.availabilityNotListed", "Availability not listed");
 
@@ -201,14 +204,20 @@ const DoctorCard = ({ doctor, preview = false }) => {
       <div className={styles["doctor-card-media"]}>
         <span
           className={
-            availableToday
+            availableToday && !disabled
               ? styles["doctor-status"]
               : `${styles["doctor-status"]} ${styles["doctor-status--muted"]}`
           }
           title={workDaysLabel || undefined}
         >
           <i
-            className={`fas ${availableToday ? "fa-circle-check" : "fa-calendar-day"}`}
+            className={`fas ${
+              disabled
+                ? "fa-circle-xmark"
+                : availableToday
+                ? "fa-circle-check"
+                : "fa-calendar-day"
+            }`}
             aria-hidden="true"
           />
           {availabilityText}
@@ -283,7 +292,9 @@ const DoctorCard = ({ doctor, preview = false }) => {
                         : styles["doctor-fee-price"]
                     }
                   >
-                    {row.price === null
+                    {row.onRequest
+                      ? t("doctor.onRequest", "On request")
+                      : row.price === null
                       ? "—"
                       : row.price === 0
                       ? t("doctor.free", "Free")
@@ -303,11 +314,16 @@ const DoctorCard = ({ doctor, preview = false }) => {
       <div className={styles["doctor-card-footer"]}>
         <ConsultationButton
           path={preview ? undefined : bookPath}
-          className={styles["book-button"]}
+          className={
+            disabled
+              ? `${styles["book-button"]} ${styles["book-button--disabled"]}`
+              : styles["book-button"]
+          }
+          disabled={disabled}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            if (!preview) router.push(bookPath);
+            if (!preview && !disabled) router.push(bookPath);
           }}
         >
           {t("doctor.bookConsultation", "Book Now")}
@@ -331,4 +347,3 @@ const DoctorCard = ({ doctor, preview = false }) => {
 };
 
 export default DoctorCard;
-

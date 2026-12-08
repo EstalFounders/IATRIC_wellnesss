@@ -12,9 +12,9 @@ const HomeFeatures = () => {
                             <span className="section-id id-color">
                                 All the features you need
                             </span>
-                            <h2>Discover MedService Features</h2>
+                            <h2>Discover HealthPath Features</h2>
                             <p>
-                                MedService lets you easily control every aspect
+                                HealthPath lets you easily control every aspect
                                 of your website and customize every detail to
                                 fully meet your needs
                             </p>

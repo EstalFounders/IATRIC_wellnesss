@@ -1,5 +1,5 @@
 import { signIn } from "next-auth/react";
-import { api, contact_no } from "./constant";
+import { api, contact_no_digits, whatsapp_no_digits } from "./constant";
 import { Pagination } from "react-bootstrap";
 
 export const loginUser = async ({ email, password }) => {
@@ -26,14 +26,15 @@ export async function loginDoctor({ identifier, password }) {
   return res;
 }
 
+// tel: / wa.me / web.whatsapp.com all expect digits only, so the links below use
+// the `*_digits` forms from `constant.js` - never the formatted display strings.
+
 export const dial = () => {
-  window.location.href = `tel:${contact_no}`;
+  window.location.href = `tel:${contact_no_digits}`;
 };
 
 export const openSupportWhatsAppWeb = () => {
-  // commented and remove phoneNumber from the argument
-  // const formattedPhoneNumber = phoneNumber.replace(/\D/g, ''); // Remove non-numeric characters
-  const whatsappWebUrl = `https://web.whatsapp.com/send?phone=${contact_no}`;
+  const whatsappWebUrl = `https://web.whatsapp.com/send?phone=${whatsapp_no_digits}`;
   window.open(whatsappWebUrl, "_blank");
 };
 
@@ -41,9 +42,8 @@ export const openSupportWhatsAppWeb = () => {
 // (Unlike `openSupportWhatsAppWeb`, which forces web.whatsapp.com and lands on a
 // blank page on mobile.)
 export const openSupportWhatsAppChat = (message = "") => {
-  const number = String(contact_no).replace(/\D/g, ""); // "+91 78959 59925" -> "917895959925"
   const text = message ? `?text=${encodeURIComponent(message)}` : "";
-  window.open(`https://wa.me/${number}${text}`, "_blank", "noopener,noreferrer");
+  window.open(`https://wa.me/${whatsapp_no_digits}${text}`, "_blank", "noopener,noreferrer");
 };
 
 export const convertDateIntoTime = (dateString) => {

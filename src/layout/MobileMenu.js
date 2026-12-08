@@ -1,15 +1,13 @@
 import { useRouter } from "next/router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGlobalData, mergeServiceLists } from "../customUtils/useGlobalData";
-import { serviceDetailsPath, isComingSoonService, isConsultationService, isLabService, LAB_SERVICE_KEY, LAB_SERVICE_NAME } from "../customUtils/serviceLinks";
+import { serviceDetailsPath, isConsultationService } from "../customUtils/serviceLinks";
 import { demo5ServiceHighlights } from "../../data/services";
 import { resolveNavServiceIcon } from "../../public/svgIcon/nav-service-icons";
 import { color_schema, doctor_login_url } from "../constant";
 import { PAGE_MENU_ITEMS } from "./navigationItems";
 import { useLanguage } from "../i18n/LanguageContext";
 import { handleServiceClick } from "../components/Common/commonMethod";
-
-const COMING_SOON_ITEMS = ["/labTest/homepage"];
 
 // Quick Links > "Book Doctor Consultation": the three pointers open the booking
 // form with the consultation type preselected (AppointmentPage reads ?type=...).
@@ -55,35 +53,23 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
     // "Services" expands in place instead of navigating (see the accordion below).
     { label: "Services", href: "/all-services", icon: "🏥", expandable: true },
     { label: "Pages", href: "#pages", icon: "📄", expandable: true, pages: true },
-    { label: "Lab Tests", href: "/labTest/homepage", icon: "🧪" },
     { label: "Contact Us", href: "/contacts-2", icon: "☎️" },
   ];
 
   // Services shown inside the drawer (DB list when available, static fallback
-  // otherwise), each with a clean name-only URL. The merged lab service shows one
-  // name plus the Coming Soon tag, whatever alias its DB row carries, and the
-  // standalone "Audio" / "Video" rows are dropped: they are shown once, as
-  // sub-pointers of "Book Doctor Consultation".
+  // otherwise), each with a clean name-only URL. The standalone "Audio" /
+  // "Video" rows are dropped: they are shown once, as sub-pointers of "Book
+  // Doctor Consultation".
   const serviceItems = navServices
     .filter(
       (service) =>
         !isConsultationService(service.service || service.name || service.title)
     )
-    .map((service) => {
-      const lab = isLabService(service.service || service.name || service.title);
-      const comingSoon =
-        lab ||
-        isComingSoonService(service.service || service.name || service.title);
-
-      return {
-        key: lab ? LAB_SERVICE_KEY : service.service || service.name,
-        label: lab ? LAB_SERVICE_NAME : service.title || service.name,
-        comingSoon,
-        href: serviceDetailsPath(
-          lab ? { name: LAB_SERVICE_NAME, service: LAB_SERVICE_KEY } : service
-        ),
-      };
-    })
+    .map((service) => ({
+      key: service.service || service.name,
+      label: service.title || service.name,
+      href: serviceDetailsPath(service),
+    }))
     .filter((service) => service.label)
     .slice(0, 12);
 
@@ -142,8 +128,6 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
       window.removeEventListener("orientationchange", measure);
     };
   }, [specialityNames.length, specialityOpen]);
-
-  const comingSoon = new Set(COMING_SOON_ITEMS);
 
   const closeMenu = () => setIsOpen(false);
 
@@ -493,14 +477,6 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
                               <ServiceIcon label={service.label} />
                               <span style={serviceLabelStyle}>
                                 {service.label}
-                                {service.comingSoon ? (
-                                  <span
-                                    className="service-coming-soon"
-                                    style={{ marginLeft: 8 }}
-                                  >
-                                    Coming Soon
-                                  </span>
-                                ) : null}
                               </span>
                             </div>
                           ))}
@@ -548,10 +524,7 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
                       }
                     }}
                   >
-                    {item.icon}{" "}
-                    {comingSoon.has(item.href)
-                      ? `${item.label} - Coming Soon 🚧`
-                      : item.label}
+                    {item.icon} {item.label}
                   </div>
                 </li>
               );

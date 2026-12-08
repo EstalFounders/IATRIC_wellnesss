@@ -136,6 +136,9 @@ export const toConsultationTypeEntries = (list) =>
       return {
         name: consultationTypeName(entry),
         price: consultationTypePrice(entry),
+        ...(typeof entry !== "string" && entry?.onRequest === true
+          ? { onRequest: true }
+          : {}),
         ...(clinicName ? { clinicName } : {}),
         ...(clinicLocation ? { clinicLocation } : {}),
       };
@@ -145,10 +148,16 @@ export const toConsultationTypeEntries = (list) =>
 /** "Audio ₹500 · Video ₹700" from `consultationType`; "" when no prices set. */
 export const formatConsultationTypePrices = (consultationType) => {
   const entries = toConsultationTypeEntries(consultationType).filter(
-    (entry) => entry.price !== null
+    (entry) => entry.price !== null || entry.onRequest
   );
   if (!entries.length) return "";
-  return entries.map((entry) => `${entry.name} ₹${entry.price}`).join(" · ");
+  return entries
+    .map((entry) =>
+      entry.onRequest
+        ? `${entry.name} - On request`
+        : `${entry.name} ₹${entry.price}`
+    )
+    .join(" · ");
 };
 
 /**

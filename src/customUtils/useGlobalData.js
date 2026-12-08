@@ -20,7 +20,8 @@ export const slugifyService = (name) =>
 // (icon/image/description/slug). DB order + DB membership win; unknown names still
 // render with sensible defaults instead of disappearing.
 export const mergeServiceLists = (dbList, staticList, staticNameKey = "title") => {
-  if (!dbList?.length) return staticList || [];
+  if (dbList == null) return staticList || [];
+  if (!dbList.length) return [];
 
   return dbList.map((item) => {
     const asset =
@@ -100,17 +101,16 @@ export const useGlobalData = () => {
   const dispatch = useDispatch();
   const services = useSelector((state) => state.globalData?.services);
   const speciality = useSelector((state) => state.globalData?.speciality);
+  const hasFetched = useSelector((state) => state.globalData?.hasFetched === true);
 
   useEffect(() => {
     revalidateGlobalData(dispatch);
   }, [dispatch]);
 
   return useMemo(() => {
-    const serviceList = services?.length ? services : servicesData;
+    const serviceList = hasFetched ? services || [] : servicesData;
     const specialityList = withPinnedSpecialities(
-      speciality?.length
-        ? speciality
-        : SPECIALITY_FALLBACK.map((name) => ({ name }))
+      hasFetched ? speciality || [] : SPECIALITY_FALLBACK.map((name) => ({ name }))
     );
 
     return {
@@ -119,7 +119,7 @@ export const useGlobalData = () => {
       serviceNames: serviceList.map((item) => item.name),
       specialityNames: specialityList.map((item) => item.name),
     };
-  }, [services, speciality]);
+  }, [hasFetched, services, speciality]);
 };
 
 export default useGlobalData;

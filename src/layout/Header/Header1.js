@@ -2,13 +2,14 @@ import React, { useEffect, useState, useMemo } from "react";
 import Link from "next/link";
 import MobileMenu from "../MobileMenu";
 import { IoMenu } from "react-icons/io5";
-import { FaFacebook, FaInstagram, FaLinkedin, FaMapMarkedAlt, FaPhoneVolume } from "react-icons/fa";
+import { FaFacebook, FaInstagram, FaLinkedin, FaPhoneVolume, FaWhatsapp } from "react-icons/fa";
 import {
-  address,
   booking_btn_txt,
   color_schema,
   contact_no,
+  whatsapp_no,
   instagram_page_url,
+  facebook_page_url,
   Linkdn_url,
   doctor_login_url,
   imageBlurDataUrl
@@ -27,7 +28,7 @@ import { useLanguage } from "../../i18n/LanguageContext";
 import { demo5ServiceHighlights } from "../../../data/services";
 import { resolveNavServiceIcon } from "../../../public/svgIcon/nav-service-icons";
 import { useGlobalData, mergeServiceLists, slugifyService } from "../../customUtils/useGlobalData";
-import { serviceDetailsPath, isComingSoonService, isConsultationService, isLabService, LAB_SERVICE_KEY, LAB_SERVICE_NAME } from "../../customUtils/serviceLinks";
+import { serviceDetailsPath, isComingSoonService, isConsultationService } from "../../customUtils/serviceLinks";
 import { PAGE_MENU_ITEMS } from "../navigationItems";
 import { getServiceSeo, departmentQueryFor } from "../../seo/servicesSeo";
 
@@ -84,16 +85,13 @@ const Header1 = ({ scrollToContact }) => {
     return <Icon width={14} height={14} />;
   };
 
-  // One row of the Services mega-menu. The merged lab service always shows its
-  // single name plus the Coming Soon tag, whatever alias the DB row carries
-  // ("Labtest" today), and always links to the canonical URL.
+  // One row of the Services mega-menu. Lab-test / medicine-delivery rows never
+  // reach this list anymore (globalDataSlice drops them), so a plain name + link
+  // is all that is left to render.
   const renderNavService = (service, index) => {
-    const lab = isLabService(service.name || service.title);
     const comingSoon = isComingSoonService(service.name || service.title);
-    const label = lab ? LAB_SERVICE_NAME : service.title;
-    const href = serviceDetailsPath(
-      lab ? { name: LAB_SERVICE_NAME, service: LAB_SERVICE_KEY } : service
-    );
+    const label = service.title || service.name;
+    const href = serviceDetailsPath(service);
 
     return (
       <li key={`${label}-${index}`} className="nav-service-item">
@@ -204,21 +202,48 @@ const Header1 = ({ scrollToContact }) => {
       <div className="headtoppart clearfix" style={{ backgroundColor: color_schema.green }}>
         <div className="headerwp clearfix">
           <div className="headertopleft">
-            <div className="address clearfix">
-              <span>
-                <a href="https://www.google.com/maps/search/?api=1&query=Sector%2057%20Gurgaon%20Haryana%20122003" target="_blank" rel="noopener noreferrer">
-                  <span><FaMapMarkedAlt className="mx-1" /><b style={{ fontWeight: "bold", fontSize: 16 }}>{t("footer.address", address)}</b></span>
-                </a>
-              </span>
-              <a href={`tel:${contact_no}`} className="callusbtn">
-                <FaPhoneVolume className="mx-1" /><b style={{ fontWeight: "bold", fontSize: 16 }}>{contact_no}</b>
-              </a>
+            {/* Both customer-care lines are live on call AND WhatsApp, so every
+                number carries both actions on one line: the number itself is the
+                tel: link (single call glyph) and a WhatsApp chip beside it opens
+                wa.me for that same number. */}
+            <div className="address clearfix header-contact-row">
+              {[contact_no, whatsapp_no].map((line, i) => {
+                const digits = line.replace(/\D/g, "");
+                return (
+                  <span className="header-contact-line" key={line}>
+                    <a
+                      href={`tel:${digits}`}
+                      className="header-contact-number"
+                      title={`${t("footer.dial")} ${line}`}
+                      aria-label={`${t("footer.dial")} ${line}`}
+                    >
+                      {i === 0 && (
+                        <FaPhoneVolume className="header-contact-icon" aria-hidden="true" />
+                      )}
+                      <b>{line}</b>
+                    </a>
+                    <a
+                      href={`https://wa.me/${digits}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="header-contact-wa"
+                      title={`${t("footer.whatsapp")} ${line}`}
+                      aria-label={`${t("footer.whatsapp")} ${line}`}
+                    >
+                      <FaWhatsapp aria-hidden="true" />
+                      <span className="header-contact-wa-label">
+                        {t("footer.whatsapp")}
+                      </span>
+                    </a>
+                  </span>
+                );
+              })}
             </div>
           </div>
           <div className="headertopright">
             <a className="linkedinicon" title="Linkedin" target="blank" href={Linkdn_url}><FaLinkedin size={25} /><span className="mobiletext02">Linkedin</span></a>
             <a className="instagramicon" title="Instagram" target="blank" href={instagram_page_url}><FaInstagram size={25} /><span className="mobiletext02">Instagram</span></a>
-            <a className="facebookicon" title="Facebook" target="blank" href="https://www.facebook.com/profile.php?id=61591711448902"><FaFacebook size={25} /><span className="mobiletext02">Facebook</span></a>
+            <a className="facebookicon" title="Facebook" target="blank" href={facebook_page_url}><FaFacebook size={25} /><span className="mobiletext02">Facebook</span></a>
           </div>
         </div>
       </div>

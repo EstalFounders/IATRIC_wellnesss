@@ -27,7 +27,7 @@ export const SITE_NAME = "HealthPath";
 
 /** Shown in the og:title suffix and the WebSite schema. */
 export const SITE_TAGLINE =
-  "Doctors, Nursing, Lab Tests & Home Care Across India";
+  "Doctor Consultations, Nursing & Home Care Across India";
 
 /** Used by og:image / twitter:image when a page has no image of its own. */
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/logo.png`;

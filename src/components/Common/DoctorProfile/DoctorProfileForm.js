@@ -47,6 +47,7 @@ import {
   isPreviewableImageUrl,
 } from "../../../customUtils/imageUpload";
 import StoredDocumentThumb from "../StoredDocumentThumb";
+import DataConsentNote from "../DataConsentNote";
 import { formatLocation } from "../../../customUtils/indiaLocations";
 import { stampDataUrl } from "../../registerDocComponent/lib/DoctorStampGenerator";
 import { buildChangedFields } from "./lib/doctorProfileSubmit";
@@ -67,6 +68,7 @@ const DoctorProfileForm = ({
   // Flipping this to true also enables the Doctor Panel photo approval flow -
   // `buildChangedFields` already reports a picked File as `pendingPhoto`.
   const canEditDocuments = origin !== userTypeConstant.doctor;
+  const canEditRequestPricing = origin === "superAdmin";
 
   // `editedDoctor` starts as a copy of the stored document and only the touched
   // keys are rewritten, so an untouched legacy value ("mon-sunday", a joined
@@ -257,7 +259,18 @@ const DoctorProfileForm = ({
         ? null
         : numeric;
     const updatedTypes = selectedTypes.map((item) =>
-      item.name === type ? { ...item, price } : item
+      item.name === type ? { ...item, price, onRequest: false } : item
+    );
+    setSelectedTypes(updatedTypes);
+    setEditedDoctor((prev) => ({ ...prev, consultationType: updatedTypes }));
+  };
+
+  const handleTypePriceModeChange = (type, mode) => {
+    const onRequest = mode === "onRequest";
+    const updatedTypes = selectedTypes.map((item) =>
+      item.name === type
+        ? { ...item, price: onRequest ? 0 : item.price || null, onRequest }
+        : item
     );
     setSelectedTypes(updatedTypes);
     setEditedDoctor((prev) => ({ ...prev, consultationType: updatedTypes }));
@@ -777,15 +790,32 @@ const DoctorProfileForm = ({
                       selectedTypes.map((type) => (
                         <div key={type.name} className={styles.priceRow}>
                           <span className={styles.priceName}>{type.name}</span>
-                          <Form.Control
-                            type="number"
-                            min="0"
-                            value={type.price ?? ""}
-                            onChange={(e) =>
-                              handleServicePriceChange(type.name, e.target.value)
-                            }
-                            placeholder="e.g. 500"
-                          />
+                          {canEditRequestPricing ? (
+                            <Form.Control
+                              as="select"
+                              value={type.onRequest ? "onRequest" : "price"}
+                              onChange={(event) =>
+                                handleTypePriceModeChange(type.name, event.target.value)
+                              }
+                              aria-label={`${type.name} pricing mode`}
+                            >
+                              <option value="price">Price</option>
+                              <option value="onRequest">On request</option>
+                            </Form.Control>
+                          ) : null}
+                          {!type.onRequest ? (
+                            <Form.Control
+                              type="number"
+                              min="0"
+                              value={type.price ?? ""}
+                              onChange={(e) =>
+                                handleServicePriceChange(type.name, e.target.value)
+                              }
+                              placeholder="e.g. 500"
+                            />
+                          ) : (
+                            <span>On request</span>
+                          )}
                           <FaPencilAlt
                             className={styles.pricePencil}
                             title={`Edit ${type.name} price`}
@@ -1009,6 +1039,9 @@ const DoctorProfileForm = ({
             </div>
           </div>
         </div>
+
+        {/* DPDP disclosure: this form stores phone, KYC documents and bank details. */}
+        <DataConsentNote messageKey="consent.doctorData" align="right" />
 
         <div className={styles.actionBar}>
           <span className={styles.dirtyNote}>

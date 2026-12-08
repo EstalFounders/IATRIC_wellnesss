@@ -801,10 +801,10 @@ const serviceDetails = {
     seoTitle:
       "Home Care Services in Gurgaon | Doctor Visit, Nursing & Physiotherapy at Home | HealthPath",
     seoDescription:
-      "Home care from HealthPath brings doctor home visits, nursing, physiotherapy, medicine delivery, lab sample collection, GDA attendants, medical equipment and family support to your door.",
+      "Home care from HealthPath brings doctor home visits, nursing, physiotherapy, lab sample collection, GDA attendants, medical equipment and family support to your door.",
     h1: "Home Care Services at Home",
     description:
-      "Home care at HealthPath is one team for everything a patient needs at home - a doctor's visit, nursing care, physiotherapy, medicines, lab sample collection, trained attendants (GDA), medical equipment and support for the family. Book a single visit or a full care plan, coordinated through one point of contact.",
+      "Home care at HealthPath is one team for everything a patient needs at home - a doctor's visit, nursing care, physiotherapy, lab sample collection, trained attendants (GDA), medical equipment and support for the family. Book a single visit or a full care plan, coordinated through one point of contact.",
     // The eight services this branch provides: one card each, with the icon badge
     // drawn from `iconKey` (see IconRenderer.js).
     offlineTitle: "Home care services we provide",
@@ -813,7 +813,7 @@ const serviceDetails = {
         name: "Doctor Home Visit",
         iconKey: "doctor home visit",
         description:
-          "A doctor at your home for consultation, prescription and follow-up - ideal for elderly, immobile or post-discharge patients.",
+          "A doctor at your home for consultation, medical advice and follow-up - ideal for elderly, immobile or post-discharge patients.",
       },
       {
         name: "Physiotherapy at Home",

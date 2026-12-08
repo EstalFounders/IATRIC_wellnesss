@@ -2,6 +2,7 @@ import React from "react";
 import { Card, Form, InputGroup, Alert } from "react-bootstrap";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { ConsultationButton } from "../Common/commonUi";
+import DataConsentNote from "../Common/DataConsentNote";
 import styles from "./css/appointmentPage.module.css";
 import { color_schema } from "../../constant";
 
@@ -115,6 +116,10 @@ const AppointmentForm = ({
           </div>
 
           <p className={styles.stepNote}>{t("af.contactNote")}</p>
+
+          {/* The mobile number is the only thing collected on this step, so the
+              disclosure is shown right here (before the OTP is even requested). */}
+          <DataConsentNote align="center" size="0.78rem" />
 
           {appointmentState.openSnackBar && (
             <Alert

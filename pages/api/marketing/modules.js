@@ -12,13 +12,6 @@ export const MARKETING_MODULES = [
     summary: "Site-wide SEO metadata, focus keywords and target URLs.",
   },
   {
-    id: "popup-banner",
-    title: "Homepage Popup Banner",
-    phase: 3,
-    status: "live",
-    summary: "Upload to Firebase Storage and toggle it, straight from the dashboard.",
-  },
-  {
     id: "blog-management",
     title: "Blog Management",
     phase: 4,

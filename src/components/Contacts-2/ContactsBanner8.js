@@ -1,7 +1,7 @@
 import React from "react";
 import Image from "next/image";
 import { useLanguage } from "../../i18n/LanguageContext";
-import { contact_no, imageBlurDataUrl } from "../../constant";
+import { contact_nos, imageBlurDataUrl } from "../../constant";
 
 const ContactsBanner8 = () => {
     const { t } = useLanguage();
@@ -32,7 +32,7 @@ const ContactsBanner8 = () => {
                             <h4 className="h4-lg">
                                 {t("contacts8.cta")}
                             </h4>
-                            <h2 className="h2-lg">{contact_no}</h2>
+                            <h2 className="h2-lg">{contact_nos}</h2>
                         </div>
                     </div>
                 </div>

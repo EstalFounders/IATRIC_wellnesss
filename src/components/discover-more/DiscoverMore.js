@@ -4,19 +4,12 @@ import { color_schema, imageBlurDataUrl } from "../../constant";
 import { ConsultationButton } from "../Common/commonUi";
 import { useRouter } from "next/router";
 import { useLanguage } from "../../i18n/LanguageContext";
-import {
-  getServiceDescription,
-  LAB_SERVICE_KEY,
-  LAB_SERVICE_NAME,
-  serviceDetailsPath,
-} from "../../customUtils/serviceLinks";
+import { serviceDetailsPath } from "../../customUtils/serviceLinks";
 import {
   CorporateHealthcareIcon,
   GeneralPhysician,
   HealthCampIcon,
   HomeCareIcon,
-  LabInvestigation,
-  MedicineDelivery,
   NursingCareIcon,
   PhysiotherapyIcon,
 } from "../../../public/svgIcon/all-department-svg-icon";
@@ -41,23 +34,6 @@ const DiscoverMoreComp = () => {
       icon: <NursingCareIcon color={`${color_schema.yellow}`} size={70} />, // Using the SVG icon component
       btntext: t("dm.viewDetails"),
     },
-    {
-      // Merged "Labtest" / "Lab Investigation" service - one card, one name.
-      title: LAB_SERVICE_NAME,
-      service: LAB_SERVICE_KEY,
-      comingSoon: true,
-      description: getServiceDescription(LAB_SERVICE_NAME),
-      icon: <LabInvestigation color={`${color_schema.yellow}`} size={70} />, // Using the SVG icon component
-      btntext: t("dm.viewDetails"),
-    },
-    // {
-    //   title: "Medicine Delivery",
-    //   service: "community",
-    //   description:
-    //     "Join community wellness programs and health initiatives that promote healthy living, disease prevention, and overall well-being for individuals and families.",
-    //   icon: <MedicineDelivery color={`${color_schema.yellow}`} size={70} />, // Using the SVG icon component
-    //   btntext: t("dm.viewDetails"),
-    // },
     {
       title: t("dm.title.community"),
       service: "community-care",
@@ -151,13 +127,10 @@ const DiscoverMoreComp = () => {
                 {/* Fixed band reserved on every card, so the optional "Coming
                     Soon" pill can never stretch one card (and push its CTA out
                     of line with the other cells in the same row). */}
-                <div className="service-coming-soon-slot">
-                  {item.comingSoon ? (
-                    <div className="service-coming-soon">
-                      {t("common.comingSoon")}
-                    </div>
-                  ) : null}
-                </div>
+                {/* Fixed band kept so every card in a row lines its CTA up. The
+                    "Coming Soon" pill this band used to hold went away with the
+                    lab/medicine services - everything listed here is bookable. */}
+                <div className="service-coming-soon-slot" />
                 <hr
                   style={{
                     borderTop: "1px solid rgba(255,255,255,0.3)",

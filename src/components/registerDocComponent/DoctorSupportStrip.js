@@ -3,13 +3,13 @@
 // (pages/registerDoc/* -> <Layouts header={9} footer={8}>). The super-admin
 // pages also pass footer={7} and stay chrome-free - they never render this.
 //
-// The contacts here are deliberately the STAFF/DOCTOR ones
-// (hrhealthpath@gmail.com / +91 84485 59925). Anything a patient sees (website,
-// printed prescription, invoice) uses `contact_no` / `email` from constant.js,
-// which are the customer-care number and address.
+// The contacts here are deliberately the STAFF/DOCTOR ones (`staff_support_no` /
+// `staff_support_email`). Anything a patient sees (website, printed
+// prescription, invoice) uses `contact_no` / `email` from constant.js, which are
+// the customer-care number and address.
 import React from "react";
 import { MdEmail, MdPhone } from "react-icons/md";
-import { staff_support_email, staff_support_no } from "../../constant";
+import { staff_support_email, staff_support_no, staff_support_no_digits } from "../../constant";
 import styles from "./DoctorSupportStrip.module.css";
 
 const DoctorSupportStrip = () => (
@@ -25,7 +25,7 @@ const DoctorSupportStrip = () => (
       </a>
       <a
         className={styles.link}
-        href={`tel:${staff_support_no.replace(/\s+/g, "")}`}
+        href={`tel:${staff_support_no_digits}`}
       >
         <MdPhone size={18} />
         {staff_support_no}

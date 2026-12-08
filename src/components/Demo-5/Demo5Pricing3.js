@@ -1,10 +1,121 @@
 import Image from "next/image";
+import Link from "next/link";
 import { imageBlurDataUrl } from "../../constant";
-import React from "react";
+import React, { useMemo } from "react";
+import { useSelector } from "react-redux";
 import { useLanguage } from "../../i18n/LanguageContext";
+import {
+  CONSULTATION_TYPE_KEY,
+  formatFee,
+  toFee,
+  typeKeyFor,
+} from "../../utils/consultationFee";
 
-const Demo5Pricing3 = () => {
+// The four modes Healthpath actually sells. The order is fixed here (not taken
+// from the panel's `sortOrder`) so the public table always reads Audio -> Video
+// -> Clinic -> Home visit, exactly like the header's "Book Doctor Consultation"
+// menu, whatever order the admin rows happen to be in.
+//
+// `type` is the value AppointmentPage accepts as ?type= (it is matched through
+// `typeKeyFor`, so "Home_Visit" resolves to the "Home visit" tile).
+const PRICING_ROWS = [
+  { key: CONSULTATION_TYPE_KEY.AUDIO, labelKey: "demo5.pricing.audio", type: "Audio" },
+  { key: CONSULTATION_TYPE_KEY.VIDEO, labelKey: "demo5.pricing.video", type: "Video" },
+  { key: CONSULTATION_TYPE_KEY.CLINIC, labelKey: "demo5.pricing.clinic", type: "Clinic" },
+  {
+    key: CONSULTATION_TYPE_KEY.HOME_VISIT,
+    labelKey: "demo5.pricing.homeVisit",
+    type: "Home_Visit",
+  },
+];
+
+const Demo5Pricing3 = ({ initialPricing }) => {
   const { t } = useLanguage();
+  // Filled by Header1's `fetchConsultations` (every page mounts the header), so
+  // a panel edit to a type's default fee / on-off switch is followed live.
+  const consultationFees = useSelector(
+    (state) => state.otherConfigSlice?.consultationFees
+  );
+
+  // Everything the table needs, and where it comes from:
+  //   initialPricing - computed server-side in pages/demo-5.js getStaticProps
+  //     (60s ISR): `types` (panel rows) + `lowestByMode` (cheapest price any
+  //     active doctor charges for that mode). This is what ships with the page,
+  //     so there is no "Loading..." price on a cold visit.
+  //   redux - the header's fetch of the panel rows, fresher than the static page
+  //     for the type default fee and the on/off switch.
+  // key -> panel row, and key -> cheapest live doctor price for that mode.
+  const { typeByKey, lowestByMode } = useMemo(() => {
+    const types =
+      Array.isArray(consultationFees) && consultationFees.length > 0
+        ? consultationFees
+        : Array.isArray(initialPricing?.types)
+        ? initialPricing.types
+        : [];
+
+    // `typeKeyFor` normalises legacy keys/names ("Call", "Home Visit") onto the
+    // same stable key, so the panel can rename a type freely.
+    const map = {};
+    types.forEach((entry) => {
+      const key = typeKeyFor(entry?.key || entry?.name);
+      if (!key || map[key]) return;
+      map[key] = entry;
+    });
+
+    return {
+      typeByKey: map,
+      lowestByMode: initialPricing?.lowestByMode || {},
+    };
+  }, [consultationFees, initialPricing]);
+
+  /**
+   * What one row costs, cheapest first:
+   *   1. the panel has switched the type off          -> "Coming soon"
+   *   2. cheapest price a live doctor charges         -> "from ₹299"
+   *   3. the panel's type default (no doctor priced)  -> "from ₹<default>"
+   *   4. nothing anywhere, or ₹0 everywhere           -> "Coming soon" / "Free"
+   * "from" is literal: the price is a starting point, and a specific doctor in
+   * the list can be more expensive than the cheapest one.
+   */
+  const priceFor = (key) => {
+    const type = typeByKey[key];
+    if (type && type.isActive === false) return null;
+
+    const doctorLowest = toFee(lowestByMode?.[key]);
+    if (doctorLowest !== null && doctorLowest > 0) return doctorLowest;
+
+    const typeDefault = toFee(type?.fee);
+    if (typeDefault !== null) return typeDefault;
+
+    return null;
+  };
+
+  // The service's cheapest price overall - shown once beside the "Price" header
+  // so the per-row "from" amounts are anchored to a concrete starting point.
+  const startingPrice = PRICING_ROWS.reduce((cheapest, row) => {
+    const amount = priceFor(row.key);
+    if (amount === null || amount <= 0) return cheapest;
+    return cheapest === null ? amount : Math.min(cheapest, amount);
+  }, null);
+
+  const renderPrice = (key) => {
+    const amount = priceFor(key);
+
+    if (amount === null) {
+      return <span className="text-muted">{t("common.comingSoon")}</span>;
+    }
+
+    if (amount === 0) {
+      return <span className="price-amount">{t("demo5.pricing.free")}</span>;
+    }
+
+    return (
+      <span className="price-amount">
+        {t("demo5.pricing.fromFee", "", { fee: formatFee(amount) })}
+      </span>
+    );
+  };
+
   return (
     <section id="pricing-3" className="wide-60 pricing-section division">
       <div className="container">
@@ -36,38 +147,50 @@ const Demo5Pricing3 = () => {
                     <tr>
                       <th scope="col">#</th>
                       <th scope="col">{t("demo5.pricing.service")}</th>
-                      <th scope="col">{t("demo5.pricing.price")}</th>
+                      <th scope="col">
+                        {t("demo5.pricing.price")}
+                        {/* The service's lowest switched-on fee, stated once
+                            here so the "from" prices in the rows are anchored
+                            to a concrete starting point. */}
+                        {startingPrice ? (
+                          <span className="text-muted">
+                            {" "}
+                            (
+                            {t("demo5.pricing.fromFee", "", {
+                              fee: formatFee(startingPrice),
+                            })}
+                            )
+                          </span>
+                        ) : null}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr>
-                      <th scope="row">1</th>
-                      <td>{t("demo5.pricing.xray")}</td>
-                      <td>
-                        <span className="text-muted">{t("common.comingSoon")}</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">2</th>
-                      <td>{t("demo5.pricing.mri")}</td>
-                      <td>
-                        <span className="text-muted">{t("common.comingSoon")}</span>
-                      </td>
-                    </tr>
-                    <tr>
-                      <th scope="row">3</th>
-                      <td>{t("demo5.pricing.ct")}</td>
-                      <td>
-                        <span className="text-muted">{t("common.comingSoon")}</span>
-                      </td>
-                    </tr>
-                    <tr className="last-tr">
-                      <th scope="row">4</th>
-                      <td>{t("demo5.pricing.lab")}</td>
-                      <td>
-                        <span className="text-muted">{t("common.comingSoon")}</span>
-                      </td>
-                    </tr>
+                    {PRICING_ROWS.map((row, index) => (
+                      <tr
+                        key={row.key}
+                        className={
+                          index === PRICING_ROWS.length - 1 ? "last-tr" : ""
+                        }
+                      >
+                        <th scope="row">{index + 1}</th>
+                        <td>
+                          {/* Deep-links the matching consultation tile on the
+                              booking form (?type= is matched by typeKeyFor), so a
+                              visitor who came for "Video call" lands with video
+                              already preselected. */}
+                          <Link
+                            legacyBehavior
+                            href={`/appointment?service=Book_Consultation&type=${row.type}`}
+                          >
+                            <a className="pricing-service-link">
+                              {t(row.labelKey)}
+                            </a>
+                          </Link>
+                        </td>
+                        <td>{renderPrice(row.key)}</td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>

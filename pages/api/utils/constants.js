@@ -40,10 +40,11 @@ export const FASTSMS_API = {
 export const CHANNEL_TYPE = "whatsapp";
 export const WHATSAPP_TYPE = "template";
 
-export const company_number = "7895959925"
-
 // WhatsApp number that receives every "Get a Call Back" popup / contact-form
-// submission. formatPhoneNumber() turns it into "918130654581" for Fast2SMS.
+// submission. formatPhoneNumber() turns it into "918130654581" for Fast2SMS -
+// keep it as the bare 10 digits (it is the same line as `staff_support_no` in
+// src/constant.js, but do NOT copy the formatted value: the formatter adds the
+// country code itself).
 export const SUPPORT_NOTIFICATION_PHONE_NUMBER = "8130654581";
 
 // Legacy alias kept for older imports; same recipient as the support number above.

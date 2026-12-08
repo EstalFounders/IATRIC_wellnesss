@@ -19,7 +19,7 @@
 // stays a thin renderer (same split as utils/doctorName.js and
 // utils/consultationFee.js).
 
-import { convertDateIntoTime } from "../helper";
+import { formatClockValue, legacyClockValue } from "../customUtils/weeklyAvailability";
 import { toConsultationTypeEntries } from "./consultationFee";
 
 export const REQUEST_STATUS = {
@@ -244,7 +244,7 @@ export const formatFieldValue = (key, value) => {
       .join(", ");
   }
   if (isFileField(key)) return fileLabel(value);
-  if (TIME_FIELDS.has(key)) return convertDateIntoTime(value) || "";
+  if (TIME_FIELDS.has(key)) return formatClockValue(legacyClockValue(value)) || "";
   if (MONEY_FIELDS.has(key)) return formatMoney(value);
   if (key === "joiningDate") return formatDate(value);
   if (typeof value === "boolean") return value ? "Yes" : "No";
@@ -346,4 +346,3 @@ export const nameInitials = (name) =>
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
     .join("");
-

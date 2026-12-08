@@ -17,8 +17,8 @@ import {
   parseWorkExperience,
 } from "../../customUtils/workExperience";
 import { formatWorkDaysLabel } from "../../customUtils/workDays";
+import { formatDoctorTimeWindow } from "../../customUtils/weeklyAvailability";
 import { isDoctorAvailableOn } from "../filterbar/filterDoctors";
-import { formatTime } from "../helper";
 import { doctorDisplayName } from "../../utils/doctorName";
 import { toConsultationTypeEntries } from "../../utils/consultationFee";
 import {
@@ -30,9 +30,13 @@ import styles from "./Doctor1Details.module.css";
 /** Missing / unreadable picture: the bundled avatar instead of a broken image. */
 const FALLBACK_PHOTO = "images/doctor-1.jpg";
 
-/** "₹345", or the localised "Free" for a consultation the doctor gives away. */
-const priceLabel = (value, freeLabel) =>
-  value === 0 ? freeLabel : `₹${value}`;
+/** Fee label; On request remains display-only and keeps its numeric zero fee. */
+const priceLabel = (row, freeLabel, onRequestLabel) =>
+  row.onRequest
+    ? onRequestLabel
+    : row.price === 0
+    ? freeLabel
+    : `₹${row.price}`;
 
 /**
  * One white card per topic. Every block goes through it so the page keeps the
@@ -87,26 +91,20 @@ const Doctor1Details = () => {
     doctorRegistrationNo,
     price,
     profilePictureUrl,
-    slotStartTime,
-    slotEndTime,
     consultationType,
     totalyearofexperience,
   } = doctorInfo;
 
   const doctorName = name ? doctorDisplayName(name) : "";
   const freeLabel = t("doctor.free", "Free");
+  const onRequestLabel = t("doctor.onRequest", "On request");
 
   const languages = parseLanguages(language);
   const education = parseEducationTraining(educationTraining);
   const experience = parseWorkExperience(workExperience);
   const experienceYears = parseTotalYearsOfExperience(totalyearofexperience);
   const workDaysLabel = formatWorkDaysLabel(workDays);
-  // `slotStartTime` / `slotEndTime` are stored as full ISO strings, so they go
-  // through the same `formatTime` helper the timetable uses (IST, 12-hour).
-  const slotsLabel =
-    slotStartTime && slotEndTime
-      ? `${formatTime(slotStartTime)} – ${formatTime(slotEndTime)}`
-      : "";
+  const slotsLabel = formatDoctorTimeWindow(doctorInfo);
 
   // One row per consultation type with a configured price, so the fee is never
   // crammed into a sentence again. `toConsultationTypeEntries` already resolves
@@ -115,7 +113,9 @@ const Doctor1Details = () => {
     (row) => row.price !== null
   );
   const startingPrice = feeRows.length
-    ? Math.min(...feeRows.map((row) => row.price))
+    ? feeRows.find((row) => row.onRequest) || {
+        price: Math.min(...feeRows.map((row) => row.price)),
+      }
     : null;
   const legacyFeeLabel = !feeRows.length && price ? `₹${price}` : "";
 
@@ -233,11 +233,12 @@ const Doctor1Details = () => {
                         "Availability not listed"
                       )}
                 </span>
-                {workDaysLabel ? (
+                {workDaysLabel || slotsLabel ? (
                   <span className={styles.metaItem}>
                     <i className="far fa-clock" aria-hidden="true" />
                     {workDaysLabel}
-                    {slotsLabel ? ` · ${slotsLabel}` : ""}
+                    {workDaysLabel && slotsLabel ? " · " : ""}
+                    {slotsLabel}
                   </span>
                 ) : null}
                 {experienceYears > 0 ? (
@@ -293,7 +294,7 @@ const Doctor1Details = () => {
                           ) : null}
                         </span>
                         <span className={styles.feePrice}>
-                          {priceLabel(row.price, freeLabel)}
+                          {priceLabel(row, freeLabel, onRequestLabel)}
                           <i className="fas fa-chevron-right" aria-hidden="true" />
                         </span>
                       </Link>
@@ -309,12 +310,13 @@ const Doctor1Details = () => {
                 <div className={styles.hours}>
                   <i className="far fa-clock" aria-hidden="true" />
                   <span>
-                    {workDaysLabel ||
+                    {workDaysLabel || slotsLabel ||
                       t(
                         "doctor.availabilityNotListed",
                         "Availability not listed"
                       )}
-                    {slotsLabel ? ` · ${slotsLabel}` : ""}
+                    {workDaysLabel && slotsLabel ? " · " : ""}
+                    {slotsLabel}
                   </span>
                 </div>
 
@@ -328,7 +330,7 @@ const Doctor1Details = () => {
                   <i className="fas fa-award" aria-hidden="true" />
                   {t(
                     "doctorInfo.trust",
-                    "Verified doctor · prescription after every consultation"
+                    "Verified doctor · medical advice after every consultation"
                   )}
                 </p>
               </div>
@@ -524,7 +526,7 @@ const Doctor1Details = () => {
         <div className={styles.mobilePrice}>
           <span className={styles.mobilePriceValue}>
             {startingPrice !== null
-              ? priceLabel(startingPrice, freeLabel)
+              ? priceLabel(startingPrice, freeLabel, onRequestLabel)
               : legacyFeeLabel || "—"}
           </span>
           <span className={styles.mobilePriceLabel}>
@@ -577,4 +579,3 @@ const Doctor1Details = () => {
 };
 
 export default Doctor1Details;
-

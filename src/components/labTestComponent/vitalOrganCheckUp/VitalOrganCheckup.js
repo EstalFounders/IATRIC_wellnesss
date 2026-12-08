@@ -1,62 +1,12 @@
 import React, { useState } from "react";
-import { Container, Row, Col, Button } from "react-bootstrap";
+import { Container, Row, Col } from "react-bootstrap";
 import styles from "../css/VitalOrganCheckUp.module.css";
-import { FaLongArrowAltRight } from "react-icons/fa";
 import Image from "next/image";
 import { imageBlurDataUrl } from "../../../constant";
-import { HiArrowCircleRight } from "react-icons/hi";
 import { MoreButton } from "../common/CommonMethod";
 
 const VitalOrganCheckup = () => {
   const [selectedFilter, setSelectedFilter] = useState("heart");
-
-  const tests = [
-    {
-      id: 1,
-      name: "Full Body Check Up",
-      category: "full-body",
-      icon: "/images/labtest/test/test.jpg",
-      discount: "20",
-      testCount: "10",
-      price: "300",
-      discountPrice: "232",
-      test_included: "",
-    },
-    {
-      id: 2,
-      name: "Diabetes Check",
-      category: "diabetes",
-      icon: "/images/labtest/test/test.jpg",
-      discount: "",
-      testCount: "12",
-      price: "259",
-      discountPrice: "232",
-      test_included: "",
-    },
-    {
-      id: 3,
-      name: "Heart Check Up",
-      category: "heart",
-      icon: "/images/labtest/test/test.jpg",
-      discount: "15",
-      testCount: "14",
-      price: "340",
-      discountPrice: "232",
-      test_included: "",
-    },
-    {
-      id: 4,
-      name: "Kidney Function Test",
-      category: "kidney",
-      icon: "/images/labtest/test/test.jpg",
-      discount: "30",
-      testCount: "11",
-      price: "290",
-      discountPrice: "232",
-      test_included: "",
-    },
-    // Add more tests as needed
-  ];
 
   // Adding image and text properties to filters
   const filters = [
@@ -65,7 +15,7 @@ const VitalOrganCheckup = () => {
       category: "heart",
       image: "/images/labtest/vitalOrganCheckup/heart.webp",
       description:
-        "Heart checkup provides detailed insights into your cardiovascular health.",
+        "Heart checkup measures cholesterol, lipid and related markers that affect cardiovascular risk.",
     },
     {
       label: "Kidney",
@@ -86,22 +36,17 @@ const VitalOrganCheckup = () => {
       category: "sexual",
       image: "/images/labtest/vitalOrganCheckup/sexual.jpeg",
       description:
-        "Sexual health tests ensure your reproductive system is functioning properly.",
+        "Screening tests for common sexually transmitted infections, with results kept confidential.",
     },
     {
       label: "Vital",
       category: "vital",
       image: "/images/labtest/vitalOrganCheckup/vital.avif",
       description:
-        "Vital organ tests are essential for your overall health and wellbeing.",
+        "Vital organ panels group the markers used to check liver, kidney and metabolic function.",
     },
     // Add more filters as needed
   ];
-
-  const filteredTests =
-    selectedFilter === "all"
-      ? tests
-      : tests.filter((test) => test.category === selectedFilter);
 
   // Finding the selected filter's details
   const selectedFilterDetails = filters.find(
@@ -118,8 +63,8 @@ const VitalOrganCheckup = () => {
                 Checkups for Vital body organs
               </div>
               <div className={styles.vitalBodyCheckupSubText}>
-                Lorem ipsum dolor sit amet consectetur. Mollis erat duis aliquam
-                mauris est risus lectus. Phasellus consequat urna tellus.
+                Pick an organ group to see what that panel screens for, then book
+                the test when you are ready.
               </div>
             </div>
           </div>

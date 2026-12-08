@@ -1,6 +1,6 @@
 import Link from "next/link";
 import React from "react";
-import { contact_no } from "../../constant";
+import { contact_nos } from "../../constant";
 import Image from "next/image";
 
 const Footer2 = () => {
@@ -101,7 +101,7 @@ const Footer2 = () => {
               {/* Title */}
               <h5 className="h5-xs">Emergency Cases</h5>
               {/* Footer List */}
-              <h5 className="h5-xl blue-color">{contact_no}</h5>
+              <h5 className="h5-xl blue-color">{contact_nos}</h5>
               {/* Text */}
               <p className="p-sm mt-15">
                 Aliquam orci nullam undo tempor sapien gravida donec enim ipsum
@@ -116,7 +116,7 @@ const Footer2 = () => {
           <div className="row">
             <div className="col-md-12">
               <p className="footer-copyright">
-                © {new Date().getFullYear()} <span>MedService</span>. All Rights
+                © {new Date().getFullYear()} <span>HealthPath</span>. All Rights
                 Reserved
               </p>
             </div>

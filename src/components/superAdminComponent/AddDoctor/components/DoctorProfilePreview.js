@@ -21,7 +21,7 @@ import {
 } from "../../../../customUtils/workExperience";
 import { formatLanguagesLabel } from "../../../../customUtils/languages";
 import { formatLocation } from "../../../../customUtils/indiaLocations";
-import { formatWeeklyAvailability } from "../../../../customUtils/weeklyAvailability";
+import { formatDoctorAvailability } from "../../../../customUtils/weeklyAvailability";
 
 const DoctorProfilePreview = ({ doctor, photoUrl }) => {
   const name = doctorDisplayName(doctor.name) || "Doctor name";
@@ -42,7 +42,7 @@ const DoctorProfilePreview = ({ doctor, photoUrl }) => {
   const totalYears = parseTotalYearsOfExperience(doctor.totalyearofexperience);
   const languages = formatLanguagesLabel(doctor.language);
   const location = formatLocation(doctor.location);
-  const hours = formatWeeklyAvailability(doctor.weeklyAvailability);
+  const hours = formatDoctorAvailability(doctor);
 
   const rows = [
     ["Qualifications", qualifications],
