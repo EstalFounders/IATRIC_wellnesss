@@ -9,6 +9,7 @@ import Image from "next/image";
 import { capitalize, formatData } from "../utils/helper";
 import CircleLoader from "../../circleLoader";
 import { sendPrescriptionToFirebase } from "../../../utils";
+import { markPrescriptionSigned } from "../utils/prescriptionApi";
 import { stampDataUrl, drawStampOnPdf } from "./DoctorStampGenerator";
 import { hasAdviceContent, sanitizeAdviceHtml } from "./adviceHtml";
 import { doctorDisplayName } from "../../../utils/doctorName";
@@ -45,6 +46,13 @@ import { MdEmail, MdPhone } from "react-icons/md";
 
 const PDF_WIDTH = 720; // design width of #pdfContainer (px)
 const A4_WIDTH_MM = 210; // A4 width in mm - used to map DOM rects into PDF units
+
+// A sheet is one A4 page by design (1018 px tall at the 720 px design width). A
+// real prescription passes that as soon as it has three medicines, so a small
+// overflow is absorbed by shrinking the whole sheet uniformly - 12 % is invisible
+// (a 15 px line still prints at ~10 pt) and keeps the disclaimer off a second
+// page. Anything longer keeps its exact size and is paginated instead.
+const SINGLE_PAGE_TOLERANCE = 1.12;
 
 // Where the stamp/signature go if a DOM rect can't be measured for any reason.
 const STAMP_FALLBACK_MM = { x: 150, y: 248, w: 45, h: 27 };
@@ -155,7 +163,7 @@ const urlToTransparentPngDataUrl = (url) =>
     image.src = url;
   });
 
-const DocPrescriptionGeneratePdf = ({ data }) => {
+const DocPrescriptionGeneratePdf = ({ data, onSigned, onSent }) => {
   const [loading, setLoading] = useState(false);
   const [signNstampLoader, setSignNstampLoader] = useState(false);
   const [signatureUrl, setSignatureUrl] = useState(null);
@@ -264,6 +272,16 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     setStampUrl(dynamicStampUrl);
     setSignNstampLoader(false);
 
+    // Tell the panel the sheet is signed now: a draft becomes "signed" (still
+    // editable) but is never marked "sent" - only WhatsApp delivery does that.
+    // Persisted (not just local) so the history list and the "missing signature"
+    // badge agree with what the doctor just did.
+    if (data.prescriptionId) {
+      markPrescriptionSigned({ doctorId: data.doctorId, id: data.prescriptionId })
+        .then(() => onSigned?.({}))
+        .catch((error) => console.error("Failed to record the signature:", error));
+    }
+
     return () => {
       if (signatureUrl) URL.revokeObjectURL(signatureUrl);
     };
@@ -294,7 +312,12 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     const hidden = [];
     [
       stampRef.current,
-      signatureRef.current,
+      // Only hide the marks the PDF really re-draws. A failed transparency pass
+      // (`signaturePng === null`, e.g. a tainted canvas on a slow image) used to
+      // hide the signature from the raster *and* skip the PDF copy, so the
+      // patient's sheet came out unsigned while the preview showed the
+      // signature. Leaving it in the raster is always better than dropping it.
+      signaturePng && signatureRef.current,
       logoRect && logoRef.current,
       rxRect && rxRef.current,
     ].forEach((node) => {
@@ -327,24 +350,105 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     };
   };
 
-  const canvasToSinglePagePDF = (canvas, rects = {}) => {
+  const canvasToPDF = (canvas, rects = {}) => {
     const doc = new jsPDF({
       orientation: "portrait",
       unit: "mm",
       format: "a4",
     });
-    const pdfWidth = A4_WIDTH_MM;
-    const pageHeight = 297;
-    const imgHeight = (canvas.height * pdfWidth) / canvas.width;
-    const finalHeight = imgHeight > pageHeight ? pageHeight : imgHeight;
-    doc.addImage(
-      canvas.toDataURL("image/png"),
-      "PNG",
-      0,
-      0,
-      pdfWidth,
-      finalHeight,
-    );
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+
+    // One sheet pixel is `1 / pixelsPerMm` millimetres, so the sheet prints at
+    // exactly 210 mm wide with the proportions it has in the preview.
+    const pixelsPerMm = canvas.width / pageWidth;
+    const contentHeightMm = canvas.height / pixelsPerMm;
+    // A sheet is one A4 page by design (720 px wide, 1018 px = 297 mm tall), and a
+    // real prescription passes that as soon as it has three medicines - ten
+    // medicines already capture at 1601 px = 467 mm. So:
+    //   * a small overflow shrinks the whole sheet uniformly onto one page (never
+    //     upscale), and
+    //   * anything longer is sliced into A4 pages exactly like the invoice PDF
+    //     (`src/lib/invoice/invoicePdf.js`) instead of being squeezed.
+    // Both cases keep the raster and the marks on one scale - the old code drew
+    // the raster 210 x 297 mm whatever the canvas was and left the logo / Rx /
+    // signature / stamp at their unscaled millimetre boxes, so the raster lost up
+    // to 37 % of its height while the marks stayed put: each mark slid down the
+    // page, and a mark below 297 mm (the signature and the stamp of every real
+    // prescription) was drawn off the page and never printed at all.
+    const sheetScale =
+      contentHeightMm > pageHeight &&
+      contentHeightMm <= pageHeight * SINGLE_PAGE_TOLERANCE
+        ? pageHeight / contentHeightMm
+        : 1;
+    // Sheet pixels covered by one page. The marks are mapped with the millimetre
+    // equivalent of this same stride, so a mark can never drift from the row it
+    // belongs to.
+    const sliceHeight = Math.floor((pageHeight / sheetScale) * pixelsPerMm);
+    const pageStrideMm = (sliceHeight / pixelsPerMm) * sheetScale;
+
+    let offset = 0;
+    let page = 0;
+    while (offset < canvas.height) {
+      const height = Math.min(sliceHeight, canvas.height - offset);
+      const slice = document.createElement("canvas");
+      slice.width = canvas.width;
+      slice.height = height;
+      const context = slice.getContext("2d");
+      context.fillStyle = "#ffffff";
+      context.fillRect(0, 0, slice.width, slice.height);
+      context.drawImage(
+        canvas,
+        0,
+        offset,
+        canvas.width,
+        height,
+        0,
+        0,
+        canvas.width,
+        height,
+      );
+
+      if (page > 0) doc.addPage();
+      doc.addImage(
+        slice.toDataURL("image/png"),
+        "PNG",
+        0,
+        0,
+        pageWidth,
+        (height / pixelsPerMm) * sheetScale,
+      );
+
+      offset += height;
+      page += 1;
+    }
+
+    // Place one mark on the page that carries its sheet position. A mark that
+    // straddles a page break is drawn on both pages inside a clip, so it splits
+    // exactly where the raster above it splits - never moved, never dropped.
+    const place = (rawBox, draw) => {
+      if (!rawBox) return;
+      const box = {
+        x: rawBox.x * sheetScale,
+        y: rawBox.y * sheetScale,
+        w: rawBox.w * sheetScale,
+        h: rawBox.h * sheetScale,
+      };
+      const first = Math.max(0, Math.floor(box.y / pageStrideMm));
+      const last = Math.min(
+        doc.getNumberOfPages() - 1,
+        Math.floor((box.y + box.h) / pageStrideMm),
+      );
+      for (let index = first; index <= last; index += 1) {
+        doc.setPage(index + 1);
+        doc.saveGraphicsState();
+        doc.rect(0, 0, pageWidth, pageHeight, null);
+        doc.clip();
+        doc.discardPath();
+        draw(box.x, box.y - index * pageStrideMm, box.w, box.h);
+        doc.restoreGraphicsState();
+      }
+    };
 
     // ── Letterhead logo + Rx mark: embedded PNGs at the measured DOM boxes ──────
     // Full-resolution source (893 / 512 px) fitted with `contain`, so the marks
@@ -353,35 +457,40 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     // it sits on the watermark exactly like the preview's `multiply`.
     if (logoPng && rects.logoRect) {
       const logoBox = fitContain(rects.logoRect, LOGO_NATURAL.w, LOGO_NATURAL.h);
-      doc.addImage(logoPng, "PNG", logoBox.x, logoBox.y, logoBox.w, logoBox.h);
+      place(logoBox, (x, y, w, h) =>
+        doc.addImage(logoPng, "PNG", x, y, w, h),
+      );
     }
     if (rxPng && rects.rxRect) {
       const rxBox = fitContain(rects.rxRect, RX_NATURAL.w, RX_NATURAL.h);
-      doc.addImage(rxPng, "PNG", rxBox.x, rxBox.y, rxBox.w, rxBox.h);
+      place(rxBox, (x, y, w, h) => doc.addImage(rxPng, "PNG", x, y, w, h));
     }
 
     // ── Stamp: drawn as real PDF vectors, positioned from the DOM rect ──────────
     // Immune to the raster-capture sizing/clipping that hit the SVG <img>.
-    const stampBox = rects.stampRect || STAMP_FALLBACK_MM;
-    drawStampOnPdf(
-      doc,
-      {
-        // Exactly the three fields of the on-screen stamp above; a blank `regNo`
-        // makes the generator print its "Not provided" row, never a fake number.
-        name: data.doctorName,
-        specialization: data.doctorExpertise || "",
-        regNo: data.doctorRegNo || "",
-      },
-      stampBox.x,
-      stampBox.y,
-      stampBox.w,
-      stampBox.h,
+    place(rects.stampRect || STAMP_FALLBACK_MM, (x, y, w, h) =>
+      drawStampOnPdf(
+        doc,
+        {
+          // Exactly the three fields of the on-screen stamp above; a blank `regNo`
+          // makes the generator print its "Not provided" row, never a fake number.
+          name: data.doctorName,
+          specialization: data.doctorExpertise || "",
+          regNo: data.doctorRegNo || "",
+        },
+        x,
+        y,
+        w,
+        h,
+      ),
     );
 
     // ── Signature: PNG with the white paper already knocked out ────────────────
     if (signaturePng) {
       const sigBox = rects.signatureRect || SIGNATURE_FALLBACK_MM;
-      doc.addImage(signaturePng, "PNG", sigBox.x, sigBox.y, sigBox.w, sigBox.h);
+      place(sigBox, (x, y, w, h) =>
+        doc.addImage(signaturePng, "PNG", x, y, w, h),
+      );
     }
 
     return doc;
@@ -395,7 +504,7 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     setLoading(true);
     try {
       const { canvas, rects } = await generateCanvas();
-      const doc = canvasToSinglePagePDF(canvas, rects);
+      const doc = canvasToPDF(canvas, rects);
       const blob = doc.output("blob");
 
       const blobUrl = URL.createObjectURL(blob);
@@ -412,14 +521,22 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
         doctorName: data.doctorName,
       });
       if (prescriptionUrl) {
-        await fetch(`${api.helperApi}?action=savePrescription`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            appointmentId: data.appointmentId,
-            prescriptionPdfUrl: prescriptionUrl,
-          }),
-        });
+        // The saved copy is what the history screen shows for a sent
+        // prescription, so the panel has to know its URL. (The old request sent
+        // only `appointmentId` + URL, which failed schema validation on a manual
+        // prescription and swallowed the error.)
+        if (data.prescriptionId) {
+          try {
+            await markPrescriptionSigned({
+              doctorId: data.doctorId,
+              id: data.prescriptionId,
+              pdfUrl: prescriptionUrl,
+            });
+          } catch (error) {
+            console.error("Failed to link the downloaded PDF:", error);
+          }
+        }
+        onSigned?.({ pdfUrl: prescriptionUrl });
       }
     } catch (error) {
       console.error("PDF download error:", error);
@@ -437,7 +554,7 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
     setLoading(true);
     try {
       const { canvas, rects } = await generateCanvas();
-      const doc = canvasToSinglePagePDF(canvas, rects);
+      const doc = canvasToPDF(canvas, rects);
       const blob = doc.output("blob");
 
       const prescriptionUrl = await sendPrescriptionToFirebase(blob, {
@@ -452,6 +569,9 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           appointmentId: data.appointmentId,
+          // Ties the delivery to the row the doctor edited, so a manual
+          // prescription (no booking) is still updated instead of duplicated.
+          prescriptionId: data.prescriptionId,
           prescriptionUrl,
           patientNo: data.patientNo || "",
           name: data.patientName || "",
@@ -461,6 +581,7 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
             doctorPhone: data.doctorMobNo,
             doctorRegistrationNo: data.doctorRegNo,
             doctorSpeciality: data.doctorSepecialization,
+            doctorExpertise: data.doctorExpertise,
             doctorStampUrl: data.doctorStampUrl,
             doctorSignatureUrl: data.doctorSignatureUrl,
             patientId: data.patientId,
@@ -472,10 +593,18 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
             diagnosis: data.provisionalDiagnosis,
             medicalHistory: data.knownCases,
             allergies: data.anyDrugAllergy,
+            knownCases: data.knownCases,
+            underTreatmentSince: data.underTreatmentSince,
+            lastHealthTest: data.lastHealthTest,
             medicines: data.medicineInfo,
             tests: data.testAdvices,
             advice: data.advices,
+            advicesHtml: data.advicesHtml,
             notes: data.notes,
+            notesHtml: data.notesHtml,
+            followUpDate: data.followUpDate,
+            // Exact snapshot, so the history screen can re-render this sheet.
+            formData: data,
           },
         }),
       });
@@ -491,6 +620,9 @@ const DocPrescriptionGeneratePdf = ({ data }) => {
             "Prescription saved, but the WhatsApp message could not be delivered. The appointment is still open.",
           );
         }
+        // The panel refreshes either way: a failed delivery leaves the record
+        // editable ("signed"), a successful one locks it for good ("sent").
+        onSent?.({ sent: Boolean(result.sent), pdfUrl: prescriptionUrl });
       } else {
         window.alert("Something went wrong. Please try again.");
       }

@@ -48,9 +48,14 @@ const labelStyle = {
   color: "#333",
 };
 
-const FrequencyTimeSelector = ({ onFrequencyChange, onTimesChange }) => {
-  const [frequency, setFrequency] = useState("");
-  const [selectedTimes, setSelectedTimes] = useState([]);
+const FrequencyTimeSelector = ({
+  onFrequencyChange,
+  onTimesChange,
+  initialFrequency = "",
+  initialTimes = [],
+}) => {
+  const [frequency, setFrequency] = useState(initialFrequency || "");
+  const [selectedTimes, setSelectedTimes] = useState(initialTimes || []);
 
   const handleFrequencyChange = (_event, newValue) => {
     // newValue is the selected frequency string or null (when cleared)

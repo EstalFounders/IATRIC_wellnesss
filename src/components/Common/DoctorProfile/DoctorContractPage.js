@@ -3,8 +3,10 @@
 //
 // It is a record, not a form: the hire details, every document that is on file
 // and the degrees that print on the prescription are rendered exactly as they
-// are stored on the doctor document. Nothing on this page writes - there is no
-// upload, no document replace and no delete - because a contract is only ever
+// are stored on the doctor document. Nothing on this page writes, with one
+// exception - the Service Provider Onboarding Agreement (agreement/) is accepted
+// here, because the electronic acceptance IS the provider's signature. There is
+// still no upload, no document replace and no delete - a contract is only ever
 // changed by the super admin. The single action hands the doctor over to
 // /registerDoc/profile, whose save flow puts the changed fields into the super
 // admin's approval queue (lib/doctorProfileSubmit.js ->
@@ -38,6 +40,7 @@ import { formatWorkExperienceLabel } from "../../../customUtils/workExperience";
 import { doctorDisplayName } from "../../../utils/doctorName";
 import { consultationTypeNames, formatConsultationTypePrices } from "../../../utils/consultationFee";
 import { readSessionDoctor } from "./lib/doctorProfileSession";
+import ProviderAgreementCard from "./agreement/ProviderAgreementCard";
 import styles from "./DoctorContract.module.css";
 
 const DOCTOR_PANEL_ROUTE = "/registerDoc/homepage";
@@ -285,8 +288,9 @@ const DoctorContractPage = () => {
 
       <p className={styles.readOnlyNote}>
         This is a read-only record of your contract. Hire details, documents and
-        degrees are maintained by the super admin - nothing on this page can be
-        edited, uploaded or deleted.
+        degrees are maintained by the super admin. The one thing you sign here is
+        the Service Provider Onboarding Agreement - nothing else on this page can
+        be edited, uploaded or deleted.
       </p>
 
       {notice ? <div className={styles.banner}>{notice}</div> : null}
@@ -309,6 +313,13 @@ const DoctorContractPage = () => {
           ))}
         </dl>
       </section>
+
+      {/* Mandatory onboarding agreement - the electronic acceptance on this
+          card is the provider's signature. While it is unsigned the panel guard
+          (pages/api/auth/doctorauthenticatedcomponent.js) also shows it in a
+          blocking pop-up on every doctor page; this card is where it can be
+          re-read, printed and signed afterwards. */}
+      <ProviderAgreementCard provider={doctor} />
 
       <section className={styles.card}>
         <h2 className={styles.cardTitle}>
