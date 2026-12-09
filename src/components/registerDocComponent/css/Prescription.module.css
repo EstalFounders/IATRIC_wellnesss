@@ -254,6 +254,13 @@
   white-space: nowrap;
 }
 
+/* Counter turns red at the hard cap - the point where the preset pills below
+   stop adding anything, so "why did that click do nothing?" has an answer. */
+.counterLimit {
+  color: #b42318;
+  font-weight: 700;
+}
+
 .labelRow {
   display: flex;
   align-items: baseline;
@@ -285,6 +292,64 @@
 
 .chip:hover {
   background: #e6ecdd;
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+/* ── Preset pills ──────────────────────────────────────────────────────────
+   One always-visible row of the common phrases, then a "More" toggle that
+   unfolds the grouped extras underneath. */
+.chipStack {
+  margin-top: 8px;
+}
+
+.chipStack .chipRow {
+  margin-top: 0;
+}
+
+.chipStack .chipRow + .chipRow {
+  margin-top: 6px;
+}
+
+.chipActive {
+  background: #3b5f1d;
+  border-style: solid;
+  border-color: #3b5f1d;
+  color: #fff;
+  /* No transition: the base pill fades its background, which would leave white
+     text on a light background for 150 ms right after the click. */
+  transition: none;
+}
+
+.chipActive:hover,
+.chip:disabled.chipActive {
+  background: #3b5f1d;
+  color: #fff;
+  opacity: 1;
+}
+
+.chipMore {
+  background: #fff;
+  border-style: solid;
+  border-color: #b9c8a6;
+  color: #3b5f1d;
+  font-weight: 600;
+}
+
+.chipGroup {
+  margin-top: 10px;
+}
+
+.chipGroupLabel {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #6b7c57;
 }
 
 /* ── Patient autocomplete ── */
@@ -455,6 +520,193 @@
 
 .medicineHeader .iconBtn {
   margin-left: auto;
+}
+
+/* ── Medicine stack: the card being written on top, added ones squeezed ── */
+.medicineStack {
+  display: grid;
+  gap: 14px;
+}
+
+.medicineEditor {
+  border-color: #3b5f1d;
+  background: #f7fbf1;
+  box-shadow: 0 2px 10px rgba(59, 95, 29, 0.1);
+}
+
+.doneBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 6px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #3b5f1d;
+  background: #eaf3dd;
+  border: 1px solid #c3d9a3;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease;
+}
+
+.doneBtn:hover {
+  background: #dcecc6;
+  transform: translateY(-1px);
+}
+
+.addSlot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #3b5f1d;
+  background: #fafbf8;
+  border: 1px dashed #c3d9a3;
+  border-radius: 12px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.addSlot:hover {
+  background: #f1f7e8;
+  border-color: #3b5f1d;
+}
+
+.medicineSummary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid #e2e6da;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.medicineSummary:hover {
+  border-color: #c3d9a3;
+  background: #fbfdf7;
+}
+
+.summaryIndex {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  background: #3b5f1d;
+  border-radius: 999px;
+}
+
+.summaryName {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #33402a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summaryChips {
+  flex: 1 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.summaryChip {
+  padding: 3px 9px;
+  font-size: 0.74rem;
+  color: #4a5a3c;
+  background: #f1f5ea;
+  border: 1px solid #e2e6da;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.summaryMissing {
+  font-size: 0.78rem;
+  color: #a2600b;
+}
+
+.summaryActions {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 4px;
+}
+
+.summaryBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+  color: #4a5a3c;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.summaryBtn:hover {
+  color: #3b5f1d;
+  background: #eef4e6;
+  border-color: #d8e4c6;
+}
+
+.summaryBtnDanger:hover {
+  color: #b3261e;
+  background: #fdecea;
+  border-color: #f6c9c5;
+}
+
+.addSlot:focus-visible,
+.doneBtn:focus-visible,
+.summaryBtn:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 1px;
+}
+
+@media (max-width: 640px) {
+  .medicineSummary {
+    flex-wrap: wrap;
+  }
+
+  .summaryName {
+    flex: 1 1 auto;
+    white-space: normal;
+  }
+
+  .summaryChips {
+    flex: 1 1 100%;
+    order: 3;
+  }
+
+  .summaryActions {
+    margin-left: auto;
+    order: 2;
+  }
 }
 
 .emptyState {
@@ -857,4 +1109,88 @@
 .adviceTableInsert:hover {
   background: #2f4c17;
 }
+
+/* ── Saved-prescription status bar (draft / signed / sent lock) ──
+   Sits right under the page header and is the only place that says whether the
+   sheet can still be edited. Amber while editable, red-ish once the patient has
+   a copy and the record is locked. */
+.recordBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: #f6f9f2;
+  border: 1px solid #dbe4cf;
+  border-left: 4px solid #3b5f1d;
+  border-radius: 12px;
+}
+
+.recordBarLocked {
+  background: #fdf6e4;
+  border-color: #e3cf9f;
+  border-left-color: #916f38;
+}
+
+.recordBarText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  min-width: 240px;
+  font-size: 0.86rem;
+  color: #4a5640;
+}
+
+.recordBarTitle {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #3b5f1d;
+}
+
+.recordBarLocked .recordBarTitle {
+  color: #7d5c22;
+}
+
+.recordBarSource {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #5c6a4f;
+}
+
+.recordBarSourceIcon {
+  font-size: 0.72rem;
+}
+
+.recordBarActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.saveStateHint {
+  font-size: 0.76rem;
+  color: #6b7a5e;
+  white-space: nowrap;
+}
+
+/* `fieldset[disabled]` already blocks every control inside; the faded look just
+   makes the read-only state obvious. */
+.lockedFieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.lockedFieldset:disabled {
+  opacity: 0.72;
+}
+
 

@@ -57,6 +57,7 @@ import {
   firebaseBucketName,
   firebaseStoragePathFromUrl,
 } from "../../src/customUtils/firebaseStoragePath";
+import { stripServerOnlyDoctorFields } from "../../src/lib/doctorWriteGuards";
 
 // Global variable to store the database connection
 let isConnected = false;
@@ -70,10 +71,14 @@ let isConnected = false;
  */
 const REMOVED_DOCTOR_FIELDS = ["degree", "price", "servicePrices"];
 
+/**
+ * Fields only their owning route may write (the onboarding-agreement
+ * acceptance); see src/lib/doctorWriteGuards.js.
+ */
 function stripRemovedDoctorFields(fields) {
   const cleaned = { ...fields };
   for (const field of REMOVED_DOCTOR_FIELDS) delete cleaned[field];
-  return cleaned;
+  return stripServerOnlyDoctorFields(cleaned);
 }
 
 /**

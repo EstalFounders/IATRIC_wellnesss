@@ -1,0 +1,265 @@
+/* ProviderAgreementCard.module.css
+   Chrome around the agreement sheet (status, actions, signing form). Tokens are
+   the doctor-panel ones (green #3b5f1d, yellow #8e8333) used by
+   DoctorContract.module.css, so the block sits inside the contract page's card
+   grid without a second visual language. */
+
+.card {
+  margin-top: 18px;
+  padding: 20px 24px 24px;
+  background: #fff;
+  border: 1px solid #ececec;
+  border-top: 4px solid #8e8333;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #1f2933;
+}
+
+.cardTitle svg {
+  color: #3b5f1d;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-family: "Poppins", Arial, sans-serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.pillAccepted {
+  background: #e8f2df;
+  color: #2f4a17;
+  border: 1px solid #b9d4a2;
+}
+
+.pillPending {
+  background: #fdf4e3;
+  color: #8a6d1f;
+  border: 1px solid #e8d3a3;
+}
+
+.lead {
+  margin: 0 0 14px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #4b5563;
+}
+
+.requiredBanner {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  background: #fdf4e3;
+  border-left: 4px solid #8e8333;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: #7a5f16;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.fact {
+  padding: 10px 12px;
+  background: #f9faf7;
+  border: 1px solid #eceee9;
+  border-radius: 10px;
+}
+
+.factLabel {
+  margin: 0 0 3px;
+  font-family: "Poppins", Arial, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #7b8794;
+}
+
+.factValue {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #1f2933;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ghostBtn,
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-family: "Poppins", Arial, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.ghostBtn {
+  background: #fff;
+  border: 1px solid #3b5f1d;
+  color: #3b5f1d;
+}
+
+.ghostBtn:hover:not(:disabled) {
+  background: #f1f6ec;
+}
+
+.primaryBtn {
+  background: #3b5f1d;
+  border: 1px solid #3b5f1d;
+  color: #fff;
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background: #2f4a17;
+}
+
+.ghostBtn:disabled,
+.primaryBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.errorBanner,
+.noticeBanner {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.errorBanner {
+  background: #fdecec;
+  border-left: 4px solid #c0392b;
+  color: #922b21;
+}
+
+.noticeBanner {
+  background: #e8f2df;
+  border-left: 4px solid #3b5f1d;
+  color: #2f4a17;
+}
+
+/* ── Signing form ───────────────────────────────────── */
+
+.signBlock {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 16px 18px;
+  background: #fffdf7;
+  border: 1px dashed #c9b276;
+  border-radius: 12px;
+}
+
+.signTitle {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1f2933;
+}
+
+.checkRow {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: #3f4a52;
+  cursor: pointer;
+}
+
+.checkRow input {
+  margin-top: 3px;
+  width: 16px;
+  height: 16px;
+  accent-color: #3b5f1d;
+}
+
+.nameRow {
+  display: grid;
+  gap: 6px;
+  max-width: 340px;
+  font-family: "Poppins", Arial, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.nameRow input {
+  padding: 9px 12px;
+  border: 1px solid #d5d9d3;
+  border-radius: 8px;
+  font-family: "Poppins", Arial, sans-serif;
+  font-size: 0.88rem;
+  color: #1f2933;
+}
+
+.nameRow input:focus {
+  outline: none;
+  border-color: #3b5f1d;
+  box-shadow: 0 0 0 3px rgba(59, 95, 29, 0.12);
+}
+
+.signBlock .primaryBtn {
+  justify-self: start;
+}
+
+/* The sheet stays mounted and scrollable, so Print/Download never depend on a
+   collapse state and the PDF is built from the real, rendered document. */
+.viewport {
+  max-height: 560px;
+  overflow: auto;
+  padding: 12px;
+  background: #f5f6f4;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+}
+
+@media (max-width: 640px) {
+  .card {
+    padding: 16px;
+  }
+
+  .viewport {
+    max-height: 420px;
+    padding: 6px;
+  }
+}

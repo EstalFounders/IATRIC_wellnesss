@@ -52,6 +52,9 @@ export const email = "customercare@healthpath.co.in";
 export const staff_support_no = "+91 81306 54581";
 export const staff_support_no_digits = staff_support_no.replace(/\D/g, "");
 export const staff_support_email = "hrhealthpath@gmail.com";
+// Website printed on the letterhead of the Service Provider Onboarding
+// Agreement (staff/HR correspondence) - never on a patient-facing page.
+export const company_website = "www.healthpath.co.in";
 export const countryCode = "+91";
 // Absolute origin (no scheme-less host, no trailing slash) for links we hand to
 // other systems - meeting links, redirects, invoices. Normalised here so a value
@@ -96,6 +99,9 @@ export const api = {
   uploadDoctorAvatar: "/api/doctor/upload-avatar",
   doctorLogin: "/api/doctorLogin",
   doctorForgotPassword: "/api/registerDoc/forgotPassword",
+  // The onboarding-agreement acceptance (GET status / POST sign). The only
+  // writer of the doctor document's `agreement*` fields.
+  acceptAgreement: "/api/registerDoc/acceptAgreement",
   medicineInfoApiCall: "/api/medicineInfo?medicineName=",
   getAllMedicine: "/api/medicineInfo",
   prescriptionCall: "/api/prescription",
@@ -113,6 +119,7 @@ export const api = {
   labTestCategoryDetails: "/api/labtestcategorydetails",
   labTestDetails: "/api/superAdmin/labTest/labTestDetails",
   doctorEarning: "/api/registerDoc/doctorEarnings",
+  prescriptions: "/api/registerDoc/prescriptions",
   addNewLab: "/api/superAdmin/addNewLab",
   globalVar: "/api/globalVar",
   userQuery: "/api/userQuery",

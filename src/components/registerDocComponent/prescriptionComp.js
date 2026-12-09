@@ -16,6 +16,16 @@ import bcrypt from "bcryptjs";
 import DoctorPasswordPopup from "../registerDocComponent/lib/DoctorPasswordPopup";
 import { useSelector } from "react-redux";
 import {
+  PRESCRIPTION_SOURCE,
+  PRESCRIPTION_STATUS,
+  prescriptionStatus,
+} from "../../lib/prescriptionStatus";
+import {
+  fetchPrescription,
+  fetchPrescriptionByAppointment,
+  savePrescriptionRecord,
+} from "./utils/prescriptionApi";
+import {
   ADVICES,
   CHIEF_COMPLAINTS_TXT,
   HISTORY_KNOWN_ALLERGY_TXT,
@@ -25,13 +35,15 @@ import {
   UNDER_TREATMENT_TXT,
 } from "./utils/constant";
 import { IoIosClose } from "react-icons/io";
-import { BiSolidPencil, BiPlus } from "react-icons/bi";
+import { BiSolidPencil, BiPlus, BiChevronDown, BiChevronUp } from "react-icons/bi";
 import {
   FaCheckCircle,
+  FaGlobe,
   FaNotesMedical,
   FaPills,
   FaRedoAlt,
   FaStethoscope,
+  FaUserEdit,
   FaUserInjured,
   FaUserMd,
   FaVial,
@@ -40,24 +52,200 @@ import styles from "./css/Prescription.module.css";
 
 // Common findings / advice a doctor repeats all day - one click appends them
 // to the matching free-text field instead of typing the same words again.
-const CHIEF_COMPLAINT_PRESETS = [
-  "Fever",
-  "Cough",
-  "Cold",
-  "Sore throat",
-  "Headache",
-  "Body ache",
-  "Loose motions",
-  "Acidity",
+// The first group is what stays on screen; the rest hide behind the "More"
+// toggle in `<PresetChips>` so a long list never pushes the text box away.
+// The first group is also the old pill list, unchanged - a doctor who only ever
+// used those five / eight clicks sees exactly the same row as before.
+const CHIEF_COMPLAINT_PRESET_GROUPS = [
+  {
+    label: "Common",
+    items: [
+      "Fever",
+      "Cough",
+      "Cold",
+      "Sore throat",
+      "Headache",
+      "Body ache",
+      "Loose motions",
+      "Acidity",
+    ],
+  },
+  {
+    label: "Chest / breathing",
+    items: [
+      "Dry cough",
+      "Cough with sputum",
+      "Breathlessness",
+      "Wheezing",
+      "Chest tightness",
+      "Sneezing",
+      "Runny nose",
+      "Nasal blockage",
+    ],
+  },
+  {
+    label: "Fever / infection",
+    items: [
+      "Fever with chills",
+      "High grade fever",
+      "Fever with rash",
+      "Burning micturition",
+    ],
+  },
+  {
+    label: "Stomach / digestion",
+    items: [
+      "Vomiting",
+      "Nausea",
+      "Abdominal pain",
+      "Constipation",
+      "Indigestion",
+      "Bloating",
+      "Loss of appetite",
+      "Heartburn",
+      "Blood in stool",
+    ],
+  },
+  {
+    label: "Ear / eye / throat",
+    items: [
+      "Ear pain",
+      "Ear discharge",
+      "Reduced hearing",
+      "Eye redness",
+      "Watering of eyes",
+    ],
+  },
+  {
+    label: "Pain / bones",
+    items: [
+      "Neck pain",
+      "Back pain",
+      "Joint pain",
+      "Knee pain",
+      "Swelling of joints",
+      "Muscle cramps",
+    ],
+  },
+  {
+    label: "Nerves",
+    items: ["Dizziness", "Vertigo", "Weakness", "Numbness of limbs", "Tremors"],
+  },
+  {
+    label: "Skin",
+    items: ["Itching", "Rash", "Hair fall"],
+  },
+  {
+    label: "Others",
+    items: [
+      "Menstrual irregularity",
+      "White discharge",
+      "Weight loss",
+      "Sleeplessness",
+      "Anxiety",
+    ],
+  },
 ];
 
-const ADVICE_PRESETS = [
-  "Take plenty of fluids",
-  "Take complete rest",
-  "Avoid oily and spicy food",
-  "Complete the antibiotic course",
-  "Review after 5 days",
+const ADVICE_PRESET_GROUPS = [
+  {
+    label: "Common",
+    items: [
+      "Take plenty of fluids",
+      "Take complete rest",
+      "Avoid oily and spicy food",
+      "Complete the antibiotic course",
+      "Review after 5 days",
+    ],
+  },
+  {
+    label: "Medicine timing",
+    items: [
+      "Take after food",
+      "Take before food",
+      "Take on empty stomach",
+      "Take at bedtime",
+      "Do not skip doses",
+      "Complete the course",
+    ],
+  },
+  {
+    label: "Diet",
+    items: [
+      "Take light diet",
+      "Avoid cold drinks",
+      "Avoid outside food",
+      "Avoid alcohol and smoking",
+      "Take more fibre",
+      "Reduce salt and sugar",
+      "Drink 2-3 litres of water daily",
+    ],
+  },
+  {
+    label: "Rest / activity",
+    items: [
+      "Avoid heavy work",
+      "Avoid strenuous exercise",
+      "Sleep at least 7-8 hours",
+      "Walk 30 minutes daily",
+    ],
+  },
+  {
+    label: "Home care",
+    items: [
+      "Do warm saline gargle",
+      "Take steam inhalation",
+      "Wash hands frequently",
+    ],
+  },
+  {
+    label: "Follow up",
+    items: [
+      "Review after 3 days",
+      "Review after 1 week",
+      "Review after 2 weeks",
+      "Review with reports",
+    ],
+  },
+  {
+    label: "Come back if",
+    items: [
+      "Return if fever persists beyond 3 days",
+      "Return if breathing difficulty",
+      "Return if pain increases",
+    ],
+  },
 ];
+
+const countPresets = (groups) =>
+  groups.reduce((total, group) => total + group.items.length, 0);
+
+// Hard caps of the two free-text boxes. They are also passed to the textarea /
+// rich editor, but a chip click bypasses those - so the preset handlers check
+// them too and never push the field over its own limit.
+const CHIEF_COMPLAINTS_MAX = 300;
+const ADVICES_MAX = 500;
+
+// Comma list -> items. Comparing whole items (instead of a substring test) is
+// what lets "Fever" and "Fever with chills" - or "Cough" and "Dry cough" - live
+// in the same complaint list without one hiding the other.
+const splitComplaintItems = (text) =>
+  (text || "")
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+const listHasItem = (items, value) =>
+  items.some((item) => item.toLowerCase() === String(value).toLowerCase());
+
+const complaintHasPreset = (text, preset) =>
+  listHasItem(splitComplaintItems(text), preset);
+
+const adviceHasPreset = (text, preset) =>
+  listHasItem(
+    (text || "").split("\n").map((line) => line.trim()),
+    preset,
+  );
 
 // ── Doctor identity for the standard prescription sheet ─────────────────────
 // `lib/DoctorPrescriptionGenerator.js` is the single template used by every
@@ -121,18 +309,83 @@ const buildInitialFormDetails = (doctor) => ({
   doctorId: "",
 });
 
-// Builds a fresh, valid 24-hex Mongo ObjectId for manual (doctor-typed) entries.
-// A random id never matches a real appointment, so the previously selected
-// appointment is left untouched and the typed name/number are used instead.
-const generateObjectId = () =>
-  Math.floor(Date.now() / 1000)
-    .toString(16)
-    .padStart(8, "0") +
-  Array.from({ length: 16 }, () =>
-    Math.floor(Math.random() * 16).toString(16),
-  ).join("");
+// NOTE: a manual (walk-in) prescription is sent with `source: "manual"` and no
+// `appointmentId` (see pages/api/registerDoc/prescriptions.js). It used to get a
+// freshly generated ObjectId here, which made a hand-made prescription look like
+// it belonged to a real booking - and could never be told apart from one.
+// One-line digest of a stored medicine row, for the squeezed list. It reads
+// straight from `medicineForms` - the parent is updated on every keystroke (each
+// MedicineForm handler emits the whole object), so collapsing a card never loses
+// a value and this summary is always current.
+const summarizeMedicine = (form) => {
+  // Dosage and unit belong together - "5" says nothing, "5 ML" does, and that is
+  // how the printed sheet shows it.
+  const dose = [form?.dosage, form?.unit].filter(Boolean).join(" ");
+  const parts = [
+    dose,
+    form?.frequency || (form?.noOfTimes ? `${form.noOfTimes}× daily` : ""),
+    form?.time,
+    form?.days ? `${form.days} days` : "",
+    form?.medicationSchedule,
+  ];
+  return parts.filter(Boolean).map(String);
+};
+
+// Preset pills. The first group is always on screen; the rest sit behind the
+// "More" toggle, grouped under a small caption, so ~45 pills never push the
+// text box / rich editor off the screen. `isActive` fills a pill in when its
+// exact text is already in the field, which is also what stops a double add.
+const PresetChips = ({ groups, onPick, isActive }) => {
+  const [expanded, setExpanded] = useState(false);
+  const [common, ...rest] = groups;
+  const hiddenCount = countPresets(rest);
+
+  const renderChip = (item) => {
+    const active = isActive ? isActive(item) : false;
+    return (
+      <button
+        key={item}
+        type="button"
+        className={`${styles.chip} ${active ? styles.chipActive : ""}`}
+        onClick={() => onPick(item)}
+        disabled={active}
+        title={active ? `${item} - already added` : `Add "${item}"`}
+      >
+        {active ? <FaCheckCircle size={11} /> : <BiPlus size={12} />}
+        {item}
+      </button>
+    );
+  };
+
+  return (
+    <div className={styles.chipStack}>
+      <div className={styles.chipRow}>
+        {common.items.map(renderChip)}
+        {hiddenCount > 0 && (
+          <button
+            type="button"
+            className={`${styles.chip} ${styles.chipMore}`}
+            onClick={() => setExpanded((prev) => !prev)}
+            aria-expanded={expanded}
+          >
+            {expanded ? <BiChevronUp size={13} /> : <BiChevronDown size={13} />}
+            {expanded ? "Less" : `More (+${hiddenCount})`}
+          </button>
+        )}
+      </div>
+      {expanded &&
+        rest.map((group) => (
+          <div key={group.label} className={styles.chipGroup}>
+            <span className={styles.chipGroupLabel}>{group.label}</span>
+            <div className={styles.chipRow}>{group.items.map(renderChip)}</div>
+          </div>
+        ))}
+    </div>
+  );
+};
 
 const PrescriptionComp = () => {
+  const router = useRouter();
   const [availableTests, setAvailableTests] = useState([]);
   const [previewVisible, setPreviewVisible] = useState(false);
   const [medicineForms, setMedicineForms] = useState([]);
@@ -166,10 +419,351 @@ const PrescriptionComp = () => {
   const [formError, setFormError] = useState("");
   // Bumped by "Clear form" so every MedicineForm remounts with empty inputs.
   const [formResetKey, setFormResetKey] = useState(0);
+  // Which medicine card is open in the editor (null = every row is squeezed into
+  // a one-line summary). UI state only - it is never part of `medicineInfo`, so
+  // the saved payload and the printed Rx table are unchanged by this.
+  const [openMedicine, setOpenMedicine] = useState(null);
 
   const [updatedFormDetails, setUpdatedFormDetails] = useState(() =>
     buildInitialFormDetails(doctorInfo.user),
   );
+
+  // ── Saved-prescription state (draft / signed / sent) ────────────────────
+  // The editor always works on one stored row: `prescriptionId` is that row, and
+  // `recordStatus` is what the server says about it. "sent" means the patient
+  // already holds a copy, so the sheet is read-only from here on - the server
+  // refuses the edit too (409), this only keeps the UI honest.
+  const [prescriptionId, setPrescriptionId] = useState("");
+  const [recordStatus, setRecordStatus] = useState("");
+  // Where this sheet came from, as resolved by the API: a real website booking or
+  // a patient the doctor typed in ("self-created"). "" = not known (blank form).
+  const [recordSource, setRecordSource] = useState("");
+  const [savedPdfUrl, setSavedPdfUrl] = useState("");
+  const [recordLoading, setRecordLoading] = useState(false);
+  const [recordError, setRecordError] = useState("");
+  const [saveState, setSaveState] = useState("idle"); // idle | saving | saved | error
+  const [savedAt, setSavedAt] = useState(null);
+  // Serialised snapshot of the last successful save, so autosave can skip a
+  // request when nothing actually changed (and stop re-saving in a loop).
+  const lastSavedRef = useRef("");
+  const hydratedKeyRef = useRef("");
+
+  const locked = recordStatus === PRESCRIPTION_STATUS.sent;
+
+  // Everything the API needs, assembled from the form + the medicine rows.
+  const buildFormSnapshot = useCallback(
+    () => ({
+      ...updatedFormDetails,
+      patientName: (
+        selectedName ||
+        updatedFormDetails.patientName ||
+        searchTerm ||
+        ""
+      ).trim(),
+      medicineInfo: [...medicineForms],
+      doctorId: updatedFormDetails.doctorId || doctors._id,
+      doctorName: updatedFormDetails.doctorName || doctors.name,
+      doctorStampUrl:
+        updatedFormDetails.doctorStampUrl || doctors.doctorStampUrl,
+      doctorSignatureUrl:
+        updatedFormDetails.doctorSignatureUrl || doctors.doctorSignatureUrl,
+      doctorMobNo: updatedFormDetails.doctorMobNo || doctors.mobileNumber,
+      doctorRegNo:
+        updatedFormDetails.doctorRegNo || doctors.doctorRegistrationNo,
+    }),
+    [updatedFormDetails, medicineForms, selectedName, searchTerm, doctors],
+  );
+
+  /**
+   * Create or update the stored prescription. Called by "Save draft", by the
+   * autosave effect and right before the preview opens (a PDF always has to
+   * point at a stored row).
+   */
+  const persistDraft = useCallback(
+    async ({ silent = true, form: formOverride } = {}) => {
+      if (locked || !doctors?._id) return null;
+
+      const form = formOverride || buildFormSnapshot();
+      if (!form.patientName) {
+        if (!silent) setFormError("Add the patient name before saving.");
+        return null;
+      }
+
+      const snapshot = JSON.stringify({ form, medicineInfo: medicineForms });
+      if (prescriptionId && snapshot === lastSavedRef.current) {
+        return prescriptionId;
+      }
+
+      setSaveState("saving");
+      try {
+        const result = await savePrescriptionRecord({
+          doctorId: doctors._id,
+          id: prescriptionId || undefined,
+          appointmentId: form.appointmentId || undefined,
+          // A walk-in prescription keeps no booking link at all.
+          source:
+            isManualEntry || !form.appointmentId
+              ? PRESCRIPTION_SOURCE.manual
+              : PRESCRIPTION_SOURCE.booking,
+          form,
+          // Editing a signed sheet keeps it signed; only WhatsApp delivery marks
+          // a prescription "sent" (and locks it).
+          status:
+            recordStatus === PRESCRIPTION_STATUS.signed
+              ? PRESCRIPTION_STATUS.signed
+              : PRESCRIPTION_STATUS.draft,
+        });
+
+        if (result.locked) {
+          // Somebody sent this prescription in another tab meanwhile.
+          setRecordStatus(PRESCRIPTION_STATUS.sent);
+          setRecordError(
+            "This prescription was already sent to the patient - it can no longer be edited.",
+          );
+          return null;
+        }
+
+        const saved = result.prescription;
+        setPrescriptionId(saved._id);
+        setRecordStatus(saved.status || PRESCRIPTION_STATUS.draft);
+        // The URL is about to carry this id; mark it hydrated so the "reopen from
+        // the URL" effect doesn't immediately reload it over what was just typed.
+        hydratedKeyRef.current = `rx:${saved._id}`;
+        lastSavedRef.current = JSON.stringify({ form, medicineInfo: medicineForms });
+        setSavedAt(new Date());
+        setSaveState("saved");
+        setRecordError("");
+
+        // Keep the id in the URL so a refresh (or the browser's back button)
+        // reopens the same draft instead of an empty form.
+        if (router.query.prescriptionId !== saved._id) {
+          router.replace(
+            { pathname: router.pathname, query: { ...router.query, prescriptionId: saved._id } },
+            undefined,
+            { shallow: true },
+          );
+        }
+        return saved._id;
+      } catch (error) {
+        console.error("Failed to save the prescription draft:", error);
+        setSaveState("error");
+        setRecordError(error.message || "Could not save the prescription.");
+        return null;
+      }
+    },
+    [
+      buildFormSnapshot,
+      doctors?._id,
+      isManualEntry,
+      locked,
+      medicineForms,
+      prescriptionId,
+      recordStatus,
+      router,
+    ],
+  );
+
+  // Autosave: 2s after the doctor stops typing, and only once there is a patient
+  // on the form (an empty new prescription should not create history rows).
+  useEffect(() => {
+    if (locked || recordLoading) return;
+    if (!doctors?._id) return;
+    if (!(selectedName || updatedFormDetails.patientName || searchTerm || "").trim()) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      persistDraft({ silent: true });
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [
+    updatedFormDetails,
+    medicineForms,
+    selectedName,
+    searchTerm,
+    locked,
+    recordLoading,
+    doctors?._id,
+    persistDraft,
+  ]);
+
+  /**
+   * Load a stored prescription into the form. `formData` is the exact snapshot
+   * the doctor saved, so every field (incl. the medicine rows and the rich
+   * advice HTML) comes back as it was - the flat columns are only a fallback for
+   * rows written before that snapshot existed.
+   */
+  const hydrateFromRecord = useCallback(
+    (record) => {
+      const saved =
+        record?.formData && typeof record.formData === "object"
+          ? { ...record.formData }
+          : {};
+      delete saved.formData;
+
+      const medicineInfo = Array.isArray(saved.medicineInfo)
+        ? saved.medicineInfo.map((medicine) => ({ ...medicine }))
+        : [];
+
+      const hydrated = {
+        ...buildInitialFormDetails(doctors),
+        ...saved,
+        patientName: saved.patientName || record.patientName || "",
+        patientNo:
+          saved.patientNo ||
+          (record.patientPhone != null ? String(record.patientPhone) : ""),
+        age:
+          saved.age ??
+          (record.patientAge != null ? String(record.patientAge) : ""),
+        gender: saved.gender || record.patientGender || "Male",
+        cheifCompalaints:
+          saved.cheifCompalaints ??
+          (Array.isArray(record.chiefComplaints)
+            ? record.chiefComplaints.join(", ")
+            : ""),
+        provisionalDiagnosis: saved.provisionalDiagnosis || record.diagnosis || "",
+        knownCases:
+          saved.knownCases ||
+          (Array.isArray(record.medicalHistory)
+            ? record.medicalHistory.join(", ")
+            : ""),
+        anyDrugAllergy:
+          saved.anyDrugAllergy ||
+          (Array.isArray(record.allergies) ? record.allergies.join(", ") : ""),
+        testAdvices: Array.isArray(saved.testAdvices) ? saved.testAdvices : [],
+        medicineInfo,
+        appointmentId: record.appointmentId || saved.appointmentId || "",
+        doctorId: record.doctorId || doctors._id,
+        doctorName: saved.doctorName || record.doctorName || doctors.name,
+        doctorStampUrl:
+          saved.doctorStampUrl || record.doctorStampUrl || doctors.doctorStampUrl,
+        doctorSignatureUrl:
+          saved.doctorSignatureUrl ||
+          record.doctorSignatureUrl ||
+          doctors.doctorSignatureUrl,
+      };
+
+      setUpdatedFormDetails(hydrated);
+      setMedicineForms(medicineInfo);
+      setOpenMedicine(null);
+      setSelectedName(hydrated.patientName || "");
+      setSearchTerm(hydrated.patientName || "");
+      setPrescriptionId(String(record._id));
+      setRecordStatus(record.status || prescriptionStatus(record));
+      // The API checked the stored link against a real appointment, so a patient
+      // the doctor typed in is never labelled as a website booking here.
+      setRecordSource(
+        record.source === PRESCRIPTION_SOURCE.manual ||
+          record.hasAppointment === false
+          ? PRESCRIPTION_SOURCE.manual
+          : PRESCRIPTION_SOURCE.booking,
+      );
+      setSavedPdfUrl(record.prescriptionPdfUrl || "");
+      setIsEditing(false);
+      setIsManualEntry(!(record.appointmentId || hydrated.appointmentId));
+      lastSavedRef.current = JSON.stringify({ form: hydrated, medicineInfo });
+      // Remount the medicine rows so their inputs start from the stored values.
+      setFormResetKey((key) => key + 1);
+    },
+    [doctors],
+  );
+
+  /** Prefill from a booking that has no prescription yet ("Not created"). */
+  const hydrateFromAppointment = useCallback(
+    (appointment) => {
+      const hydrated = {
+        ...buildInitialFormDetails(doctors),
+        patientName: appointment.name || "",
+        patientNo:
+          appointment.patientMobNo != null
+            ? String(appointment.patientMobNo)
+            : "",
+        patientId: String(appointment._id),
+        appointmentId: String(appointment._id),
+        doctorId: doctors._id,
+        doctorName: doctors.name,
+        doctorStampUrl: doctors.doctorStampUrl,
+        doctorSignatureUrl: doctors.doctorSignatureUrl,
+      };
+
+      setUpdatedFormDetails(hydrated);
+      setMedicineForms([]);
+      setOpenMedicine(null);
+      setSelectedName(hydrated.patientName);
+      setSearchTerm(hydrated.patientName);
+      setPrescriptionId("");
+      setRecordStatus("");
+      setRecordSource(PRESCRIPTION_SOURCE.booking); // opened from a real booking
+      setSavedPdfUrl("");
+      setIsEditing(false);
+      setIsManualEntry(false);
+      lastSavedRef.current = "";
+      setFormResetKey((key) => key + 1);
+    },
+    [doctors],
+  );
+
+  // Reopen the prescription the history screen sent us here for:
+  //   ?prescriptionId=... (View / Edit) or ?appointmentId=... (Create).
+  // Guarded by the id itself, so a re-render (or the shallow URL replace below)
+  // never overwrites what the doctor has typed in the meantime.
+  useEffect(() => {
+    if (!router.isReady || !doctors?._id) return;
+    const routeId = router.query.prescriptionId;
+    const routeAppointmentId = router.query.appointmentId;
+    const key = routeId
+      ? `rx:${routeId}`
+      : routeAppointmentId
+        ? `ap:${routeAppointmentId}`
+        : "";
+    if (!key || hydratedKeyRef.current === key) return;
+    hydratedKeyRef.current = key;
+
+    let cancelled = false;
+    setRecordLoading(true);
+    setRecordError("");
+
+    (async () => {
+      try {
+        const payload = routeId
+          ? {
+              prescription: await fetchPrescription({
+                doctorId: doctors._id,
+                id: routeId,
+              }),
+            }
+          : await fetchPrescriptionByAppointment({
+              doctorId: doctors._id,
+              appointmentId: routeAppointmentId,
+            });
+
+        if (cancelled) return;
+        if (payload?.prescription) {
+          hydrateFromRecord(payload.prescription);
+        } else if (payload?.appointment) {
+          hydrateFromAppointment(payload.appointment);
+        } else {
+          setRecordError("This prescription could not be found.");
+        }
+      } catch (error) {
+        console.error("Failed to open the prescription:", error);
+        if (!cancelled) {
+          setRecordError(error.message || "Could not open the prescription.");
+        }
+      } finally {
+        if (!cancelled) setRecordLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    router.isReady,
+    router.query,
+    doctors?._id,
+    hydrateFromRecord,
+    hydrateFromAppointment,
+  ]);
 
   const handleMedicineFormChange = (formValues, index) => {
     console.log(formValues, "form value in homepage");
@@ -199,6 +793,13 @@ const PrescriptionComp = () => {
     const updatedForms = [...medicineForms];
     updatedForms.splice(index, 1);
     setMedicineForms(updatedForms);
+    // Keep the open editor pointing at the same medicine - closing it if the
+    // deleted row was the open one, shifting it when an earlier row disappears.
+    setOpenMedicine((open) => {
+      if (open === null) return null;
+      if (open === index) return null;
+      return open > index ? open - 1 : open;
+    });
   };
 
   // Function to toggle preview visibility
@@ -232,20 +833,15 @@ const PrescriptionComp = () => {
   };
 
   // Function to handle preview button click
-  const handlePreview = () => {
+  const handlePreview = async () => {
+    // The sheet is signed and sent from the preview, so the row it belongs to
+    // must exist first: that is what the PDF URL is attached to and what the
+    // server locks once the patient receives it. Manual (walk-in) entries keep
+    // an empty `appointmentId` and are stored with `source: "manual"`.
+    const form = buildFormSnapshot();
+    setUpdatedFormDetails(form);
+    await persistDraft({ silent: true, form });
     setPasswordPopup(true);
-    setUpdatedFormDetails((prev) => ({
-      ...prev,
-      medicineInfo: [...medicineForms],
-      doctorId: doctors._id,
-      doctorName: doctors.name,
-      doctorStampUrl: doctors.doctorStampUrl,
-      doctorSignatureUrl: doctors.doctorSignatureUrl,
-      // Manual entry (doctor clicked edit / + and typed their own name & number):
-      // use a fresh appointmentId so the previously selected appointment is not
-      // touched and the typed name/number are used for the WhatsApp message.
-      ...(isManualEntry ? { appointmentId: generateObjectId() } : {}),
-    }));
   };
 
   // ── Layout / UX helpers ───────────────────────────────────────────────
@@ -258,13 +854,17 @@ const PrescriptionComp = () => {
       ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
-  // Appends a preset phrase to a free-text field, skipping duplicates so the
-  // same chip can be clicked twice without repeating the text.
+  // Appends a preset phrase to a free-text field. It compares whole comma
+  // items (see `complaintHasPreset`), so "Fever" and "Fever with chills" can
+  // both be picked, and a second click on the same pill is a no-op. The chip is
+  // rendered `disabled` once active, so this guard is the belt to that braces.
   const appendPreset = (field, value) => {
     setUpdatedFormDetails((prev) => {
       const current = (prev[field] || "").trim();
-      if (current.toLowerCase().includes(value.toLowerCase())) return prev;
-      return { ...prev, [field]: current ? `${current}, ${value}` : value };
+      if (complaintHasPreset(current, value)) return prev;
+      const next = current ? `${current}, ${value}` : value;
+      if (next.length > CHIEF_COMPLAINTS_MAX) return prev;
+      return { ...prev, [field]: next };
     });
   };
 
@@ -281,17 +881,20 @@ const PrescriptionComp = () => {
   // Advice presets go into the rich editor as their own line. The plain mirror is
   // updated in the same tick, and the editor picks the new value up through its
   // `value` prop (it only rewrites the DOM when the value really changed).
+  // Duplicate lines are skipped and nothing is added past `ADVICES_MAX`.
   const insertAdvicePreset = (preset) => {
     setUpdatedFormDetails((prev) => {
       const plain = (prev.advices || "").trim();
-      if (plain.toLowerCase().includes(preset.toLowerCase())) return prev;
+      if (adviceHasPreset(plain, preset)) return prev;
+      const nextPlain = plain ? `${plain}\n${preset}` : preset;
+      if (nextPlain.length > ADVICES_MAX) return prev;
       const html = `${prev.advicesHtml || ""}${
         prev.advicesHtml ? "<br>" : ""
       }${escapeAdviceHtml(preset)}`;
       return {
         ...prev,
         advicesHtml: html,
-        advices: plain ? `${plain}\n${preset}` : preset,
+        advices: nextPlain,
       };
     });
   };
@@ -305,7 +908,11 @@ const PrescriptionComp = () => {
     }));
   }, []);
 
+  // The new card opens at the TOP of the section - above the first medicine - and
+  // the rows already written squeeze into one-line summaries underneath. The entry
+  // is still appended to the array, so the printed Rx row numbers never shuffle.
   const addMedicineForm = () => {
+    setOpenMedicine(medicineForms.length);
     setMedicineForms((prev) => [...prev, {}]);
     setTimeout(() => scrollToSection("medicines-section"), 0);
   };
@@ -385,6 +992,40 @@ const PrescriptionComp = () => {
     handlePreview();
   };
 
+  // Explicit "Save draft": the same call the autosave makes, but it reports the
+  // outcome instead of staying silent.
+  const handleSaveDraft = async () => {
+    if (!(selectedName || searchTerm).trim()) {
+      setFormError("Choose a patient from the list (or add a name) first.");
+      scrollToSection("patient-section");
+      return;
+    }
+    setFormError("");
+    const savedId = await persistDraft({ silent: false });
+    if (savedId) setSaveState("saved");
+  };
+
+  // The generator reports the two states it can produce; both are already
+  // persisted server-side, so this only keeps the screen in step.
+  const handleRecordSigned = useCallback(({ pdfUrl } = {}) => {
+    if (pdfUrl) setSavedPdfUrl(pdfUrl);
+    setRecordStatus((current) =>
+      current === PRESCRIPTION_STATUS.sent ? current : PRESCRIPTION_STATUS.signed,
+    );
+  }, []);
+
+  const handleRecordSent = useCallback(({ sent, pdfUrl } = {}) => {
+    if (pdfUrl) setSavedPdfUrl(pdfUrl);
+    setRecordStatus(
+      sent ? PRESCRIPTION_STATUS.sent : PRESCRIPTION_STATUS.signed,
+    );
+    if (sent) {
+      setPreviewVisible(false);
+      // The row is locked now - the form below stays visible but read-only.
+      setSaveState("idle");
+    }
+  }, []);
+
   const handleResetForm = () => {
     if (
       typeof window !== "undefined" &&
@@ -394,6 +1035,7 @@ const PrescriptionComp = () => {
     }
     setUpdatedFormDetails(buildInitialFormDetails(doctorInfo.user));
     setMedicineForms([]);
+    setOpenMedicine(null);
     setSearchTerm("");
     setSelectedName("");
     setSuggestions(appointments);
@@ -402,6 +1044,23 @@ const PrescriptionComp = () => {
     setShowDropdown(false);
     setTestAdviceSearchTerm("");
     setFormError("");
+    // A fresh form is a new prescription: forget the row we were editing and
+    // drop it from the URL, otherwise a refresh would reopen the old one.
+    setPrescriptionId("");
+    setRecordStatus("");
+    setRecordSource("");
+    setSavedPdfUrl("");
+    setSavedAt(null);
+    setSaveState("idle");
+    lastSavedRef.current = "";
+    if (router.query.prescriptionId || router.query.appointmentId) {
+      const rest = { ...router.query };
+      delete rest.prescriptionId;
+      delete rest.appointmentId;
+      router.replace({ pathname: router.pathname, query: rest }, undefined, {
+        shallow: true,
+      });
+    }
     setFormResetKey((key) => key + 1);
     scrollToSection("patient-section");
   };
@@ -755,6 +1414,68 @@ const PrescriptionComp = () => {
         })}
       </nav>
 
+      {/* ── Saved state: draft / signed / sent (locked) ── */}
+      {(recordLoading || recordStatus || recordError) && (
+        <div
+          className={`${styles.recordBar} ${locked ? styles.recordBarLocked : ""}`}
+        >
+          <div className={styles.recordBarText}>
+            <span className={styles.recordBarTitle}>
+              {recordLoading
+                ? "Loading the prescription…"
+                : locked
+                  ? "Sent to the patient - locked"
+                  : recordStatus === PRESCRIPTION_STATUS.signed
+                    ? "Signed - not sent yet"
+                    : "Draft saved"}
+            </span>
+            {recordSource && (
+              <span className={styles.recordBarSource}>
+                {recordSource === PRESCRIPTION_SOURCE.manual ? (
+                  <>
+                    <FaUserEdit className={styles.recordBarSourceIcon} />
+                    Self-created - this patient has no website booking.
+                  </>
+                ) : (
+                  <>
+                    <FaGlobe className={styles.recordBarSourceIcon} />
+                    Website booking - the consultation was booked online.
+                  </>
+                )}
+              </span>
+            )}
+            <span>
+              {locked
+                ? "The patient already has a copy, so this prescription can no longer be edited. You can still open the sent PDF or send it again."
+                : "Your changes are saved automatically. Nothing reaches the patient until you sign and send."}
+            </span>
+            {recordError && <span className={styles.formError}>{recordError}</span>}
+          </div>
+          <div className={styles.recordBarActions}>
+            {savedPdfUrl && (
+              <a
+                className={styles.ghostBtn}
+                href={savedPdfUrl}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open saved PDF
+              </a>
+            )}
+            <button
+              type="button"
+              className={styles.ghostBtn}
+              onClick={() => router.push("/registerDoc/prescriptions")}
+            >
+              All prescriptions
+            </button>
+          </div>
+        </div>
+      )}
+      {/* A sent prescription is read-only: `fieldset[disabled]` disables every
+          input/select/button inside in one go (the server refuses the write
+          too). The preview modal stays outside it so a re-send is still possible. */}
+      <fieldset className={styles.lockedFieldset} disabled={locked}>
       <div className={styles.grid}>
         {/* ── 1. Patient ── */}
         <section
@@ -967,33 +1688,38 @@ const PrescriptionComp = () => {
                   <label className={styles.label} htmlFor="cheifCompalaints">
                     {CHIEF_COMPLAINTS_TXT}
                   </label>
-                  <span className={styles.counter}>
-                    {(updatedFormDetails.cheifCompalaints || "").length}/300
+                  <span
+                    className={`${styles.counter} ${
+                      (updatedFormDetails.cheifCompalaints || "").length >=
+                      CHIEF_COMPLAINTS_MAX
+                        ? styles.counterLimit
+                        : ""
+                    }`}
+                  >
+                    {(updatedFormDetails.cheifCompalaints || "").length}/
+                    {CHIEF_COMPLAINTS_MAX}
                   </span>
                 </div>
                 <textarea
                   id="cheifCompalaints"
                   name="cheifCompalaints"
                   rows={3}
-                  maxLength={300}
+                  maxLength={CHIEF_COMPLAINTS_MAX}
                   className={styles.textarea}
                   placeholder="e.g. Fever since 2 days, dry cough"
                   value={updatedFormDetails.cheifCompalaints}
                   onChange={handleOtherFormDetailsChange}
                 />
-                <div className={styles.chipRow}>
-                  {CHIEF_COMPLAINT_PRESETS.map((preset) => (
-                    <button
-                      key={preset}
-                      type="button"
-                      className={styles.chip}
-                      onClick={() => appendPreset("cheifCompalaints", preset)}
-                    >
-                      <BiPlus size={12} />
-                      {preset}
-                    </button>
-                  ))}
-                </div>
+                <PresetChips
+                  groups={CHIEF_COMPLAINT_PRESET_GROUPS}
+                  onPick={(preset) => appendPreset("cheifCompalaints", preset)}
+                  isActive={(preset) =>
+                    complaintHasPreset(
+                      updatedFormDetails.cheifCompalaints,
+                      preset,
+                    )
+                  }
+                />
                 <div style={{ marginTop: "14px" }}>
                   <label className={styles.label} htmlFor="anyDrugAllergy">
                     {HISTORY_KNOWN_ALLERGY_TXT}
@@ -1074,8 +1800,8 @@ const PrescriptionComp = () => {
                 <FaPills /> Medicines
               </h2>
               <p className={styles.cardHint}>
-                One card per medicine. Unit, dosage, days and timing print in the
-                Rx table.
+                The newest card opens on top; medicines you already added squeeze
+                into one line each. The number is the printed Rx row.
               </p>
             </div>
             <button
@@ -1095,34 +1821,113 @@ const PrescriptionComp = () => {
                 Rx list.
               </div>
             ) : (
-              <div className={styles.medicineList}>
-                {medicineForms.map((form, index) => (
+              <div className={styles.medicineStack}>
+                {/* Entry slot - always above the first added medicine. */}
+                {openMedicine !== null && medicineForms[openMedicine] ? (
                   <div
-                    className={styles.medicineCard}
-                    key={`medicine-${formResetKey}-${index}`}
+                    className={`${styles.medicineCard} ${styles.medicineEditor}`}
+                    key={`medicine-${formResetKey}-${openMedicine}`}
                   >
                     <div className={styles.medicineHeader}>
-                      <span className={styles.cardIndex}>{index + 1}</span>
+                      <span className={styles.cardIndex}>{openMedicine + 1}</span>
                       <h3 className={styles.medicineTitle}>
-                        {form?.medicineName?.trim() ||
-                          `Medicine ${index + 1} (untitled)`}
+                        {medicineForms[openMedicine]?.medicineName?.trim() ||
+                          `Medicine ${openMedicine + 1} (untitled)`}
                       </h3>
+                      <button
+                        type="button"
+                        className={styles.doneBtn}
+                        title="Keep these values and squeeze this card into the list"
+                        onClick={() => setOpenMedicine(null)}
+                      >
+                        <FaCheckCircle size={12} /> Done
+                      </button>
                       <button
                         type="button"
                         className={`${styles.iconBtn} ${styles.iconBtnDanger}`}
                         title="Remove this medicine"
-                        onClick={() => handleDeleteMedicineForm(index)}
+                        onClick={() => handleDeleteMedicineForm(openMedicine)}
                       >
                         <MdDelete />
                       </button>
                     </div>
                     <MedicineForm
+                      initialValues={medicineForms[openMedicine]}
+                      autoFocus={!medicineForms[openMedicine]?.medicineName}
                       onChange={(formValues) =>
-                        handleMedicineFormChange(formValues, index)
+                        handleMedicineFormChange(formValues, openMedicine)
                       }
                     />
                   </div>
-                ))}
+                ) : (
+                  <button
+                    type="button"
+                    className={styles.addSlot}
+                    onClick={addMedicineForm}
+                  >
+                    <FaPlus /> Add another medicine
+                  </button>
+                )}
+
+                {/* Squeezed list - every other medicine, in printed order. */}
+                <div className={styles.medicineList}>
+                  {medicineForms.map((form, index) => {
+                    if (index === openMedicine) return null;
+                    const chips = summarizeMedicine(form);
+                    const named = Boolean(form?.medicineName?.trim());
+                    return (
+                      <div
+                        className={styles.medicineSummary}
+                        key={`summary-${formResetKey}-${index}`}
+                      >
+                        <span className={styles.summaryIndex}>{index + 1}</span>
+                        <span className={styles.summaryName}>
+                          {named ? (
+                            form.medicineName.trim()
+                          ) : (
+                            <em className={styles.summaryMissing}>
+                              Untitled - needs a name
+                            </em>
+                          )}
+                        </span>
+                        <span className={styles.summaryChips}>
+                          {chips.length ? (
+                            chips.map((chip, chipIndex) => (
+                              <span
+                                className={styles.summaryChip}
+                                key={`${index}-${chipIndex}`}
+                              >
+                                {chip}
+                              </span>
+                            ))
+                          ) : (
+                            <span className={styles.summaryMissing}>
+                              Nothing filled in yet
+                            </span>
+                          )}
+                        </span>
+                        <span className={styles.summaryActions}>
+                          <button
+                            type="button"
+                            className={styles.summaryBtn}
+                            title="Edit this medicine"
+                            onClick={() => setOpenMedicine(index)}
+                          >
+                            <BiSolidPencil />
+                          </button>
+                          <button
+                            type="button"
+                            className={`${styles.summaryBtn} ${styles.summaryBtnDanger}`}
+                            title="Remove this medicine"
+                            onClick={() => handleDeleteMedicineForm(index)}
+                          >
+                            <MdDelete />
+                          </button>
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
           </div>
@@ -1146,30 +1951,30 @@ const PrescriptionComp = () => {
               {/* Not a <label>: the advice field is a contentEditable div, which a
                   label can't be tied to. */}
               <span className={styles.label}>{ADVICES}</span>
-              <span className={styles.counter}>
-                {(updatedFormDetails.advices || "").length}/500
+              <span
+                className={`${styles.counter} ${
+                  (updatedFormDetails.advices || "").length >= ADVICES_MAX
+                    ? styles.counterLimit
+                    : ""
+                }`}
+              >
+                {(updatedFormDetails.advices || "").length}/{ADVICES_MAX}
               </span>
             </div>
             <RichTextEditor
               id="advices"
               value={updatedFormDetails.advicesHtml || ""}
               onChange={handleAdviceChange}
-              maxLength={500}
+              maxLength={ADVICES_MAX}
               placeholder={"Take complete rest\nPlenty of fluids\nReview after 5 days"}
             />
-            <div className={styles.chipRow}>
-              {ADVICE_PRESETS.map((preset) => (
-                <button
-                  key={preset}
-                  type="button"
-                  className={styles.chip}
-                  onClick={() => insertAdvicePreset(preset)}
-                >
-                  <BiPlus size={12} />
-                  {preset}
-                </button>
-              ))}
-            </div>
+            <PresetChips
+              groups={ADVICE_PRESET_GROUPS}
+              onPick={insertAdvicePreset}
+              isActive={(preset) =>
+                adviceHasPreset(updatedFormDetails.advices, preset)
+              }
+            />
             <div style={{ marginTop: "14px" }}>
               <div className={styles.labelRow}>
                 {/* contentEditable, so a <label> can't point at it (same as above). */}
@@ -1297,6 +2102,7 @@ const PrescriptionComp = () => {
           </div>
         </section>
       </div>
+      </fieldset>
       {/* ── Sticky action bar ── */}
       <div className={styles.actionBar}>
         <div className={styles.checklist}>
@@ -1323,20 +2129,64 @@ const PrescriptionComp = () => {
           </div>
         </div>
         <div className={styles.actionButtons}>
-          <button
-            type="button"
-            className={styles.ghostBtn}
-            onClick={handleResetForm}
-          >
-            <FaRedoAlt /> Clear form
-          </button>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            onClick={handleCreatePrescription}
-          >
-            <FaCheckCircle /> Create prescription
-          </button>
+          {locked ? (
+            <>
+              {savedPdfUrl && (
+                <a
+                  className={styles.ghostBtn}
+                  href={savedPdfUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  View sent copy
+                </a>
+              )}
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={() => setPreviewVisible(true)}
+              >
+                <FaRedoAlt /> Send again
+              </button>
+            </>
+          ) : (
+            <>
+              <span className={styles.saveStateHint}>
+                {saveState === "saving"
+                  ? "Saving draft…"
+                  : saveState === "error"
+                    ? "Draft not saved"
+                    : savedAt
+                      ? `Draft saved ${savedAt.toLocaleTimeString([], {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}`
+                      : "Not saved yet"}
+              </span>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={handleResetForm}
+              >
+                <FaRedoAlt /> Clear form
+              </button>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={handleSaveDraft}
+                disabled={saveState === "saving"}
+              >
+                <FaCheckCircle /> Save draft
+              </button>
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={handleCreatePrescription}
+              >
+                <FaCheckCircle /> Create prescription
+              </button>
+            </>
+          )}
         </div>
         {formError && <div className={styles.formError}>{formError}</div>}
       </div>
@@ -1361,7 +2211,11 @@ const PrescriptionComp = () => {
               &times;
             </button>
             <h2 className={styles.modalTitle}>Prescription preview</h2>
-            <DocPrescriptionGeneratePdf data={updatedFormDetails} />
+            <DocPrescriptionGeneratePdf
+              data={{ ...updatedFormDetails, prescriptionId }}
+              onSigned={handleRecordSigned}
+              onSent={handleRecordSent}
+            />
           </div>
         </div>
       )}

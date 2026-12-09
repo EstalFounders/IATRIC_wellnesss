@@ -1,0 +1,482 @@
+/* ── Register Doctor › Prescriptions (history) ──
+   Same card/green language as Prescription.module.css so the two screens read as
+   one flow: write a prescription, then find it again here. */
+
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 20px 48px;
+  font-family: "TT Ramillas", serif;
+  color: #2c3a22;
+}
+
+.pageHeader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  justify-content: space-between;
+  border-bottom: 2px solid #e2e6da;
+  padding-bottom: 16px;
+}
+
+.pageTitle {
+  margin: 0;
+  font-size: 2rem;
+  font-weight: 700;
+  color: #3b5f1d;
+}
+
+.pageSubtitle {
+  margin: 4px 0 0;
+  font-size: 0.95rem;
+  color: #6b7a5e;
+  max-width: 620px;
+}
+
+.headerActions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #fff;
+  background: #3b5f1d;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(59, 95, 29, 0.22);
+}
+
+.primaryBtn:hover {
+  background: #2f4a17;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.ghostBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #3f4a35;
+  background: #fff;
+  border: 1px solid #cbd3c0;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.ghostBtn:hover:not(:disabled) {
+  background: #f4f7f0;
+}
+
+.ghostBtn:disabled {
+  color: #a7b09c;
+  cursor: not-allowed;
+}
+
+/* ── Tabs ── */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #4a5640;
+  background: #fff;
+  border: 1px solid #dbe4cf;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  background: #f4f7f0;
+}
+
+.tabActive {
+  color: #fff;
+  background: #3b5f1d;
+  border-color: #3b5f1d;
+}
+
+.tabActive:hover {
+  background: #2f4a17;
+}
+
+.tabCount {
+  padding: 1px 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #3b5f1d;
+  background: #eef3e6;
+  border-radius: 999px;
+}
+
+.tabActive .tabCount {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.subTabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+  padding-left: 4px;
+}
+
+.subTab {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #5c6a4f;
+  background: #f6f9f2;
+  border: 1px dashed #cbd3c0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.subTabActive {
+  color: #3b5f1d;
+  background: #eef3e6;
+  border-style: solid;
+  border-color: #3b5f1d;
+}
+
+/* ── Source filter (website booking vs self-created) ── */
+.sourceFilter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.sourceChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #4a5640;
+  background: #f6f9f2;
+  border: 1px solid #dbe4cf;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.sourceChip:hover {
+  background: #eef3e6;
+}
+
+.sourceChipActive {
+  color: #fff;
+  background: #4a6b2a;
+  border-color: #4a6b2a;
+}
+
+.sourceChipActive:hover {
+  background: #3b5f1d;
+}
+
+.sourceChipIcon {
+  font-size: 0.75rem;
+}
+
+.sourceChipCount {
+  padding: 1px 7px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #3b5f1d;
+  background: #eef3e6;
+  border-radius: 999px;
+}
+
+.sourceChipActive .sourceChipCount {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* ── Search ── */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16px;
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 220px;
+  padding: 10px 14px;
+  font-size: 0.9rem;
+  font-family: inherit;
+  color: #2c3a22;
+  background: #fff;
+  border: 1px solid #cbd3c0;
+  border-radius: 10px;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: #3b5f1d;
+}
+
+.hint {
+  font-size: 0.78rem;
+  color: #7c8871;
+}
+
+/* ── List ── */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.4fr) minmax(150px, 1fr) auto;
+  gap: 12px 18px;
+  align-items: center;
+  padding: 14px 16px;
+  background: #fff;
+  border: 1px solid #e2e6da;
+  border-radius: 14px;
+}
+
+.rowLocked {
+  background: #fdfdf9;
+  border-color: #e3cf9f;
+}
+
+.patientName {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #2c3a22;
+}
+
+.patientMeta {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: #6b7a5e;
+}
+
+.medicines {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: #7c8871;
+}
+
+.pillRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.pill {
+  padding: 2px 9px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.pillDraft {
+  color: #8a5a14;
+  background: #fdf3e2;
+  border-color: #f0d9b5;
+}
+
+.pillSigned {
+  color: #1f4d7a;
+  background: #eaf2fb;
+  border-color: #c5dcf3;
+}
+
+.pillSent {
+  color: #2f5d24;
+  background: #eef5e8;
+  border-color: #cfe2c0;
+}
+
+.pillIncomplete {
+  color: #8f2f28;
+  background: #fdecea;
+  border-color: #f3c4bf;
+}
+
+.pillDue {
+  color: #6b4b13;
+  background: #fdf6e4;
+  border-color: #e3cf9f;
+}
+
+.pillBooking {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #1f4d7a;
+  background: #eaf2fb;
+  border-color: #c5dcf3;
+}
+
+.pillManual {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #4a5640;
+  background: #f4f7f0;
+  border-color: #dbe4cf;
+}
+
+.pillIcon {
+  font-size: 0.68rem;
+}
+
+.metaCell {
+  font-size: 0.82rem;
+  color: #5c6a4f;
+}
+
+.metaCell strong {
+  color: #2c3a22;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.rowActions .ghostBtn,
+.rowActions .primaryBtn {
+  padding: 8px 14px;
+  font-size: 0.78rem;
+}
+
+/* ── States ── */
+.stateBox {
+  margin-top: 18px;
+  padding: 18px;
+  font-size: 0.9rem;
+  color: #6b7a5e;
+  text-align: center;
+  background: #f9fbf6;
+  border: 1px dashed #d3ddc6;
+  border-radius: 14px;
+}
+
+.errorBox {
+  margin-top: 18px;
+  padding: 14px 16px;
+  font-size: 0.88rem;
+  color: #8f2f28;
+  background: #fdecea;
+  border: 1px solid #f3c4bf;
+  border-radius: 12px;
+}
+
+/* ── Preview modal ── */
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 28px 16px;
+  overflow-y: auto;
+  background: rgba(24, 33, 18, 0.55);
+}
+
+.modalContent {
+  position: relative;
+  width: min(880px, 100%);
+  padding: 22px;
+  background: #fff;
+  border-radius: 16px;
+  box-shadow: 0 18px 48px rgba(24, 33, 18, 0.28);
+}
+
+.modalTitle {
+  margin: 0 0 6px;
+  font-size: 1.2rem;
+  color: #3b5f1d;
+}
+
+.modalSubtitle {
+  margin: 0 0 14px;
+  font-size: 0.85rem;
+  color: #6b7a5e;
+}
+
+.modalClose {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  font-size: 1.4rem;
+  line-height: 1;
+  color: #4a5640;
+  background: #f4f7f0;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.pdfFrame {
+  width: 100%;
+  height: 72vh;
+  border: 1px solid #dbe4cf;
+  border-radius: 10px;
+  background: #f9fbf6;
+}
+
+.modalLoading {
+  padding: 40px 0;
+  text-align: center;
+  color: #6b7a5e;
+}
+
+@media (max-width: 760px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .rowActions {
+    justify-content: flex-start;
+  }
+}
