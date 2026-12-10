@@ -34,3 +34,29 @@ jobs:
         name: playwright-report
         path: playwright-report/
         retention-days: 30
+
+  # The VPS deploy is the first place a production build is ever attempted, so a lint
+  # error or a broken page only showed up *after* the merge - which is exactly how
+  # `Deploy staging` run #104 died on "ProviderAgreementCard is not defined" while this
+  # suite stayed green (next dev does not lint). Same commands as deploy.yml step 3, in
+  # a side directory so the two never share output.
+  build:
+    name: Build
+    # Only on PRs / manual runs: a push to main or staging is already built on the VPS.
+    if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' }}
+    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-node@v4
+      with:
+        node-version: lts/*
+    - name: Install dependencies
+      run: npm ci
+    - name: Lint
+      run: npx next lint
+    - name: Production build
+      env:
+        NEXT_DIST_DIR: .next-next
+      run: npm run build
+
