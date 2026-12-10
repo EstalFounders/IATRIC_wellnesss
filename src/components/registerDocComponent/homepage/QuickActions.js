@@ -4,7 +4,7 @@
 // changes stay in the header that owns their dialogs.
 import React from "react";
 import { useRouter } from "next/router";
-import { FaPen, FaUser } from "react-icons/fa";
+import { FaHistory, FaPen, FaUser } from "react-icons/fa";
 import { IoIosPaper, IoIosWallet, IoMdClipboard } from "react-icons/io";
 import styles from "../css/HomePage.module.css";
 
@@ -15,6 +15,15 @@ const ACTIONS = [
     hint: "Print for a patient",
     Icon: IoIosPaper,
     href: "/registerDoc/prescription",
+  },
+  {
+    // Everything the doctor has written, draft or already sent - the only place
+    // where a sent prescription can be found again (it is locked for editing).
+    key: "prescriptions",
+    label: "Prescriptions",
+    hint: "History, drafts & re-send",
+    Icon: FaHistory,
+    href: "/registerDoc/prescriptions",
   },
   {
     key: "earnings",
