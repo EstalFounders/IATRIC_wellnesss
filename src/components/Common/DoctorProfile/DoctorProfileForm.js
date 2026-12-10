@@ -85,7 +85,10 @@ const DoctorProfileForm = ({
   const isActive =
     origin === userTypeConstant.doctor
       ? liveIsActive
-      : editedDoctor.isActive !== false;
+      // `doctor`, not `editedDoctor`: the state below is declared after this line
+      // (a `const` read here would hit the temporal dead zone and crash the whole
+      // super-admin edit page) and nothing ever writes `isActive` into it anyway.
+      : doctor.isActive !== false;
 
   // `editedDoctor` starts as a copy of the stored document and only the touched
   // keys are rewritten, so an untouched legacy value ("mon-sunday", a joined
