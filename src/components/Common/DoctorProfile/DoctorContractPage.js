@@ -40,6 +40,7 @@ import { formatWorkExperienceLabel } from "../../../customUtils/workExperience";
 import { doctorDisplayName } from "../../../utils/doctorName";
 import { consultationTypeNames, formatDoctorNetConsultationPrices } from "../../../utils/consultationFee";
 import { readSessionDoctor } from "./lib/doctorProfileSession";
+import ProviderAgreementCard from "./agreement/ProviderAgreementCard";
 import { useDoctorStatus } from "./lib/doctorStatus";
 import styles from "./DoctorContract.module.css";
 

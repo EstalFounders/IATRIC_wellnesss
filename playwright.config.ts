@@ -71,7 +71,12 @@ export default defineConfig({
      at tests/appointment.spec.ts:306). The same case passes in ~47s on its own. */
   workers: process.env.CI ? 1 : 2,
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: 'html',
+  /* `list` prints every test in the raw CI log and `github` turns each failure into a
+     check annotation on the PR; the HTML report stays the artifact. With `html` alone a
+     red run only ever said "Process completed with exit code 1" and named no test. */
+  reporter: process.env.CI
+    ? [['list'], ['github'], ['html', { open: 'never' }]]
+    : 'html',
   /* Assertion timeout (payment polling / slow device emulation) */
   expect: { timeout: 15_000 },
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
