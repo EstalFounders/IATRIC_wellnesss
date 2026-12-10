@@ -1,0 +1,73 @@
+/* Bottom-left so it never sits on top of the support/WhatsApp widget (bottom
+   right) and never covers the hero CTA in the middle of the viewport. */
+.banner {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 9990;
+  width: min(420px, calc(100vw - 32px));
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid #e2e6ea;
+  background-color: #ffffff;
+  box-shadow: 0 8px 28px rgba(18, 38, 63, 0.18);
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: #2f4a5a;
+}
+
+.text {
+  margin: 0 0 12px;
+}
+
+.link {
+  color: #14796b;
+  text-decoration: underline;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.reject,
+.accept {
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.reject {
+  border: 1px solid #cfd8dd;
+  background-color: #ffffff;
+  color: #2f4a5a;
+}
+
+.accept {
+  border: 1px solid #14796b;
+  background-color: #14796b;
+  color: #ffffff;
+}
+
+@media (max-width: 575.98px) {
+  .banner {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    padding: 14px;
+  }
+
+  .actions {
+    justify-content: stretch;
+  }
+
+  .reject,
+  .accept {
+    flex: 1 1 0;
+  }
+}

@@ -47,6 +47,7 @@ import {
   normaliseIfsc,
   normalisePan,
 } from "../../../customUtils/bankDetails.js";
+import { encryptBankDetails } from "../../../customUtils/bankCrypto.js";
 import CustomDialog from "../../CustomPopup.js";
 import { useDispatch, useSelector } from "react-redux";
 import { setServiceOffered } from "../../../store/slices/superAdmin/homepageSlice.js";
@@ -963,6 +964,46 @@ const AddDoctorForm = () => {
       });
 
       if (response.ok) {
+        const created = await response.json().catch(() => ({}));
+        const hasBankValues = BANK_TEXT_FIELDS.some((field) =>
+          String(doctorDetails[field] ?? "").trim()
+        );
+        if ((hasBankValues || panCard) && created.doctorId) {
+          const bankPayload = {
+            panNumber: doctorDetails.panNumber,
+            accountHolderName: doctorDetails.bankAccountHolderName,
+            accountNumber: doctorDetails.bankAccountNumber,
+            ifscCode: doctorDetails.bankIfscCode,
+            bankName: doctorDetails.bankName,
+            branchName: doctorDetails.bankBranch,
+          };
+          if (panCard) {
+            const panForm = new FormData();
+            panForm.append("panCard", panCard);
+            panForm.append("doctorId", created.doctorId);
+            const uploadResponse = await fetch("/api/doctorBankDetails", {
+              method: "POST",
+              body: panForm,
+            });
+            if (!uploadResponse.ok) throw new Error("PAN card upload failed");
+          }
+          if (hasBankValues) {
+            const bankResponse = await fetch("/api/doctorBankDetails", {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                doctorId: created.doctorId,
+                details: encryptBankDetails(bankPayload),
+              }),
+            });
+            if (!bankResponse.ok) {
+              const failure = await bankResponse.json().catch(() => ({}));
+              throw new Error(
+                failure.message || `Doctor created, but banking details failed to save. Doctor ID: ${created.doctorId}`
+              );
+            }
+          }
+        }
         // The roster is shared redux state - refresh it so every page (public
         // listing, panels) sees the new doctor without a reload.
         dispatch(fetchAllDoctors({ force: true }));

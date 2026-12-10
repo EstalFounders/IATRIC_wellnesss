@@ -18,6 +18,7 @@ import {
   FaPencilAlt,
   FaStethoscope,
   FaTrash,
+  FaUniversity,
   FaUserCircle,
   FaUserMd,
 } from "react-icons/fa";
@@ -51,6 +52,8 @@ import DataConsentNote from "../DataConsentNote";
 import { formatLocation } from "../../../customUtils/indiaLocations";
 import { stampDataUrl } from "../../registerDocComponent/lib/DoctorStampGenerator";
 import { buildChangedFields } from "./lib/doctorProfileSubmit";
+import { useDoctorStatus } from "./lib/doctorStatus";
+import { validateBankDetails } from "../../../customUtils/bankDetails";
 import styles from "./DoctorProfileForm.module.css";
 
 const DoctorProfileForm = ({
@@ -63,17 +66,47 @@ const DoctorProfileForm = ({
   banner = "",
   saveLabel = "Save changes",
   cancelLabel = "Cancel",
+  bankDetails = null,
+  bankLoading = false,
+  bankError = "",
+  onOpenBankDetails,
 }) => {
   // Documents (diplomas + photo) stay super-admin only, exactly like the popup.
   // Flipping this to true also enables the Doctor Panel photo approval flow -
   // `buildChangedFields` already reports a picked File as `pendingPhoto`.
   const canEditDocuments = origin !== userTypeConstant.doctor;
   const canEditRequestPricing = origin === "superAdmin";
+  // Display only: the header switch owns `isActive` (it writes to the DB outside
+  // this approval flow), so the pill follows it live. It is deliberately NOT
+  // written into `editedDoctor` - `buildChangedFields` must keep reporting "no
+  // change" for it. The hook reads the doctor-panel session, so it is only used
+  // on the doctor origin; the super-admin view shows the document it was given.
+  const liveIsActive = useDoctorStatus(doctor.isActive !== false);
+  const isActive =
+    origin === userTypeConstant.doctor
+      ? liveIsActive
+      : editedDoctor.isActive !== false;
 
   // `editedDoctor` starts as a copy of the stored document and only the touched
   // keys are rewritten, so an untouched legacy value ("mon-sunday", a joined
   // string) still reports "no change" in the approval diff.
   const [editedDoctor, setEditedDoctor] = useState({ ...doctor });
+  const [editedBankDetails, setEditedBankDetails] = useState({
+    panNumber: "",
+    accountHolderName: "",
+    accountNumber: "",
+    ifscCode: "",
+    bankName: "",
+    branchName: "",
+    panCardUrl: "",
+  });
+  const [bankValidationErrors, setBankValidationErrors] = useState({});
+  const [showSensitiveBankDetails, setShowSensitiveBankDetails] = useState(false);
+
+  useEffect(() => {
+    if (origin !== userTypeConstant.doctor || !bankDetails) return;
+    setEditedBankDetails((current) => ({ ...current, ...bankDetails }));
+  }, [bankDetails, origin]);
   // The stored picture is shown as an inline thumbnail; only an image can go into
   // an <img>, so a PDF (or an unrecognisable extension) is listed by file name.
   const [profilePicturePreview, setProfilePicturePreview] = useState(
@@ -413,7 +446,24 @@ const DoctorProfileForm = ({
       window.alert("Please enter a valid mobile number");
       return;
     }
-    onSave?.(editedDoctor);
+    if (origin !== userTypeConstant.doctor) {
+      const errors = validateBankDetails({
+        panNumber: editedBankDetails.panNumber,
+        accountHolderName: editedBankDetails.accountHolderName,
+        accountNumber: editedBankDetails.accountNumber,
+        ifscCode: editedBankDetails.ifscCode,
+      });
+      setBankValidationErrors(errors);
+      if (bankLoading || !bankDetails) {
+        window.alert(bankError || "Banking details are still loading. Please try again.");
+        return;
+      }
+      if (Object.keys(errors).length > 0) return;
+    }
+    onSave?.({
+      ...editedDoctor,
+      ...(origin !== userTypeConstant.doctor ? { bankDetails: editedBankDetails } : {}),
+    });
   };
 
   const initial = (editedDoctor.name || "")
@@ -460,12 +510,10 @@ const DoctorProfileForm = ({
             </span>
             <span
               className={`${styles.statusPill} ${
-                editedDoctor.isActive === false
-                  ? styles.statusInactive
-                  : styles.statusActive
+                isActive ? styles.statusActive : styles.statusInactive
               }`}
             >
-              {editedDoctor.isActive === false ? "Inactive" : "Active"}
+              {isActive ? "Active" : "Inactive"}
             </span>
           </div>
         </div>
@@ -999,6 +1047,115 @@ const DoctorProfileForm = ({
                   managed by the clinic admin - ask the super admin to update
                   them.
                 </p>
+              </div>
+            )}
+
+            {canEditDocuments ? (
+              <div className={styles.card}>
+                <h2 className={styles.cardTitle}>
+                  <FaUniversity /> Banking & statutory
+                </h2>
+                {bankLoading ? <p className={styles.hint}>Loading banking details...</p> : null}
+                {bankError ? <p role="alert" className={styles.hint}>{bankError}</p> : null}
+                <Row>
+                  {[
+                    ["panNumber", "PAN number", "ABCDE1234F"],
+                    ["accountHolderName", "Account holder name", "Name as on bank account"],
+                    ["accountNumber", "Account number", "9 to 18 digits"],
+                    ["ifscCode", "IFSC code", "HDFC0001234"],
+                    ["bankName", "Bank name", "Bank name"],
+                    ["branchName", "Branch", "Branch name"],
+                  ].map(([field, label, placeholder]) => (
+                    <Col md={6} key={field}>
+                      <Form.Group className="mb-3">
+                        <Form.Label className={styles.label}>{label}</Form.Label>
+                        <Form.Control
+                          type="text"
+                          autoComplete="off"
+                          value={editedBankDetails[field] || ""}
+                          placeholder={placeholder}
+                          onChange={(event) => {
+                            setEditedBankDetails((current) => ({
+                              ...current,
+                              [field]: event.target.value,
+                            }));
+                            setBankValidationErrors((current) => ({
+                              ...current,
+                              [field]: "",
+                            }));
+                          }}
+                        />
+                        {bankValidationErrors[field] ? (
+                          <Form.Text className="text-danger">
+                            {bankValidationErrors[field]}
+                          </Form.Text>
+                        ) : null}
+                      </Form.Group>
+                    </Col>
+                  ))}
+                </Row>
+                <p className={styles.hint}>
+                  These values are saved separately from the doctor profile and encrypted at rest.
+                </p>
+              </div>
+            ) : (
+              <div className={styles.card}>
+                <h2 className={styles.cardTitle}>
+                  <FaUniversity /> Banking details
+                </h2>
+                {!bankDetails && !bankLoading && !bankError ? (
+                  <button
+                    type="button"
+                    className={styles.ghostBtn}
+                    onClick={onOpenBankDetails}
+                  >
+                    View my banking details
+                  </button>
+                ) : null}
+                {bankLoading ? <p className={styles.hint}>Loading banking details...</p> : null}
+                {bankError ? <p role="alert" className={styles.hint}>{bankError}</p> : null}
+                {bankDetails && !bankLoading ? (
+                  <>
+                    {[
+                      ["PAN number", editedBankDetails.panNumber, true],
+                      ["Account holder", editedBankDetails.accountHolderName, false],
+                      ["Account number", editedBankDetails.accountNumber, true],
+                      ["IFSC code", editedBankDetails.ifscCode, false],
+                      ["Bank", editedBankDetails.bankName, false],
+                      ["Branch", editedBankDetails.branchName, false],
+                    ].map(([label, value, sensitive]) => {
+                      const text = value || "Not provided";
+                      const masked = sensitive && !showSensitiveBankDetails && value
+                        ? `${"•".repeat(Math.max(0, value.length - 4))}${value.slice(-4)}`
+                        : text;
+                      return (
+                        <p className={styles.bankDetailRow} key={label}>
+                          <strong>{label}</strong>
+                          <span>{masked}</span>
+                        </p>
+                      );
+                    })}
+                    <div className={styles.bankActions}>
+                      <button
+                        type="button"
+                        className={styles.ghostBtn}
+                        onClick={() => setShowSensitiveBankDetails((shown) => !shown)}
+                      >
+                        {showSensitiveBankDetails ? "Mask PAN and account" : "Reveal PAN and account"}
+                      </button>
+                      {editedBankDetails.panCardUrl ? (
+                        <a
+                          className={styles.bankDocumentLink}
+                          href={editedBankDetails.panCardUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          View PAN card
+                        </a>
+                      ) : null}
+                    </div>
+                  </>
+                ) : null}
               </div>
             )}
           </div>

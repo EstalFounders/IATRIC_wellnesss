@@ -71,8 +71,9 @@ export default function MostBookedCheckups() {
         <div className="col-lg-6 mb-4 mb-lg-0 text-center text-lg-start">
           <h2 className="fw-bold">Most Booked Checkups</h2>
           <p className="text-muted mt-3">
-            India’s fastest AI powered & temperature-controlled supply chain to
-            collect and test your blood in freshest state.
+            Samples are collected by trained phlebotomists and moved to our partner
+            labs in temperature-controlled boxes, so handling does not skew your
+            report.
           </p>
           <div
             className="labtest-btn w-50 p-2 ml-auto mr-auto mt-4"

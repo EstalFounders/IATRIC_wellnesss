@@ -60,7 +60,7 @@ export default function FirstSection() {
     {
       id: 1,
       icon: <AiOutlineSafetyCertificate size={100} />,
-      title: "100 % Safe & hygienic",
+      title: "Hygiene-first collection", // was "100 % Safe & hygienic"
       time: "7AM - 10PM",
       backgroundColor: `${color_schema.green}`,
     },
@@ -81,7 +81,7 @@ export default function FirstSection() {
     {
       id: 4,
       icon: <TbPercentage size={100} />,
-      title: "Best Price Guarantee",
+      title: "Transparent test pricing", // was "Best Price Guarantee"
       time: "7AM - 10PM",
       backgroundColor: `${color_schema.green}`,
     },

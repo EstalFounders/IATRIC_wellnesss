@@ -19,7 +19,7 @@ import {
 } from "@mui/icons-material";
 import axios from "axios";
 import { useRouter } from "next/router";
-import { color_schema } from "../../constant";
+import { color_schema, MEDICINE_ORDERS_ENABLED } from "../../constant";
 import { useAddToCart } from "./common/CommonMethod";
 import { setMedicineDetail } from "../../store/slices/medicine/MedicineHomePageApiData";
 import { useDispatch } from "react-redux";
@@ -114,10 +114,14 @@ const MedicineDeliveryComp = () => {
   return (
     <Box sx={{ px: 4, py: 5 }}>
       <Typography variant="h4" fontWeight="bold" gutterBottom align="center">
-        Medicine Delivery
+        {MEDICINE_ORDERS_ENABLED ? "Medicine Delivery" : "Medicine Information"}
       </Typography>
       <Typography variant="body1" color="text.secondary" align="center">
-        Search and order your medicines online. Home delivery available.
+        {/* No "order online / home delivery" copy while ordering is off: see
+            MEDICINE_ORDERS_ENABLED in src/constant.js. */}
+        {MEDICINE_ORDERS_ENABLED
+          ? "Search and order your medicines online. Home delivery available."
+          : "Look up a medicine by name, then consult a registered doctor to get a prescription you can take to any pharmacy."}
       </Typography>
 
       {/* Alphabet Filter */}
@@ -230,10 +234,17 @@ const MedicineDeliveryComp = () => {
                         backgroundColor: `${color_schema.yellow}`,
                       },
                     }}
-                    onClick={() => handleAddToCart({ medicine })}
+                    onClick={() =>
+                      MEDICINE_ORDERS_ENABLED
+                        ? handleAddToCart({ medicine })
+                        : handleViewDetails(medicine)
+                    }
                     endIcon={<ShoppingCart />}
                   >
-                    Add to Cart
+                    {/* Ordering is off (MEDICINE_ORDERS_ENABLED, src/constant.js):
+                        prescription medicines are not sold online in India, so the
+                        card opens the product page, which routes to a consultation. */}
+                    {MEDICINE_ORDERS_ENABLED ? "Add to Cart" : "View details"}
                   </Button>
                 </CardActions>
               </Card>

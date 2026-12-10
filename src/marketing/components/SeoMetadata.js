@@ -12,6 +12,7 @@ import {
   departmentQueryFor,
   getServiceSeoFromQuery,
   serviceQueryFor,
+  isServicePubliclyAvailable,
 } from "../../seo/servicesSeo";
 import { ROUTE_SEO, isPrivateRoute } from "../../seo/staticPagesSeo";
 
@@ -93,18 +94,25 @@ const SeoMetadata = ({ metadata = null }) => {
     // A speciality URL that matches no topic renders "Department Not Found",
     // so it is a soft 404 and must not be indexed.
     const unknownService = isServiceRoute && !serviceEntry;
+    const unavailableService = Boolean(serviceEntry) && !isServicePubliclyAvailable(serviceEntry);
 
     const title =
       panelEntry?.metaTitle ||
       serviceEntry?.title ||
       routeEntry?.title ||
-      (unknownService ? "Department Not Found" : SITE_NAME);
+      (unknownService || unavailableService ? "Service unavailable" : SITE_NAME);
 
     const description =
       panelEntry?.metaDescription ||
       serviceEntry?.description ||
       routeEntry?.description ||
       "";
+
+    const image = panelEntry?.image
+      ? /^https?:\/\//i.test(panelEntry.image)
+        ? panelEntry.image
+        : absoluteUrl(panelEntry.image)
+      : DEFAULT_OG_IMAGE;
 
     const keywords = panelEntry?.keywords?.length
       ? panelEntry.keywords
@@ -117,6 +125,8 @@ const SeoMetadata = ({ metadata = null }) => {
       canonical = `${absoluteUrl(pathname)}?${departmentQueryFor(serviceEntry)}`;
     } else if (pathname === "/service-details" && serviceEntry) {
       canonical = `${absoluteUrl(pathname)}?${serviceQueryFor(serviceEntry)}`;
+    } else if (panelEntry?.canonical) {
+      canonical = panelEntry.canonical;
     } else if (asText(q.doctorId)) {
       canonical = `${absoluteUrl(pathname)}?doctorId=${encodeURIComponent(
         asText(q.doctorId)
@@ -128,12 +138,16 @@ const SeoMetadata = ({ metadata = null }) => {
     }
 
     const noindex =
-      isPrivateRoute(pathname) || Boolean(routeEntry?.noindex) || unknownService;
+      isPrivateRoute(pathname) ||
+      Boolean(routeEntry?.noindex) ||
+      Boolean(panelEntry?.noindex) ||
+      unknownService ||
+      unavailableService;
 
-    return { title, description, keywords, canonical, noindex };
+    return { title, description, keywords, canonical, noindex, image };
   }, [fetched, metadata, pathname, query, router.asPath]);
 
-  const { title, description, keywords, canonical, noindex } = tags;
+  const { title, description, keywords, canonical, noindex, image } = tags;
 
   return (
     <Head>
@@ -159,7 +173,11 @@ const SeoMetadata = ({ metadata = null }) => {
         <meta property="og:description" content={description} />
       ) : null}
       {canonical ? <meta property="og:url" content={canonical} /> : null}
-      <meta property="og:image" content={DEFAULT_OG_IMAGE} />
+      <meta property="og:image" content={image} />
+      <meta property="og:image:secure_url" content={image} />
+      <meta property="og:image:width" content="1200" />
+      <meta property="og:image:height" content="630" />
+      <meta property="og:image:type" content="image/jpeg" />
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />
@@ -167,11 +185,10 @@ const SeoMetadata = ({ metadata = null }) => {
       {description ? (
         <meta name="twitter:description" content={description} />
       ) : null}
-      <meta name="twitter:image" content={DEFAULT_OG_IMAGE} />
+      <meta name="twitter:image" content={image} />
       {canonical ? <meta name="twitter:url" content={canonical} /> : null}
     </Head>
   );
 };
 
 export default SeoMetadata;
-

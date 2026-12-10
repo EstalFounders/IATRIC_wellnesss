@@ -38,9 +38,9 @@ import { formatWorkDaysLabel } from "../../../customUtils/workDays";
 import { formatDoctorAvailability } from "../../../customUtils/weeklyAvailability";
 import { formatWorkExperienceLabel } from "../../../customUtils/workExperience";
 import { doctorDisplayName } from "../../../utils/doctorName";
-import { consultationTypeNames, formatConsultationTypePrices } from "../../../utils/consultationFee";
+import { consultationTypeNames, formatDoctorNetConsultationPrices } from "../../../utils/consultationFee";
 import { readSessionDoctor } from "./lib/doctorProfileSession";
-import ProviderAgreementCard from "./agreement/ProviderAgreementCard";
+import { useDoctorStatus } from "./lib/doctorStatus";
 import styles from "./DoctorContract.module.css";
 
 const DOCTOR_PANEL_ROUTE = "/registerDoc/homepage";
@@ -118,10 +118,17 @@ const buildDocuments = (doctor) => {
 };
 
 /** The "Hiring & contract" facts, in reading order. */
-const buildHiringFacts = (doctor) => [
+const buildHiringFacts = (doctor, isActive) => [
   { label: "Hire date", value: formatDay(doctor.joiningDate) },
   { label: "Doctor type", value: doctor.doctorType },
-  { label: "Consultation price", value: formatConsultationTypePrices(doctor.consultationType) },
+  {
+    label: "Consultation price",
+    value: formatDoctorNetConsultationPrices(
+      doctor.consultationType,
+      doctor.doctorShare
+    ),
+    hint: "Your share of each consultation, after the HealthPath split.",
+  },
   {
     label: "Agreed share",
     value: formatShare(doctor.doctorShare),
@@ -129,10 +136,7 @@ const buildHiringFacts = (doctor) => [
   },
   {
     label: "Contract status",
-    value:
-      doctor.isActive === false
-        ? "Inactive - not accepting new bookings"
-        : "Active",
+    value: isActive ? "Active" : "Inactive - not accepting new bookings",
   },
   { label: "Work days", value: formatWorkDaysLabel(doctor.workDays) },
   { label: "Slot hours", value: formatSlotWindow(doctor) },
@@ -150,6 +154,8 @@ const DoctorContractPage = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [notice, setNotice] = useState("");
+  // Live Active/Inactive from the header switch (the doctor's stored `isActive`).
+  const isActive = useDoctorStatus(doctor ? doctor.isActive !== false : true);
 
   // The panel guard stores the signed-in doctor in sessionStorage before this
   // page renders, so the record is available without a request of its own.
@@ -223,7 +229,7 @@ const DoctorContractPage = () => {
   }
 
   const documents = buildDocuments(doctor);
-  const hiringFacts = buildHiringFacts(doctor);
+  const hiringFacts = buildHiringFacts(doctor, isActive);
   const degrees = parseEducationTraining(doctor.educationTraining);
   const degreeLine = formatEducationTrainingLabel(doctor.educationTraining);
   const initial = (doctor.name || "")
@@ -275,12 +281,10 @@ const DoctorContractPage = () => {
             ) : null}
             <span
               className={`${styles.statusPill} ${
-                doctor.isActive === false
-                  ? styles.statusInactive
-                  : styles.statusActive
+                isActive ? styles.statusActive : styles.statusInactive
               }`}
             >
-              {doctor.isActive === false ? "Inactive" : "Active"}
+              {isActive ? "Active" : "Inactive"}
             </span>
           </div>
         </div>

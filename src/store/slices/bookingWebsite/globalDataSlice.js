@@ -32,7 +32,7 @@ const dropRetiredServices = (items) =>
 const splitByCategory = (payload) => {
   const active = dropRetiredServices(
     (Array.isArray(payload) ? payload : []).filter(
-      (item) => item && item.isActive !== false
+      (item) => item && item.isActive === true
     )
   );
 

@@ -30,7 +30,7 @@ export const SITE_TAGLINE =
   "Doctor Consultations, Nursing & Home Care Across India";
 
 /** Used by og:image / twitter:image when a page has no image of its own. */
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/images/logo.png`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/Images/healthpath-social-preview.jpeg`;
 
 /** Social profiles - the same URLs the footer links to. */
 export const SOCIAL_PROFILES = [facebook_page_url, instagram_page_url, Linkdn_url];

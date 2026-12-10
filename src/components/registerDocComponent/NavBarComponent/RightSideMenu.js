@@ -5,7 +5,7 @@ import styles from "./RightSideMenu.module.css";
 import { FaAngleDown } from "react-icons/fa";
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/router";
-import { doctor_info_local_storage, single_call } from "../../../constant";
+import { doctor_info_local_storage } from "../../../constant";
 import { doctorDisplayName } from "../../../utils/doctorName";
 
 const Dropdown = ({
@@ -44,7 +44,6 @@ const Dropdown = ({
         // used to make that http://localhost:3000/registerDoc/login).
         await signOut({ redirect: false });
         sessionStorage.removeItem(doctor_info_local_storage);
-        sessionStorage.removeItem(single_call);
         // Always a *relative* path: the browser resolves it against the domain
         // that is actually serving the panel.
         window.location.replace("/registerDoc/login");

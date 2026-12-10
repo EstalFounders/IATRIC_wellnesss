@@ -197,4 +197,3 @@ export const PRIVATE_ROUTE_PREFIXES = [
 
 export const isPrivateRoute = (pathname = "") =>
   PRIVATE_ROUTE_PREFIXES.some((prefix) => String(pathname).startsWith(prefix));
-
