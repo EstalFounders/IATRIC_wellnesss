@@ -52,6 +52,7 @@ import DataConsentNote from "../DataConsentNote";
 import { formatLocation } from "../../../customUtils/indiaLocations";
 import { stampDataUrl } from "../../registerDocComponent/lib/DoctorStampGenerator";
 import { buildChangedFields } from "./lib/doctorProfileSubmit";
+import { useDoctorStatus } from "./lib/doctorStatus";
 import { validateBankDetails } from "../../../customUtils/bankDetails";
 import styles from "./DoctorProfileForm.module.css";
 
@@ -75,6 +76,16 @@ const DoctorProfileForm = ({
   // `buildChangedFields` already reports a picked File as `pendingPhoto`.
   const canEditDocuments = origin !== userTypeConstant.doctor;
   const canEditRequestPricing = origin === "superAdmin";
+  // Display only: the header switch owns `isActive` (it writes to the DB outside
+  // this approval flow), so the pill follows it live. It is deliberately NOT
+  // written into `editedDoctor` - `buildChangedFields` must keep reporting "no
+  // change" for it. The hook reads the doctor-panel session, so it is only used
+  // on the doctor origin; the super-admin view shows the document it was given.
+  const liveIsActive = useDoctorStatus(doctor.isActive !== false);
+  const isActive =
+    origin === userTypeConstant.doctor
+      ? liveIsActive
+      : editedDoctor.isActive !== false;
 
   // `editedDoctor` starts as a copy of the stored document and only the touched
   // keys are rewritten, so an untouched legacy value ("mon-sunday", a joined
@@ -499,12 +510,10 @@ const DoctorProfileForm = ({
             </span>
             <span
               className={`${styles.statusPill} ${
-                editedDoctor.isActive === false
-                  ? styles.statusInactive
-                  : styles.statusActive
+                isActive ? styles.statusActive : styles.statusInactive
               }`}
             >
-              {editedDoctor.isActive === false ? "Inactive" : "Active"}
+              {isActive ? "Active" : "Inactive"}
             </span>
           </div>
         </div>

@@ -161,6 +161,42 @@ export const formatConsultationTypePrices = (consultationType) => {
 };
 
 /**
+ * The doctor's net amount for one price: `round(price × doctorShare / 100)`.
+ * `doctorShare` is the hiring share 0-100 (`doctorModel.js`). A missing, zero,
+ * non-finite or out-of-range share falls back to the gross price so a doctor
+ * without a configured share never sees ₹0. A null / non-numeric price stays
+ * null, so unpriced entries remain hidden by the caller.
+ */
+export const doctorNetAmount = (price, doctorShare) => {
+  const gross = toFee(price);
+  if (gross === null) return null;
+
+  const share = Number(doctorShare);
+  if (!Number.isFinite(share) || share <= 0) return gross;
+  const clamped = Math.min(share, 100);
+  return Math.round((gross * clamped) / 100);
+};
+
+/**
+ * Doctor-panel twin of `formatConsultationTypePrices`: same output shape
+ * ("Audio ₹350 · Video - On request") but each numeric price is the doctor's
+ * net share. `onRequest` entries bypass the maths and keep "On request".
+ */
+export const formatDoctorNetConsultationPrices = (consultationType, doctorShare) => {
+  const entries = toConsultationTypeEntries(consultationType).filter(
+    (entry) => entry.price !== null || entry.onRequest
+  );
+  if (!entries.length) return "";
+  return entries
+    .map((entry) =>
+      entry.onRequest
+        ? `${entry.name} - On request`
+        : `${entry.name} ₹${doctorNetAmount(entry.price, doctorShare)}`
+    )
+    .join(" · ");
+};
+
+/**
  * Table-cell copy for a `consultationType` value, whatever shape the document
  * has: a legacy string ("Video"), a single `{ name, price }` entry or the array
  * of entries the doctor forms save. Rendering the raw value used to crash React

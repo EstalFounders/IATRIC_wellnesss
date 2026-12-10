@@ -71,7 +71,6 @@ export const super_admin_info_local_sotrage = "super_admin_info";
 export const marketing_info_local_storage = "marketing_info";
 export const medicine_cart_details_local_info = "medicineCartItems";
 export const labtest_cart_details_local_info = "labTestcartItems";
-export const single_call = "single_call";
 export const invoice_bill_yellow_color = "#d1bd9a";
 // Invoice statuses live in one place (src/constants/invoice.js) and are
 // re-exported here so the many `import { invoice_status } from constant` call

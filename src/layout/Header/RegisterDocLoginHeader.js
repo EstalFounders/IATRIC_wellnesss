@@ -3,22 +3,28 @@ import { Col, Row } from "react-bootstrap";
 import Image from "next/image";
 import Navbar from "../../components/registerDocComponent/NavBarComponent/Navbar";
 import RightSideMenu from "../../components/registerDocComponent/NavBarComponent/RightSideMenu";
-import { doctor_info_local_storage, api, single_call, imageBlurDataUrl } from "../../constant";
+import { doctor_info_local_storage, api, imageBlurDataUrl } from "../../constant";
 import { safeJsonParse } from "../../utils";
 import { signOut } from "next-auth/react";
 import Preloader from "../../components/Preloader";
 import LeaveRequestModel from "../../components/registerDocComponent/model/LeaveRequestModel";
+import {
+  readDoctorIsActive,
+  setSessionDoctorActive,
+  subscribeDoctorStatus,
+} from "../../components/Common/DoctorProfile/lib/doctorStatus";
 
 const RegisterDocLoginHeader = () => {
   const [leaveRequestModelShow, setLeaveRequestModelShow] = useState(false);
   const [loader, setLoader] = useState(false);
+  const [statusError, setStatusError] = useState("");
   const DoctorInfo = safeJsonParse(
     sessionStorage.getItem(doctor_info_local_storage),
   );
 
-  const [doctorStatus, setDoctorStatus] = useState(
-    sessionStorage.getItem(single_call)
-  ); // Initialize as false
+  // Seeded in the effect below from the doctor's stored `isActive`; the seed
+  // only covers the first paint (model default is active).
+  const [doctorStatus, setDoctorStatus] = useState(true);
 
   // The profile form and its save flow moved to the dedicated profile page
   // (pages/registerDoc/profile.js -> DoctorProfilePage -> doctorProfileSubmit).
@@ -30,42 +36,52 @@ const RegisterDocLoginHeader = () => {
     setLeaveRequestModelShow(false);
   };
 
-  // Function to update the doctor's active status on the backend
+  // Function to update the doctor's active status on the backend. Throws on a
+  // failed request so the caller can roll its optimistic update back.
   const updateDoctorStatus = async (status) => {
-    try {
-      const response = await fetch(`${api.updateDoctorStatus}`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          doctorId: DoctorInfo?.user?._id,
-          isActive: status,
-        }),
-      });
+    const doctorId = DoctorInfo?.user?._id ?? DoctorInfo?._id;
 
-      if (!response.ok) {
-        throw new Error("Failed to update status");
-      }
+    const response = await fetch(`${api.updateDoctorStatus}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        doctorId,
+        // A real boolean: the endpoint passes the value straight to
+        // findByIdAndUpdate, where the string "false" would cast to true.
+        isActive: status === true,
+      }),
+    });
 
-      const result = await response.json();
-      console.log("Status updated:", result);
-    } catch (error) {
-      console.error("Error updating status:", error.message);
+    if (!response.ok) {
+      throw new Error("Failed to update status");
     }
+
+    return response.json();
   };
 
   // Handle toggle click
   const handleToggle = async () => {
-    const newStatus = !doctorStatus;
+    const previousStatus = doctorStatus;
+    const newStatus = !previousStatus;
+
+    setStatusError("");
     setDoctorStatus(newStatus); // Optimistically update the UI
-    await updateDoctorStatus(newStatus); // Update the backend
+    setSessionDoctorActive(newStatus); // Keep every other readout in sync
+
+    try {
+      await updateDoctorStatus(newStatus); // Update the backend
+    } catch (error) {
+      console.error("Error updating status:", error.message);
+      setDoctorStatus(previousStatus);
+      setSessionDoctorActive(previousStatus);
+      setStatusError("Could not update your status. Please try again.");
+    }
   };
 
   // Handle logout
   const handleLogout = async () => {
-    setDoctorStatus(false); // Set to false in UI
-    await updateDoctorStatus(false); // Update the backend
     try {
       // `redirect: false` keeps the browser away from the absolute callbackUrl
       // next-auth builds server-side (a stale NEXTAUTH_URL used to make that
@@ -74,9 +90,10 @@ const RegisterDocLoginHeader = () => {
     } catch (error) {
       console.error("Error during sign-out:", error);
     }
-    // Perform logout actions (e.g., clearing session, redirecting)
+    // Perform logout actions (e.g., clearing session, redirecting). The
+    // doctor's active status is deliberately left untouched: only the switch
+    // (or the super admin) changes it.
     sessionStorage.removeItem(doctor_info_local_storage);
-    sessionStorage.removeItem(single_call);
     // Relative target: resolved by the browser against the real domain.
     window.location.replace("/registerDoc/login");
   };
@@ -108,15 +125,14 @@ const RegisterDocLoginHeader = () => {
     }
   };
 
-  // Set doctorStatus to true when the component loads (login)
+  // Initialise the switch from the doctor's stored `isActive` and follow any
+  // later change (e.g. another doctor-panel page flipping it). This used to be
+  // an effect that force-activated the doctor on every mount and reverted every
+  // OFF toggle - it is gone on purpose: the switch is the only writer.
   useEffect(() => {
-    console.log(doctorStatus, "doctor status",DoctorInfo, "doctor info");
-    // if (DoctorInfo?.user?.isActive === false && doctorStatus === null) {
-      setDoctorStatus(true); // Set to true locally
-      updateDoctorStatus(true); // Update backend
-      sessionStorage.setItem(single_call, true);
-    // }
-  }, [doctorStatus]);
+    setDoctorStatus(readDoctorIsActive());
+    return subscribeDoctorStatus(setDoctorStatus);
+  }, []);
 
   return (
     <Row className="bg-white border-bottom align-items-center">
@@ -166,8 +182,13 @@ const RegisterDocLoginHeader = () => {
             ></div>
           </div>
           <small className="mt-1" style={{ color: "black" }}>
-            {doctorStatus ? "Online" : "Offline"}
+            {doctorStatus ? "Active" : "Inactive"}
           </small>
+          {statusError ? (
+            <small className="mt-1 text-danger" role="alert">
+              {statusError}
+            </small>
+          ) : null}
         </div>
       </Col>
       <Col className="mb-3">

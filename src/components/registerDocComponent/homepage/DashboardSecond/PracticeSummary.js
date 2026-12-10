@@ -12,9 +12,10 @@
 import React from "react";
 import { useRouter } from "next/router";
 import { FaFileContract } from "react-icons/fa";
-import { formatConsultationTypePrices } from "../../../../utils/consultationFee";
+import { formatDoctorNetConsultationPrices } from "../../../../utils/consultationFee";
 import { formatWorkDaysLabel } from "../../../../customUtils/workDays";
 import { formatDoctorAvailability } from "../../../../customUtils/weeklyAvailability";
+import { useDoctorStatus } from "../../../Common/DoctorProfile/lib/doctorStatus";
 import styles from "../../css/HomePage.module.css";
 
 const CONTRACT_ROUTE = "/registerDoc/contract";
@@ -40,14 +41,22 @@ const formatSlotWindow = (doctor) => {
 
 const PracticeSummary = ({ doctor }) => {
   const router = useRouter();
+  // The switch in the header owns this value; read it live so the card follows.
+  const isActive = useDoctorStatus(doctor.isActive !== false);
 
   const facts = [
     {
       label: "Contract status",
-      value: doctor.isActive === false ? "Inactive" : "Active",
+      value: isActive ? "Active" : "Inactive",
     },
     { label: "Joining date", value: formatDay(doctor.joiningDate) },
-    { label: "Consultation fee", value: formatConsultationTypePrices(doctor.consultationType) },
+    {
+      label: "Your consultation fee",
+      value: formatDoctorNetConsultationPrices(
+        doctor.consultationType,
+        doctor.doctorShare
+      ),
+    },
     {
       label: "Your share",
       value:
