@@ -301,6 +301,49 @@ export const DentistryNavIcon = (props) => (
   </NavIcon>
 );
 
+// Ear with an inner concha curl - reads as ENT without borrowing the eye or
+// lung glyph already used by Ophthalmology/Pulmonology.
+export const ENTNavIcon = (props) => (
+  <NavIcon {...props}>
+    <path d="M4.4 8.4a6.4 6.4 0 1 1 12.8 0c0 5.9-5.9 5.9-5.9 9.9a3.5 3.5 0 1 1-7 0" />
+    <path d="M13.9 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4" />
+  </NavIcon>
+);
+
+// Brain silhouette with a central fold: two lobes joined at the midline.
+export const NeurologyNavIcon = (props) => (
+  <NavIcon {...props}>
+    <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z" />
+    <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z" />
+    <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4" />
+  </NavIcon>
+);
+
+// Paired kidney beans, mirrored about the centre line.
+export const NephrologyNavIcon = (props) => (
+  <NavIcon {...props}>
+    <path d="M8.9 4.8C6 4.6 4.6 7.4 4.6 12s1.4 7.4 4.3 7.2c1.5-.1 2-1.3 1.5-2.6-.5-1.3-.9-2.9-.9-4.6s.4-3.3.9-4.6c.5-1.3 0-2.5-1.5-2.6Z" />
+    <path d="M15.1 4.8c2.9-.2 4.3 2.6 4.3 7.2s-1.4 7.4-4.3 7.2c-1.5-.1-2-1.3-1.5-2.6.5-1.3.9-2.9.9-4.6s-.4-3.3-.9-4.6c-.5-1.3 0-2.5 1.5-2.6Z" />
+  </NavIcon>
+);
+
+// Awareness ribbon (crossed loops + tails) - reads as cancer care rather than
+// the generic cell/molecule mark.
+export const OncologyNavIcon = (props) => (
+  <NavIcon {...props}>
+    <path d="M12 12c-1.7-2.1-3.5-3.6-3.5-5.7a3.5 3.5 0 0 1 7 0c0 2.1-1.8 3.6-3.5 5.7Z" />
+    <path d="M11.4 12.4 8.2 20.4M12.6 12.4l3.2 8" />
+  </NavIcon>
+);
+
+// Scalpel: angled blade with a rounded heel and a short handle.
+export const GeneralSurgeryNavIcon = (props) => (
+  <NavIcon {...props}>
+    <path d="M4.2 19.8 8.9 15.1" />
+    <path d="M9.2 12.4 16.9 4.7a2 2 0 0 1 2.8 2.8l-7.7 7.7-3.4.6.6-3.4Z" />
+  </NavIcon>
+);
+
 export const AboutNavIcon = (props) => (
   <NavIcon {...props}>
     <circle cx="12" cy="12" r="9" />
@@ -417,6 +460,20 @@ const ICON_RULES = [
   },
   { pattern: /\b(pa?ediatric\w*|child\w*|kids?)\b/, icon: PediatricsNavIcon },
   { pattern: /\b(dermat\w*|skin|cosmetolog\w*)\b/, icon: DermatologyNavIcon },
+  // Neurology must sit ABOVE the orthopaedics rule: "Neurology (Brain & Spine)"
+  // contains "spine", so otherwise the bone glyph wins. Trade-off: a bare
+  // "Spine Clinic" now resolves to neurology rather than orthopaedics.
+  {
+    pattern: /\b(neurolog\w*|neuro\w*|brain|brains|spine|spinal|neurosurg\w*)\b/,
+    icon: NeurologyNavIcon,
+  },
+  {
+    pattern: /\b(ent|ear nose throat|otolaryng\w*|laryngolog\w*|ear|hearing)\b/,
+    icon: ENTNavIcon,
+  },
+  { pattern: /\b(nephro\w*|kidney\w*|renal)\b/, icon: NephrologyNavIcon },
+  { pattern: /\b(onco\w*|cancer\w*|tumou?r\w*|chemotherap\w*)\b/, icon: OncologyNavIcon },
+  { pattern: /\b(surg\w*|surgeon)\b/, icon: GeneralSurgeryNavIcon },
   {
     pattern: /\b(ortho\w*|bone\w*|joint\w*|spine|spinal|fracture\w*)\b/,
     icon: OrthopaedicsNavIcon,
