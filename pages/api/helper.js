@@ -62,6 +62,7 @@ const consultationTypeMatch = (type) => ({
 });
 import { GoogleSpreadsheet } from "google-spreadsheet";
 import { JWT } from "google-auth-library";
+import { formatIstTimestamp } from "../../src/utils/istTimestamp";
 import path from "path";
 import fs from "fs";
 import { v4 as uuidv4 } from "uuid";
@@ -943,6 +944,22 @@ export const logErrorToGoogleSheet = async (data) => {
   }
 };
 
+/** Header of the lead-tracking (`btn_tracking`) timestamp column. */
+const TIMESTAMP_HEADER = "Timestamp";
+
+/** Case/space/punctuation-insensitive key used to match a sheet header. */
+const headerKeyOf = (header) =>
+  String(header || "").trim().toLowerCase().replace(/[^a-z]/g, "");
+
+/**
+ * Appends one verified appointment contact to the lead-tracking tab of the
+ * tracking spreadsheet (`btn_tracking`, gid 1202583281).
+ *
+ * The row is `[Name, Mobile Number, Timestamp]`: `Timestamp` is the current
+ * instant rendered in IST (`DD-MM-YYYY hh:mm:ss AM/PM IST`, see
+ * src/utils/istTimestamp.js), never the server's local/UTC clock. The header is
+ * created/added once; historical rows are left exactly as they are.
+ */
 export const logAppointmentContactToGoogleSheet = async ({ name, mobileNumber }) => {
   const spreadsheetId = "1lSJE0rSgUw5Nrn7u4lduom8x-QCFZTDGE5QRU47r1fk";
   const worksheetId = "1202583281";
@@ -978,17 +995,35 @@ export const logAppointmentContactToGoogleSheet = async ({ name, mobileNumber })
 
   if (!hasHeaders) {
     await withTimeout(
-      sheet.setHeaderRow(["Name", "Mobile Number"]),
+      sheet.setHeaderRow(["Name", "Mobile Number", TIMESTAMP_HEADER]),
       SHEET_TIMEOUT_MS,
       "Google Sheets setHeaderRow",
     );
+  } else {
+    // The tab predates the Timestamp column, so add it once in the first empty
+    // slot after the existing headers (A "Name", B "Mobile Number" -> C
+    // "Timestamp"). Only the header row is rewritten; historical data rows are
+    // never touched or shifted, because their cells already sit in A and B.
+    const existingKeys = sheet.headerValues.map(headerKeyOf);
+    if (!existingKeys.includes(headerKeyOf(TIMESTAMP_HEADER))) {
+      const lastFilledIndex = sheet.headerValues.reduce(
+        (last, header, index) => (String(header || "").trim() ? index : last),
+        -1,
+      );
+      const headers = sheet.headerValues.slice();
+      const timestampIndex = lastFilledIndex + 1;
+      while (headers.length <= timestampIndex) headers.push("");
+      headers[timestampIndex] = TIMESTAMP_HEADER;
+      await withTimeout(
+        sheet.setHeaderRow(headers),
+        SHEET_TIMEOUT_MS,
+        "Google Sheets setHeaderRow",
+      );
+    }
   }
 
   const headerByKey = new Map(
-    sheet.headerValues.map((header) => [
-      String(header).trim().toLowerCase().replace(/[^a-z]/g, ""),
-      header,
-    ]),
+    sheet.headerValues.map((header) => [headerKeyOf(header), header]),
   );
   const nameHeader = headerByKey.get("name") || headerByKey.get("patientname");
   const mobileHeader =
@@ -997,6 +1032,8 @@ export const logAppointmentContactToGoogleSheet = async ({ name, mobileNumber })
     headerByKey.get("mobile") ||
     headerByKey.get("phonenumber") ||
     headerByKey.get("phone");
+  const timestampHeader =
+    headerByKey.get(headerKeyOf(TIMESTAMP_HEADER)) || TIMESTAMP_HEADER;
 
   if (!nameHeader || !mobileHeader) {
     throw new Error(
@@ -1008,6 +1045,10 @@ export const logAppointmentContactToGoogleSheet = async ({ name, mobileNumber })
     sheet.addRow({
       [nameHeader]: name,
       [mobileHeader]: mobileNumber,
+      // Object keys are mapped onto the sheet's own header order, so the row is
+      // appended as [Name, Mobile Number, Timestamp] and stays aligned even if
+      // the tab later adds columns.
+      [timestampHeader]: formatIstTimestamp(),
     }),
     SHEET_TIMEOUT_MS,
     "Google Sheets addRow",
