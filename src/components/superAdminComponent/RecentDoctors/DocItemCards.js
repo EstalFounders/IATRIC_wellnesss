@@ -6,7 +6,7 @@
 import React from "react";
 import Link from "next/link";
 import { OverlayTrigger, Tooltip } from "react-bootstrap";
-import { FaEdit } from "react-icons/fa";
+import { FaEdit, FaFileSignature } from "react-icons/fa";
 import { MdDelete } from "react-icons/md";
 import { formatWorkDaysLabel } from "../../../customUtils/workDays";
 import { doctorDisplayName } from "../../../utils/doctorName";
@@ -43,6 +43,15 @@ const ItemCards = ({ doctor, canDelete, busy, onDeleteRequest }) => {
           >
             <FaEdit />
             Edit
+          </Link>
+          {/* Opens the onboarding agreement (signed or pending) for print/PDF.
+              Available to every admin - it is a read-only view. */}
+          <Link
+            className={styles.rowBtn}
+            href={`/superAdmin/providerAgreement?doctorId=${doctor._id}`}
+          >
+            <FaFileSignature />
+            Agreement
           </Link>
           {canDelete ? (
             <button

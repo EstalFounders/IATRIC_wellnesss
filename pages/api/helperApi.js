@@ -4,6 +4,11 @@ import { dbConnect } from "../../src/lib/db";
 import Prescription from "../../src/models/prescriptionSchema";
 import Appointment from "../../src/models/appointmentSchema";
 import mongoose from "mongoose"; 
+import {
+  PRESCRIPTION_LOCKED_ERROR,
+  PRESCRIPTION_STATUS,
+  isPrescriptionLocked,
+} from "../../src/lib/prescriptionStatus";
 import { logErrorToGoogleSheet } from "./helper";
 import { syncDoctorDetailsSheet } from "../../src/lib/doctorSheetSync";
 import { runInvoiceGeneration } from "../../src/lib/invoice/billing";
@@ -11,11 +16,85 @@ import { runInvoiceGeneration } from "../../src/lib/invoice/billing";
 
 // --- sub-handlers ---
 
+/**
+ * Persist a signed prescription coming from the panel's Download path.
+ *
+ * Upserts instead of always inserting (the old code created a duplicate document
+ * on every download) and honours the edit lock: once a prescription is `sent`
+ * the patient holds a copy, so only the newest PDF link may be recorded.
+ */
+async function savePrescriptionRecord({
+  prescriptionData,
+  prescriptionId,
+  appointmentId,
+  formData,
+  status,
+  prescriptionPdfUrl,
+}) {
+  const validId = (value) => value && mongoose.Types.ObjectId.isValid(value);
+
+  let existing = null;
+  if (validId(prescriptionId)) {
+    existing = await Prescription.findById(prescriptionId);
+  } else if (validId(appointmentId)) {
+    // One prescription per consultation - never a second row for the same booking.
+    existing = await Prescription.findOne({ appointmentId });
+  }
+
+  const now = new Date();
+  // This endpoint is only reached after the sheet was signed and downloaded, so
+  // the record may never slip back to "draft" from here.
+  const nextStatus =
+    status === PRESCRIPTION_STATUS.draft
+      ? PRESCRIPTION_STATUS.draft
+      : PRESCRIPTION_STATUS.signed;
+  const snapshot =
+    formData && typeof formData === "object" && !Array.isArray(formData)
+      ? { formData }
+      : {};
+
+  if (existing) {
+    if (isPrescriptionLocked(existing)) {
+      existing.prescriptionPdfUrl = prescriptionPdfUrl || existing.prescriptionPdfUrl;
+      existing.lastSentAt = now;
+      existing.updatedAt = now;
+      await existing.save();
+      return { record: existing, locked: true };
+    }
+
+    const defined = Object.fromEntries(
+      Object.entries(prescriptionData).filter(([, value]) => value !== undefined),
+    );
+    Object.assign(existing, defined, snapshot, {
+      status: nextStatus,
+      signedAt: existing.signedAt || now,
+      updatedAt: now,
+    });
+    existing.history.push({ action: "signed", at: now, pdfUrl: prescriptionPdfUrl });
+    await existing.save();
+    return { record: existing, locked: false };
+  }
+
+  const created = await Prescription.create({
+    ...prescriptionData,
+    ...snapshot,
+    status: nextStatus,
+    signedAt: now,
+    source: prescriptionData.appointmentId ? "booking" : "manual",
+    history: [{ action: "signed", at: now, pdfUrl: prescriptionPdfUrl }],
+  });
+  return { record: created, locked: false };
+}
+
 async function savePrescription(req, res) {
   try {
     await dbConnect();
     const {
       appointmentId,
+      // The draft row this PDF belongs to (see pages/api/registerDoc/prescriptions.js).
+      prescriptionId,
+      status,
+      formData,
       doctorId,
       doctorName,
       doctorEmail,
@@ -107,9 +186,14 @@ async function savePrescription(req, res) {
       prescriptionData.patientId = patientId;
     }
 
-    const prescription = new Prescription(prescriptionData);
-
-    await prescription.save();
+    const { record, locked } = await savePrescriptionRecord({
+      prescriptionData,
+      prescriptionId,
+      appointmentId,
+      formData,
+      status,
+      prescriptionPdfUrl,
+    });
 
     // Update appointment with prescription URL. The appointment status is NOT
     // touched here on purpose: a download/save means the doctor kept a copy, not
@@ -121,7 +205,17 @@ async function savePrescription(req, res) {
       });
     }
 
-    res.status(200).json({ success: true, prescription });
+    if (locked) {
+      // The panel hides edits for a sent prescription; this is the server lock.
+      return res.status(409).json({
+        error: PRESCRIPTION_LOCKED_ERROR,
+        message:
+          "This prescription was already sent to the patient and can no longer be edited.",
+        prescription: record,
+      });
+    }
+
+    res.status(200).json({ success: true, prescription: record });
   } catch (error) {
     console.error("Error saving prescription:", error);
     await logErrorToGoogleSheet({

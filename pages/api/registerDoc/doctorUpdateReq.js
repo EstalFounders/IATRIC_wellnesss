@@ -3,6 +3,7 @@ import DoctorDetailsChangeReq from "../../../src/models/docDetailsChangeReqSchem
 import Doctor from "../../../src/models/doctorModel";
 import { firstWeeklyRange, istClockToLegacyDate, normalizeWeeklyAvailability, validateWeeklyAvailability } from "../../../src/customUtils/weeklyAvailability";
 import { cleanupSlotsForDoctor, generateSlotsForDoctor, weeklyAvailabilitySignature } from "../../../src/lib/slotGeneration";
+import { stripServerOnlyDoctorFields } from "../../../src/lib/doctorWriteGuards";
 import { logErrorToGoogleSheet } from "../helper";
 
 export default async function handler(req, res) {
@@ -22,7 +23,9 @@ export default async function handler(req, res) {
       const newRequest = new DoctorDetailsChangeReq({
         doctorId: id,
         name: name,
-        updatedFields: changedFields,
+        // An acceptance can only be signed by the provider on the contract
+        // page, never smuggled in through a profile change request.
+        updatedFields: stripServerOnlyDoctorFields(changedFields),
       });
 
       console.log(newRequest, "new request");
@@ -73,7 +76,9 @@ export default async function handler(req, res) {
         const id = request.doctorId.toString();
         const existingDoctor = await Doctor.findById(id);
         if (!existingDoctor) return res.status(404).json({ error: "Doctor not found." });
-        const fieldsToUpdate = { ...request.updatedFields };
+        const fieldsToUpdate = stripServerOnlyDoctorFields({
+          ...request.updatedFields,
+        });
         if (fieldsToUpdate.weeklyAvailability !== undefined) {
           const error = validateWeeklyAvailability(fieldsToUpdate.weeklyAvailability);
           if (error) return res.status(400).json({ error });

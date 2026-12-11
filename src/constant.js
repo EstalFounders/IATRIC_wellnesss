@@ -52,6 +52,9 @@ export const email = "customercare@healthpath.co.in";
 export const staff_support_no = "+91 81306 54581";
 export const staff_support_no_digits = staff_support_no.replace(/\D/g, "");
 export const staff_support_email = "hrhealthpath@gmail.com";
+// Website printed on the letterhead of the Service Provider Onboarding
+// Agreement (staff/HR correspondence) - never on a patient-facing page.
+export const company_website = "www.healthpath.co.in";
 export const countryCode = "+91";
 // Absolute origin (no scheme-less host, no trailing slash) for links we hand to
 // other systems - meeting links, redirects, invoices. Normalised here so a value
@@ -71,7 +74,6 @@ export const super_admin_info_local_sotrage = "super_admin_info";
 export const marketing_info_local_storage = "marketing_info";
 export const medicine_cart_details_local_info = "medicineCartItems";
 export const labtest_cart_details_local_info = "labTestcartItems";
-export const single_call = "single_call";
 export const invoice_bill_yellow_color = "#d1bd9a";
 // Invoice statuses live in one place (src/constants/invoice.js) and are
 // re-exported here so the many `import { invoice_status } from constant` call
@@ -96,6 +98,9 @@ export const api = {
   uploadDoctorAvatar: "/api/doctor/upload-avatar",
   doctorLogin: "/api/doctorLogin",
   doctorForgotPassword: "/api/registerDoc/forgotPassword",
+  // The onboarding-agreement acceptance (GET status / POST sign). The only
+  // writer of the doctor document's `agreement*` fields.
+  acceptAgreement: "/api/registerDoc/acceptAgreement",
   medicineInfoApiCall: "/api/medicineInfo?medicineName=",
   getAllMedicine: "/api/medicineInfo",
   prescriptionCall: "/api/prescription",
@@ -113,6 +118,7 @@ export const api = {
   labTestCategoryDetails: "/api/labtestcategorydetails",
   labTestDetails: "/api/superAdmin/labTest/labTestDetails",
   doctorEarning: "/api/registerDoc/doctorEarnings",
+  prescriptions: "/api/registerDoc/prescriptions",
   addNewLab: "/api/superAdmin/addNewLab",
   globalVar: "/api/globalVar",
   userQuery: "/api/userQuery",

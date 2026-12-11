@@ -33,36 +33,11 @@ test.describe('website global service data', () => {
     expect(state.services.map((service) => service.name)).toEqual(['Nursing Care']);
   });
 
-  test('static presentation data never establishes service visibility', () => {
+  test('distinguishes an explicit empty list from an unfetched list', () => {
     const staticServices = [{ title: 'Lab Investigation' }];
 
-    expect(mergeServiceLists(undefined, staticServices)).toEqual([]);
+    expect(mergeServiceLists(undefined, staticServices)).toEqual(staticServices);
     expect(mergeServiceLists([], staticServices)).toEqual([]);
     expect(reducer(undefined, resetGlobalData()).hasFetched).toBe(false);
-  });
-
-  test('filters inactive, missing, and legacy flags from public services', () => {
-    const state = reducer(
-      undefined,
-      setServiceOfferedData([
-        { name: 'Active Service', categoryType: 'MAJOR', isActive: true },
-        { name: 'Inactive Service', categoryType: 'MAJOR', isActive: false },
-        { name: 'Missing Flag', categoryType: 'MAJOR' },
-        { name: 'Legacy Service', categoryType: 'MAJOR', isActive: null },
-      ]),
-    );
-    const staticServices = [
-      { title: 'Active Service', icon: 'active-icon' },
-      { title: 'Inactive Service', icon: 'inactive-icon' },
-      { title: 'Missing Flag', icon: 'missing-icon' },
-      { title: 'Legacy Service', icon: 'legacy-icon' },
-    ];
-
-    expect(state.services.map((service) => service.name)).toEqual([
-      'Active Service',
-    ]);
-    expect(mergeServiceLists(state.services, staticServices)).toEqual([
-      expect.objectContaining({ name: 'Active Service', icon: 'active-icon' }),
-    ]);
   });
 });

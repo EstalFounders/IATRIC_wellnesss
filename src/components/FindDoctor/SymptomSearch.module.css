@@ -1,0 +1,337 @@
+/* Symptom-first search box + grouped autosuggest panel
+   (`src/components/FindDoctor/SymptomSearch.js`).
+
+   Self-contained on purpose: the same box is dropped into the public filter bar
+   and the /find-doctor header, so every rule here must work on top of both
+   without touching their own stylesheets. Brand colours fall back to the site
+   green, and the panel is absolutely positioned so opening it never shifts the
+   page layout. */
+
+.root {
+  --ss-primary: var(--color-primary, #3b5f1d);
+  --ss-primary-soft: #edf3e6;
+  --ss-ink: #0f172a;
+  --ss-muted: #64748b;
+  --ss-line: #e2e8f0;
+
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+/* --- Field ------------------------------------------------------------------ */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  background-color: #f8fafc;
+  border: 1px solid var(--ss-line);
+  border-radius: 999px;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  box-sizing: border-box;
+}
+
+.field:focus-within {
+  background-color: #ffffff;
+  border-color: var(--ss-primary);
+  box-shadow: 0 0 0 3px rgba(59, 95, 29, 0.14);
+}
+
+.fieldIcon {
+  position: absolute;
+  left: 14px;
+  font-size: 1.1rem;
+  color: var(--ss-muted);
+  pointer-events: none;
+}
+
+.input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 40px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  color: var(--ss-ink);
+  background: transparent;
+  border: 0;
+  outline: none;
+  box-sizing: border-box;
+  /* The native search cross would sit next to our own clear button. */
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.input::placeholder {
+  color: #94a3b8;
+}
+
+.clear {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 1.15rem;
+  color: var(--ss-muted);
+  background-color: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.clear:hover,
+.clear:focus-visible {
+  color: var(--ss-ink);
+  background-color: #eef2f7;
+}
+
+/* --- Panel ------------------------------------------------------------------ */
+.panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 60;
+  background-color: #ffffff;
+  border: 1px solid var(--ss-line);
+  border-radius: 12px;
+  box-shadow: 0 18px 40px -20px rgba(16, 24, 40, 0.45),
+    0 2px 6px rgba(16, 24, 40, 0.06);
+  overflow: hidden;
+}
+
+.list {
+  max-height: min(60vh, 360px);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+}
+
+.groupLabel {
+  display: block;
+  padding: 8px 14px 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.groupList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --- Rows ------------------------------------------------------------------- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.rowActive,
+.row:hover {
+  background-color: var(--ss-primary-soft);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--ss-primary);
+  outline-offset: -2px;
+}
+
+.iconSymptom,
+.iconSpeciality {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  font-size: 0.95rem;
+  border-radius: 50%;
+}
+
+.iconSymptom {
+  color: var(--ss-primary);
+  background-color: var(--ss-primary-soft);
+}
+
+.iconSpeciality {
+  color: #1d4ed8;
+  background-color: #e8effd;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.rowLabel {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--ss-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Symptom phrases are stored lowercase so matching stays simple; only the
+   symptom rows are title-cased (a doctor's speciality list must keep its own
+   capitalisation). */
+.rowLabelSymptom {
+  text-transform: capitalize;
+}
+
+.rowMeta {
+  font-size: 0.75rem;
+  color: var(--ss-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rowArrow {
+  flex: 0 0 auto;
+  font-size: 1rem;
+  color: #cbd5e1;
+}
+
+.rowActive .rowArrow {
+  color: var(--ss-primary);
+}
+
+/* --- Doctor thumbnail -------------------------------------------------------- */
+.avatar,
+.avatarFallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  overflow: hidden;
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.avatarFallback {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ss-primary);
+  background-color: var(--ss-primary-soft);
+  border: 1px solid #cfe0b8;
+}
+
+/* --- "View all" rows --------------------------------------------------------- */
+.viewAll {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 14px 10px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ss-primary);
+  text-decoration: none;
+  border-top: 1px dashed var(--ss-line);
+}
+
+.viewAll:hover,
+.viewAll:focus-visible {
+  color: #2f4d17;
+  background-color: #f8fafc;
+}
+
+/* --- Empty state ------------------------------------------------------------- */
+.empty {
+  padding: 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--ss-muted);
+  list-style: none;
+}
+
+/* --- "Book GP" bar (always the last thing in the panel) ---------------------- */
+.gpBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  background-color: #f8fafc;
+  border-top: 1px solid var(--ss-line);
+}
+
+.gpText {
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--ss-muted);
+}
+
+.gpBtn {
+  flex: 0 0 auto;
+  padding: 7px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: var(--ss-primary);
+  border-radius: 999px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.gpBtn:hover,
+.gpBtn:focus-visible {
+  color: #ffffff;
+  background-color: #2f4d17;
+}
+
+/* --- Small screens ----------------------------------------------------------- */
+@media (max-width: 575px) {
+  .panel {
+    /* Never wider than the viewport on a phone, even inside a padded card. */
+    max-width: calc(100vw - 24px);
+  }
+
+  .list {
+    max-height: 52vh;
+  }
+
+  .gpBar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .gpBtn {
+    align-self: stretch;
+    text-align: center;
+  }
+}

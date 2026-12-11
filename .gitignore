@@ -14,6 +14,8 @@
 /.next-next/
 /.next.prev/
 /.next.broken/
+# side-directory used by `npm run dev:check` so verification never touches the live .next
+/.next-check/
 /out/
 
 # production

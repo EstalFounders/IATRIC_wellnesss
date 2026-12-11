@@ -19,7 +19,8 @@ export const slugifyService = (name) =>
 // Merges confirmed service rows with static presentation data. Static entries
 // decorate rows but never establish public service membership.
 export const mergeServiceLists = (dbList, staticList, staticNameKey = "title") => {
-  if (!Array.isArray(dbList) || !dbList.length) return [];
+  if (dbList == null) return staticList || [];
+  if (!dbList.length) return [];
 
   return dbList.map((item) => {
     const asset =
@@ -93,8 +94,8 @@ const withPinnedSpecialities = (list) => {
   }, source);
 };
 
-// Service visibility requires a row confirmed by the serviceOffered API. Static
-// service data is presentation-only and must not be used before the first fetch.
+// Blended source of truth: the globalData slice wins when populated, otherwise the
+// static lists act as fallback/first paint so the initial HTML keeps service names.
 export const useGlobalData = () => {
   const dispatch = useDispatch();
   const services = useSelector((state) => state.globalData?.services);
@@ -106,7 +107,7 @@ export const useGlobalData = () => {
   }, [dispatch]);
 
   return useMemo(() => {
-    const serviceList = hasFetched ? services || [] : [];
+    const serviceList = hasFetched ? services || [] : servicesData;
     const specialityList = withPinnedSpecialities(
       hasFetched ? speciality || [] : SPECIALITY_FALLBACK.map((name) => ({ name }))
     );

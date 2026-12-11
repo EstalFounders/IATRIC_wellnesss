@@ -391,7 +391,6 @@ test.describe('video consultation', () => {
 /* -------------------------------------------------------------------------- */
 
 test.describe('meeting controls', () => {
-  test.describe.configure({ mode: 'serial' });
   test('patient: shares a file with a durable URL and receives remote file actions', async ({ page }) => {
     await stubConsultationFileUpload(page);
     const socket = await openRoom(page, 'patient', 'Video');

@@ -20,21 +20,88 @@ const labelStyle = {
   color: "#333",
 };
 
+// Everything a prescription row can be measured in. The values are stored
+// verbatim and printed as `dosage unit` on the sheet, so they double as the
+// labels. The nine that existed before are all still here unchanged, so a saved
+// row whose unit is one of those keeps matching its option.
+const MEDICINE_UNIT_GROUPS = [
+  { label: "Oral - solids", units: ["TABLET", "CAPSULE", "UNIT"] },
+  {
+    label: "Oral - liquids",
+    units: [
+      "SYRUP",
+      "SUSPENSION",
+      "SOLUTION",
+      "ML",
+      "TEA SPOON",
+      "TABLE SPOON",
+      "DROPS",
+      "DROP",
+    ],
+  },
+  {
+    label: "On the skin",
+    units: ["APPLICATION", "CREAM", "OINTMENT", "LOTION", "GEL", "POWDER"],
+  },
+  {
+    label: "Inhaled / sprayed",
+    units: ["PUFF", "INHALER", "SPRAY", "NASAL DROPS"],
+  },
+  { label: "Eye / ear", units: ["EYE DROPS", "EAR DROPS"] },
+  { label: "Others", units: ["INJECTION", "SUPPOSITORY", "PACKET", "SACHET"] },
+];
+
+const MEDICINE_UNITS = MEDICINE_UNIT_GROUPS.flatMap((group) => group.units);
+
+// The medicine catalogue keeps the drug form in `type` (Tablet, Capsule, Syrup,
+// Suspension, Solution, Drops, Cream, Ointment, Lotion, Gel, Powder - plus an
+// `allopathy` value that means nothing here). Picking a medicine fills the unit
+// in, so the doctor never has to answer the same question twice.
+const UNIT_BY_MEDICINE_TYPE = {
+  tablet: "TABLET",
+  capsule: "CAPSULE",
+  syrup: "SYRUP",
+  suspension: "SUSPENSION",
+  solution: "SOLUTION",
+  drops: "DROPS",
+  cream: "CREAM",
+  ointment: "OINTMENT",
+  lotion: "LOTION",
+  gel: "GEL",
+  powder: "POWDER",
+};
+
+const suggestedUnitForMedicine = (medicine) =>
+  UNIT_BY_MEDICINE_TYPE[String(medicine?.type || "").trim().toLowerCase()] || "";
+
 // Server side cap for the autocomplete payload. Without it a one-letter search
 // matched the whole catalogue (~6 MB) and the aborted request surfaced here as
 // "Failed to fetch medicines".
 const MEDICINE_LOOKUP_LIMIT = 50;
 
-const MedicineForm = ({ onChange }) => {
-  const [medicineName, setMedicineName] = useState("");
-  const [medicineGeneric, setMedicineGeneric] = useState("");
-  const [unit, setUnit] = useState("");
-  const [dosage, setDosage] = useState("");
-  const daysRef = useRef("");
-  const [frequency, setFrequency] = useState("");
-  const [noOfTimes, setNoOfTimes] = useState("");
-  const [selectedTimes, setSelectedTimes] = useState([]);
-  const [medicationSchedule, setMedicationSchedule] = useState("As Required");
+const MedicineForm = ({ onChange, initialValues, autoFocus }) => {
+  const [medicineName, setMedicineName] = useState(
+    initialValues?.medicineName || "",
+  );
+  const [medicineGeneric, setMedicineGeneric] = useState(
+    initialValues?.medicineGeneric || "",
+  );
+  const [unit, setUnit] = useState(initialValues?.unit || "");
+  const [dosage, setDosage] = useState(initialValues?.dosage || "");
+  const daysRef = useRef(initialValues?.days || "");
+  const [frequency, setFrequency] = useState(initialValues?.frequency || "");
+  const [noOfTimes, setNoOfTimes] = useState(initialValues?.noOfTimes || "");
+  // `time` is stored as one comma separated string (see the `time` field on
+  // every medicine row) but edited as chips.
+  const [selectedTimes, setSelectedTimes] = useState(
+    String(initialValues?.time || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
+  );
+  const [medicationSchedule, setMedicationSchedule] = useState(
+    initialValues?.medicationSchedule || "As Required",
+  );
   const [loading, setLoading] = useState(false);
   const [medicinesInfo, setMedicinesInfo] = useState([]);
   const [error, setError] = useState(null);
@@ -120,8 +187,10 @@ const MedicineForm = ({ onChange }) => {
         changed = { medicineName: value };
         break;
       case "unit":
-        setUnit(value);
-        changed = { unit: value };
+        // "Select unit" is a placeholder, not a unit: storing it would print
+        // "5 select" on the sheet (it used to do exactly that).
+        setUnit(value === "select" ? "" : value);
+        changed = { unit: value === "select" ? "" : value };
         break;
       case "dosage":
         setDosage(value);
@@ -165,9 +234,18 @@ const MedicineForm = ({ onChange }) => {
     setShowDropdown(false);
     setMedicinesInfo([]);
 
+    // Fill the unit from the catalogue's drug form - but never over a unit the
+    // doctor already picked.
+    const suggestedUnit = unit ? "" : suggestedUnitForMedicine(medicine);
+    if (suggestedUnit) setUnit(suggestedUnit);
+
     // Pass the picked medicine explicitly, the state setters above only apply
     // on the next render.
-    emitEvent({ medicineName: medicine.name, medicineGeneric: medicine.salt });
+    emitEvent({
+      medicineName: medicine.name,
+      medicineGeneric: medicine.salt,
+      ...(suggestedUnit ? { unit: suggestedUnit } : {}),
+    });
   };
 
   const emitEvent = (overrides = {}) => {
@@ -206,6 +284,11 @@ const MedicineForm = ({ onChange }) => {
     }
   };
 
+  // A stored unit that is not in the list below - written before the list grew,
+  // or typed by hand - is shown as its own option instead of a blank select.
+  const legacyUnit =
+    unit && unit !== "select" && !MEDICINE_UNITS.includes(unit) ? unit : "";
+
   return (
     <div style={{ marginBottom: "12px" }}>
       <div style={{ display: "grid", gap: "6px" }}>
@@ -218,18 +301,22 @@ const MedicineForm = ({ onChange }) => {
                 name="unit"
                 style={inputStyle}
                 onChange={handleInputChange}
-                value={unit}
+                value={unit || "select"}
               >
                 <option value="select">Select unit</option>
-                <option value="UNIT">UNIT</option>
-                <option value="TABLET">TABLET</option>
-                <option value="CAPSULE">CAPSULE</option>
-                <option value="TEA SPOON">TEA SPOON</option>
-                <option value="DROP">DROP</option>
-                <option value="APPLICATION">APPLICATION</option>
-                <option value="PUFF">PUFF</option>
-                <option value="PACKET">PACKET</option>
-                <option value="SACHET">SACHET</option>
+                {/* A unit saved before this list grew (or typed by hand) gets
+                    its own option - without it the select renders blank and the
+                    stored value looks lost. */}
+                {legacyUnit && <option value={legacyUnit}>{legacyUnit}</option>}
+                {MEDICINE_UNIT_GROUPS.map((group) => (
+                  <optgroup key={group.label} label={group.label}>
+                    {group.units.map((option) => (
+                      <option key={option} value={option}>
+                        {option}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
             </label>
           </Col>
@@ -246,6 +333,7 @@ const MedicineForm = ({ onChange }) => {
                   onKeyDown={handleKeyDown}
                   placeholder="Search or type a medicine"
                   autoComplete="off"
+                  autoFocus={Boolean(autoFocus)}
                 />
                 {loading && (
                   <small
@@ -353,6 +441,7 @@ const MedicineForm = ({ onChange }) => {
                 style={inputStyle}
                 placeholder="e.g. 500 mg"
                 onChange={handleInputChange}
+                value={dosage}
               />
             </label>
           </Col>
@@ -364,6 +453,7 @@ const MedicineForm = ({ onChange }) => {
                 name="days"
                 style={inputStyle}
                 placeholder="e.g. 5"
+                defaultValue={daysRef.current}
                 onChange={handleInputChange}
               />
             </label>
@@ -374,6 +464,8 @@ const MedicineForm = ({ onChange }) => {
         <Row>
           <Col xs={12} md={8}>
             <FrequencyTimeSelector
+              initialFrequency={frequency}
+              initialTimes={selectedTimes}
               onFrequencyChange={(freq) => {
                 setFrequency(freq);
                 onChange({
@@ -412,6 +504,7 @@ const MedicineForm = ({ onChange }) => {
                 style={inputStyle}
                 placeholder="e.g. 2"
                 onChange={handleInputChange}
+                value={noOfTimes}
               />
             </label>
           </Col>

@@ -174,7 +174,19 @@ const doctorSchema = new Schema({
   },
   isActive: { type: Boolean, default: true },
   unavailableDates: { type: [String], default: [] },
-  doctorShare: { type: Number, default: 0 }
+  doctorShare: { type: Number, default: 0 },
+  // ── Service Provider Onboarding Agreement ────────────────────────────────
+  // The agreement is on pages/registerDoc/contract; accepting it once IS the
+  // signature (no drawn signature). These four fields are written ONLY by
+  // POST /api/registerDoc/acceptAgreement - every other write path strips them
+  // (pages/api/addDoctor.js) so a profile save or an admin edit cannot forge an
+  // acceptance. `agreementVersion` binds the acceptance to the clause text in
+  // src/components/Common/DoctorProfile/agreement/serviceProviderAgreement.js,
+  // so bumping AGREEMENT_VERSION re-asks every provider to accept.
+  agreementVersion: { type: String, default: "" },
+  agreementAcceptedAt: { type: Date, default: null },
+  agreementAcceptedName: { type: String, default: "" },
+  agreementAcceptanceIp: { type: String, default: "" },
 });
 
 // Check if the model already exists to prevent overwriting

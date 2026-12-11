@@ -29,6 +29,8 @@
 }
 
 /* --- Search ---------------------------------------------------------------- */
+/* The box itself is `SymptomSearch` (its own module, shared with /find-doctor);
+   the bar only provides the row it sits in. */
 .searchRow {
   display: flex;
   align-items: center;
@@ -36,85 +38,8 @@
   flex-wrap: wrap;
 }
 
-.searchBox {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1 1 260px;
-  min-width: 0;
-}
-
-.searchIcon {
-  position: absolute;
-  left: 14px;
-  display: flex;
-  align-items: center;
-  font-size: 1.1rem;
-  color: var(--fb-muted);
-  pointer-events: none;
-}
-
-.searchInput {
-  width: 100%;
-  height: 44px;
-  padding: 0 42px 0 40px;
-  font-family: inherit;
-  font-size: 0.95rem;
-  color: var(--fb-ink);
-  background-color: #f8fafc;
-  border: 1px solid var(--fb-line);
-  border-radius: 999px;
-  outline: none;
-  transition: background-color 0.15s ease, border-color 0.15s ease,
-    box-shadow 0.15s ease;
-  box-sizing: border-box;
-}
-
-.searchInput::placeholder {
-  color: #94a3b8;
-}
-
-.searchInput:hover {
-  background-color: #ffffff;
-  border-color: #cbd5e1;
-}
-
-.searchInput:focus {
-  background-color: #ffffff;
-  border-color: var(--fb-primary);
-  box-shadow: 0 0 0 4px var(--fb-ring);
-}
-
-.clearSearch {
-  position: absolute;
-  right: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  padding: 0;
-  color: #475569;
-  background-color: #e2e8f0;
-  border: none;
-  border-radius: 50%;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.clearSearch:hover {
-  background-color: #cbd5e1;
-  color: var(--fb-ink);
-}
-
-.clearSearch:focus,
 .clearAll:focus {
   outline: none;
-}
-
-.clearSearch:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--fb-ring);
 }
 
 /* --- Dropdown row ---------------------------------------------------------- */
@@ -140,6 +65,15 @@
   margin: 0;
   font-size: 0.85rem;
   color: var(--fb-muted);
+}
+
+/* "Showing doctors for <symptom>" - set only while the search box resolves to a
+   symptom, so the visitor knows why the grid changed. */
+.symptomHint {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--fb-primary);
 }
 
 .count strong {
@@ -211,10 +145,6 @@
   .bar {
     padding: 12px;
     border-radius: 12px;
-  }
-
-  .searchBox {
-    flex: 1 1 100%;
   }
 
   /* Two pills per row keep every panel inside the viewport - a horizontally

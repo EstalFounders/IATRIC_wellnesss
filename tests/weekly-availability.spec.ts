@@ -11,7 +11,9 @@ import {
   slotRangeLabel,
 } from '../src/components/Timetable/lib/weekSchedule';
 import {
+  doctorNetAmount,
   formatConsultationTypePrices,
+  formatDoctorNetConsultationPrices,
   toConsultationTypeEntries,
 } from '../src/utils/consultationFee';
 
@@ -117,4 +119,42 @@ test('formats On request consultation entries without changing their zero fee', 
   expect(formatConsultationTypePrices(entries)).toBe(
     'Audio - On request · Video ₹0 · Clinic ₹500',
   );
+});
+
+test('formats doctor-panel prices as the net share of each consultation', () => {
+  expect(formatDoctorNetConsultationPrices([{ name: 'Audio', price: 500 }], 70)).toBe(
+    'Audio ₹350',
+  );
+  expect(formatDoctorNetConsultationPrices([{ name: 'Audio', price: 500 }], 0)).toBe(
+    'Audio ₹500',
+  );
+  expect(formatDoctorNetConsultationPrices([{ name: 'Audio', price: 500 }])).toBe(
+    'Audio ₹500',
+  );
+});
+
+test('doctor net prices keep onRequest entries and hide unpriced ones', () => {
+  const result = formatDoctorNetConsultationPrices(
+    [
+      { name: 'Audio', price: 500, onRequest: true },
+      { name: 'Video', price: 700 },
+      { name: 'Clinic', price: null },
+    ],
+    70,
+  );
+
+  expect(result).toBe('Audio - On request · Video ₹490');
+  expect(formatDoctorNetConsultationPrices([{ name: 'Clinic', price: null }], 70)).toBe(
+    '',
+  );
+});
+
+test('doctor net amount rounds to the nearest rupee and falls back to gross', () => {
+  expect(doctorNetAmount(199, 70)).toBe(139);
+  expect(doctorNetAmount(500, 70)).toBe(350);
+  expect(doctorNetAmount(500, 0)).toBe(500);
+  expect(doctorNetAmount(500, undefined)).toBe(500);
+  expect(doctorNetAmount(500, Number.NaN)).toBe(500);
+  expect(doctorNetAmount(null, 70)).toBeNull();
+  expect(doctorNetAmount('nope', 70)).toBeNull();
 });
