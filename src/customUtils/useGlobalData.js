@@ -16,9 +16,8 @@ export const slugifyService = (name) =>
     .toLowerCase()
     .replace(/\s+/g, "-");
 
-// Merges the DB list (which items exist) with the static presentation list
-// (icon/image/description/slug). DB order + DB membership win; unknown names still
-// render with sensible defaults instead of disappearing.
+// Merges confirmed service rows with static presentation data. Static entries
+// decorate rows but never establish public service membership.
 export const mergeServiceLists = (dbList, staticList, staticNameKey = "title") => {
   if (dbList == null) return staticList || [];
   if (!dbList.length) return [];

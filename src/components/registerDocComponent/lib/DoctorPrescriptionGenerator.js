@@ -466,6 +466,20 @@ const DocPrescriptionGeneratePdf = ({ data, onSigned, onSent }) => {
       place(rxBox, (x, y, w, h) => doc.addImage(rxPng, "PNG", x, y, w, h));
     }
 
+    // ── Letterhead logo + Rx mark: embedded PNGs at the measured DOM boxes ──────
+    // Full-resolution source (893 / 512 px) fitted with `contain`, so the marks
+    // keep their aspect ratio and can never come out stretched like the
+    // html2canvas copies did. The logo's white paper is already knocked out, so
+    // it sits on the watermark exactly like the preview's `multiply`.
+    if (logoPng && rects.logoRect) {
+      const logoBox = fitContain(rects.logoRect, LOGO_NATURAL.w, LOGO_NATURAL.h);
+      doc.addImage(logoPng, "PNG", logoBox.x, logoBox.y, logoBox.w, logoBox.h);
+    }
+    if (rxPng && rects.rxRect) {
+      const rxBox = fitContain(rects.rxRect, RX_NATURAL.w, RX_NATURAL.h);
+      doc.addImage(rxPng, "PNG", rxBox.x, rxBox.y, rxBox.w, rxBox.h);
+    }
+
     // ── Stamp: drawn as real PDF vectors, positioned from the DOM rect ──────────
     // Immune to the raster-capture sizing/clipping that hit the SVG <img>.
     place(rects.stampRect || STAMP_FALLBACK_MM, (x, y, w, h) =>

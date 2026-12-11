@@ -429,10 +429,6 @@ const STRUCTURED_DATA = {
             "@type": "MedicalTherapy",
             name: "Home nursing care",
           },
-          {
-            "@type": "MedicalTest",
-            name: "Home lab test and blood work",
-          },
         ],
       },
       {

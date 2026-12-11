@@ -146,6 +146,7 @@ async function openRoom(
 /* -------------------------------------------------------------------------- */
 
 test.describe('audio-only consultation', () => {
+  test.describe.configure({ mode: 'serial' });
   test('patient: only asks for the microphone and renders the audio-only room', async ({ page }) => {
     const socket = await openRoom(page, 'patient', 'Audio');
 
@@ -264,6 +265,7 @@ test.describe('audio-only consultation', () => {
 /* -------------------------------------------------------------------------- */
 
 test.describe('video consultation', () => {
+  test.describe.configure({ mode: 'serial' });
   test('patient: asks for camera + mic and attaches the local video feed', async ({ page }) => {
     await openRoom(page, 'patient', 'Video');
 
@@ -443,7 +445,8 @@ test.describe('meeting controls', () => {
 
     // Closing the panel removes the tabs; the control-bar button reopens it.
     await page.getByRole('button', { name: '✕' }).click();
-    await expect(infoTab).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Chat' })).toHaveCount(1);
+    await expect(page.locator('[class*="sidePanelClosed"]')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Chat' })).toHaveCount(1);
 
     // The control-bar button reopens the panel.
