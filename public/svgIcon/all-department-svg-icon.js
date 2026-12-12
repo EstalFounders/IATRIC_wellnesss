@@ -780,6 +780,101 @@ export const NeurologyIcon = ({
   );
 };
 
+// Oncology: awareness ribbon (crossed loop + two tails). Filled like the rest
+// of this 48-grid set, so it takes `currentColor` from the card exactly as
+// Dentistry/Orthopaedics do. The loop is one path with an even-odd hole so the
+// ribbon does not read as a solid blob at 34px.
+export const OncologyIcon = ({
+  className,
+  width = 120,
+  height = 120,
+  ...props
+}) => {
+  return (
+    <svg
+      width={dimension.width}
+      height={dimension.height}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...props}
+    >
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M24 27.2C27.2 23.8 30.6 20.3 30.6 16.1 30.6 11.5 27.6 8 24 8 20.4 8 17.4 11.5 17.4 16.1 17.4 20.3 20.8 23.8 24 27.2ZM24 22.3C22.3 20 20.6 17.8 20.6 16.1 20.6 14.1 22.1 12.5 24 12.5 25.9 12.5 27.4 14.1 27.4 16.1 27.4 17.8 25.7 20 24 22.3Z"
+        fill="currentColor"
+      />
+      <path
+        d="M21.9 28.1 23.4 28.6 19.4 40.2 15.9 39 21.9 28.1Z"
+        fill="currentColor"
+      />
+      <path
+        d="M26.1 28.1 24.6 28.6 28.6 40.2 32.1 39 26.1 28.1Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+};
+
+// Nephrology: a mirrored pair of kidney beans. Drawn as two solid beans (not a
+// single outline) so the liver/kidney silhouette stays legible once the card
+// scales the artwork down to 34px.
+export const NephrologyIcon = ({
+  className,
+  width = 120,
+  height = 120,
+  ...props
+}) => {
+  return (
+    <svg
+      width={dimension.width}
+      height={dimension.height}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...props}
+    >
+      <path
+        d="M16.2 7.2C10.4 7.2 6.6 12.6 6.6 20.8S10.6 34.4 16 34.4c3.6 0 5.4-2.2 4.4-5.8-1-3.4-2.6-5.8-2.6-7.8s1.6-4.4 2.6-7.8c1-3.6-.8-5.8-4.2-5.8Z"
+        fill="currentColor"
+      />
+      <path
+        d="M31.8 7.2c5.8 0 9.6 5.4 9.6 13.6s-4 13.6-9.4 13.6c-3.6 0-5.4-2.2-4.4-5.8 1-3.4 2.6-5.8 2.6-7.8s-1.6-4.4-2.6-7.8c-1-3.6.8-5.8 4.2-5.8Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+};
+
+// General Surgery: a scalpel (handle + blade) rotated -45deg so the artwork
+// stays a single axis-aligned drawing in source. Filled like its neighbours.
+export const GeneralSurgeryIcon = ({
+  className,
+  width = 120,
+  height = 120,
+  ...props
+}) => {
+  return (
+    <svg
+      width={dimension.width}
+      height={dimension.height}
+      viewBox="0 0 48 48"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      {...props}
+    >
+      <g transform="rotate(-45 24 24)" fill="currentColor">
+        <rect x="4" y="21.8" width="15" height="4.4" rx="2.2" />
+        <path d="M19 20.4c6-.2 12 .9 17.2 3.6-3.2 1.4-7 2.3-10.8 2.5L19 27.4v-7Z" />
+      </g>
+    </svg>
+  );
+};
+
 // Dietitian / nutritionist: a plate (ring) flanked by a fork and a knife.
 export const NutritionistDietitianIcon = ({
   className,
