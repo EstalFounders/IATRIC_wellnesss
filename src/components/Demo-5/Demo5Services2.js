@@ -27,10 +27,13 @@ import {
   DermatologistIcon,
   ENTIcon,
   GeneralPhysician,
+  GeneralSurgeryIcon,
   GynaecologyIcon,
+  NephrologyIcon,
   NeurologyIcon,
   NutritionistDietitianIcon,
   NutritionistIcon,
+  OncologyIcon,
   OphthalmologyIcon,
   OrthopaedicsIcon,
   PediatricsIcon,
@@ -79,6 +82,13 @@ const ICON_BY_NAME = {
   "brain & spine": NeurologyIcon,
   "dietitian & nutritionist": NutritionistDietitianIcon,
   "dietitian and nutritionist": NutritionistDietitianIcon,
+  // These three used to fall through to the react-icons stethoscope fallback in
+  // renderIcon (a 512-grid, inline-styled glyph), which is why they alone looked
+  // green at 80px on desktop and never turned gold on the mobile tiles. Each now
+  // has a 48-grid `currentColor` icon from the same set as its neighbours.
+  oncology: OncologyIcon,
+  nephrology: NephrologyIcon,
+  "general surgery": GeneralSurgeryIcon,
   // service-type names (used if a MAJOR item is ever rendered here)
   labtest: GiErlenmeyer,
   "lab investigation": GiErlenmeyer,
