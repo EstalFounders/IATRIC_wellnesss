@@ -16,7 +16,10 @@
  * ServiceDetailsComponent's content map, verbatim, so the SSR tags written here
  * and the page's own <Head> can never disagree after hydration.
  */
-import { canonicalServiceKey } from "../customUtils/serviceKeys";
+import {
+  canonicalServiceKey,
+  isComingSoonService,
+} from "../customUtils/serviceKeys";
 
 export const SERVICE_SEO = [
   {
@@ -349,6 +352,23 @@ export const getServiceSeoFromQuery = (query = {}) => {
     null
   );
 };
+
+/**
+ * True when a topic may be indexed and linked as a live page.
+ *
+ * The registry still carries the rows for services the site no longer sells
+ * (lab tests / diagnostics / medicine delivery - see `isComingSoonService`), so
+ * their detail URLs must resolve to "Service unavailable" instead of being
+ * treated as a real speciality. Everything else in the registry is public.
+ *
+ * Declared here (and not in SeoMetadata) because the registry owns the set of
+ * topics: a caller that resolves an entry always gets the availability answer
+ * from the same module, and an import can never point at a helper that does not
+ * exist - which is exactly what 500'd every /department-single page.
+ */
+export const isServicePubliclyAvailable = (entry) =>
+  Boolean(entry) &&
+  !isComingSoonService(entry.key || entry.param || entry.contentKey);
 
 /** `serviceName=...` for a registry entry's department page. */
 export const departmentQueryFor = (entry) =>
