@@ -119,7 +119,10 @@ const PrivacyPolicy = () => (
     <p>
       Our website may use cookies, similar technologies, or analytics tools to
       understand traffic, improve performance, remember preferences, and measure
-      service usage. You can manage cookies through your browser settings.
+      service usage. These tools include Google Analytics (traffic and page
+      usage) and, only if you accept the cookie banner, the Meta Pixel
+      (advertising measurement for Facebook and Instagram). You can manage
+      cookies through your browser settings.
     </p>
 
     <h2>9. Children&apos;s Privacy</h2>
