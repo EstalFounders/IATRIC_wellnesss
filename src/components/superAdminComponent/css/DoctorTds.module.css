@@ -1,0 +1,675 @@
+/* DoctorTds.module.css - the styles of the super-admin
+   /superAdmin/doctorTds page (src/components/superAdminComponent/doctorTds/).
+
+   Same visual language as css/ConsultationFee.module.css and
+   css/InvoiceList.module.css: brand green #3b5f1d rail, white 14px-radius
+   cards, muted uppercase labels, tabular figures - so the panel reads as one
+   product. A sibling module on purpose (not a reuse of InvoiceList.module.css)
+   so either screen can change without touching the other.
+
+   Layout: page head card -> totals strip (4 cards) -> toolbar -> one wide
+   table. The table wraps in .tableWrap (overflow-x: auto) and pins the doctor
+   column, because nine money columns cannot fit a tablet in portrait. */
+
+.page {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+  color: #1f2933;
+}
+
+/* ── Page head ───────────────────────────────────────── */
+
+.pageHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #ececec;
+  border-left: 6px solid #3b5f1d;
+  border-radius: 14px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.title {
+  margin: 0 0 6px;
+  font-family: "TT Ramillas", serif;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  color: #3b5f1d;
+}
+
+.subtitle {
+  margin: 0;
+  max-width: 720px;
+  font-size: 0.92rem;
+  color: #52606d;
+}
+
+.ruleChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 999px;
+  background: #f4f7f0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #2f4c17;
+  font-variant-numeric: tabular-nums;
+}
+
+.headActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ── Buttons ─────────────────────────────────────────── */
+
+.primary,
+.ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.primary {
+  padding: 10px 20px;
+  border: 1px solid #3b5f1d;
+  background: #3b5f1d;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.primary:hover:not(:disabled) {
+  background: #2f4c17;
+}
+
+.ghost {
+  padding: 9px 16px;
+  border: 1px solid #3b5f1d;
+  background: #fff;
+  color: #3b5f1d;
+  font-size: 0.9rem;
+}
+
+.ghost:hover:not(:disabled) {
+  background: #f4f7f0;
+}
+
+.primary:disabled,
+.ghost:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.primary:focus-visible,
+.ghost:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 1px;
+}
+
+/* ── Inline feedback ─────────────────────────────────── */
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.noticeOk {
+  background: #f4f7f0;
+  border: 1px solid #3b5f1d;
+  color: #2f4c17;
+}
+
+.noticeError {
+  background: #fdecea;
+  border: 1px solid #f5c6c2;
+  color: #8b2b21;
+}
+
+.noticeClose {
+  margin-left: auto;
+  border: none;
+  background: none;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* ── Loading / error / empty ─────────────────────────── */
+
+.stateBox {
+  margin-top: 20px;
+  padding: 22px;
+  border: 1px solid #ececec;
+  border-radius: 14px;
+  background: #fff;
+  color: #52606d;
+  font-size: 0.92rem;
+}
+
+.stateError {
+  border-color: #f5c6c2;
+  background: #fdecea;
+  color: #8b2b21;
+}
+
+.stateError p {
+  margin: 0 0 12px;
+}
+
+/* ── Totals strip ────────────────────────────────────── */
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.totalCard {
+  padding: 14px 16px;
+  border: 1px solid #ececec;
+  border-top: 4px solid #3b5f1d;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  min-width: 0;
+}
+
+.totalCardAccent {
+  border-top-color: #916f38;
+}
+
+.totalLabel {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #52606d;
+}
+
+.totalValue {
+  display: block;
+  font-family: "TT Ramillas", serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #1f2933;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.totalAccent {
+  color: #8a6a2f;
+}
+
+.totalHint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: #5d6874;
+}
+
+/* ── Toolbar ─────────────────────────────────────────── */
+
+.card {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border: 1px solid #ececec;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid #ececec;
+  border-radius: 12px;
+  background: #fafbf8;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.fieldLabel {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #717171;
+}
+
+.select,
+.search {
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 0.9rem;
+  color: #1f2933;
+}
+
+.select {
+  min-width: 132px;
+  cursor: pointer;
+}
+
+.searchField {
+  flex: 1 1 220px;
+  max-width: 300px;
+}
+
+.search {
+  width: 100%;
+}
+
+.select:focus-visible,
+.search:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 1px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  font-size: 0.82rem;
+  color: #52606d;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.check input {
+  accent-color: #3b5f1d;
+}
+
+.spacer {
+  flex: 1 1 auto;
+}
+
+.count {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #7b8794;
+  white-space: nowrap;
+}
+
+/* ── Table ───────────────────────────────────────────── */
+
+.tableWrap {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.table th,
+.table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #f0f0f0;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+
+.table thead th {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #52606d;
+  background: #f4f7f0;
+  border-bottom: 2px solid #e0e0e0;
+  white-space: nowrap;
+  text-align: left;
+}
+
+/* Numeric headers line up with the numeric cells below them (`.num` alone
+   loses to the `.table thead th` rule above). */
+.table thead th.num {
+  text-align: right;
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1f2933;
+}
+
+/* Small qualifier after a full-size figure (e.g. "₹4,677.00 Collected"), so the
+   number keeps the row's weight while the label explains it is the gross. */
+.cellTag {
+  margin-left: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #6b7280;
+}
+
+/* The doctor name column never scrolls out of view. */
+.stickyCol {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: #fff;
+  min-width: 210px;
+}
+
+.table thead .stickyCol {
+  background: #f4f7f0;
+}
+
+.doctorBtn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font: inherit;
+  font-weight: 600;
+  color: #1f2933;
+  cursor: pointer;
+}
+
+.doctorBtn:hover {
+  color: #2f4c17;
+  text-decoration: underline;
+}
+
+.doctorBtn:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.doctorName {
+  display: block;
+}
+
+.doctorMeta {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+.row {
+  cursor: default;
+}
+
+.rowClickable:hover {
+  background: #fafbf8;
+}
+
+/* Incomplete rows keep a faint tint but are no longer greyed out: their
+   consultation count and fees are real data and must read as clearly as any
+   other row. Only the sub-labels (share, cell tag, collected hint) stay muted. */
+.rowMuted td,
+.rowMuted td.num,
+.rowMuted .doctorBtn {
+  color: #1f2933;
+}
+
+.rowMuted .doctorMeta,
+.rowMuted .cellTag {
+  color: #6b7280;
+}
+
+.rowMuted {
+  background: #fcfcfb;
+}
+
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.pillOk {
+  background: #f4f7f0;
+  border-color: #3b5f1d;
+  color: #2f4c17;
+}
+
+.pillWarn {
+  background: #fdecea;
+  border-color: #f5c6c2;
+  color: #8b2b21;
+}
+
+.pillCrossed {
+  background: #fdf6e4;
+  border-color: #e3cf9f;
+  color: #6b5526;
+}
+
+.pillBelow {
+  background: #f0f2f4;
+  border-color: #e0e0e0;
+  color: #7b8794;
+}
+
+.panChip {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #f0f2f4;
+  color: #52606d;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.panMissing {
+  background: #fdecea;
+  color: #8b2b21;
+}
+
+.reason {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.72rem;
+  color: #8b2b21;
+}
+
+.muted {
+  color: #8e979f;
+  font-weight: 600;
+}
+
+/* ── Drill-down slide-over ───────────────────────────── */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1040;
+  display: flex;
+  justify-content: flex-end;
+  background: rgba(16, 24, 40, 0.38);
+}
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  width: min(920px, 100vw);
+  height: 100%;
+  background: #fff;
+  box-shadow: -8px 0 28px rgba(0, 0, 0, 0.18);
+}
+
+.drawerHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  border-bottom: 1px solid #ececec;
+  border-left: 6px solid #3b5f1d;
+}
+
+.drawerTitle {
+  margin: 0 0 4px;
+  font-family: "TT Ramillas", serif;
+  font-size: 1.25rem;
+  color: #3b5f1d;
+}
+
+.drawerSub {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #7b8794;
+}
+
+.drawerClose {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: #52606d;
+  cursor: pointer;
+}
+
+.drawerClose:hover {
+  border-color: #3b5f1d;
+  color: #2f4c17;
+}
+
+.drawerBody {
+  flex: 1 1 auto;
+  overflow: auto;
+  padding: 18px 22px;
+}
+
+.drawerFoot {
+  padding: 14px 22px;
+  border-top: 1px solid #ececec;
+  background: #fafbf8;
+}
+
+.footGrid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.footLabel {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #52606d;
+}
+
+.footValue {
+  display: block;
+  margin-top: 2px;
+  font-family: "TT Ramillas", serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #1f2933;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Small screens ───────────────────────────────────── */
+
+@media (max-width: 1024px) {
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .page {
+    padding: 16px 10px 32px;
+  }
+
+  .pageHead,
+  .card {
+    padding: 16px 14px;
+  }
+
+  .totals {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field,
+  .searchField {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+
+  .drawer {
+    width: 100vw;
+  }
+
+  .footGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

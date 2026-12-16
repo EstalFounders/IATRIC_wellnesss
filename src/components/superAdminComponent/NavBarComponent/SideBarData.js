@@ -87,6 +87,12 @@ export const SidebarData = [
     icon: <ImLab />,
   },
   {
+    group: "Payouts",
+    title: "Doctor earnings & TDS",
+    path: "/superAdmin/doctorTds",
+    icon: <IoIcons.IoIosWallet />,
+  },
+  {
     group: "Content and billing",
     title: "Service offered",
     path: "/superAdmin/serviceOffered",
