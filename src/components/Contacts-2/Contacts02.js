@@ -20,6 +20,8 @@ import {
   legal_entity_name,
 } from "../../constant";
 import { dial, isMobileValid, openSupportWhatsAppWeb } from "../../helper";
+import { trackLeadAction } from "../Common/GoogleAnalytics";
+import { metaTrackEvent } from "../Common/MetaPixel";
 
 // Same rule the API uses to decide whether the single "phone or email" input
 // holds an email address or a phone number.
@@ -60,6 +62,7 @@ const Contacts02 = () => {
       label: t("footer.whatsapp"),
       action: () => {
         trackLeadAction("whatsappClick", "contact-page-whatsapp");
+        metaTrackEvent("Contact", { placement: "contact-page-whatsapp" });
         openSupportWhatsAppWeb();
       },
       icon: 1,

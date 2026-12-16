@@ -59,7 +59,8 @@ const CookieConsent = () => {
     >
       <p className={styles.text}>
         We use essential cookies to run the site and, if you allow it, analytics
-        cookies to see which pages help people reach a doctor. Health details you
+        and ad-measurement cookies (Google, Meta) to see which pages help people
+        reach a doctor. Health details you
         share for a consultation are handled as described in our{" "}
         <Link legacyBehavior href="/privacy-policy">
           <a className={styles.link}>Privacy Policy</a>

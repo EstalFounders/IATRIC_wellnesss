@@ -13,6 +13,7 @@ import LanguageToggle from "../src/components/Common/LanguageToggle";
 import SeoMetadata from "../src/marketing/components/SeoMetadata";
 import PageStructuredData from "../src/components/Common/PageStructuredData";
 import GoogleAnalytics from "../src/components/Common/GoogleAnalytics";
+import MetaPixel from "../src/components/Common/MetaPixel";
 import CookieConsent from "../src/components/Common/CookieConsent";
 import ClientErrorReporter from "../src/components/Common/ClientErrorReporter";
 import ErrorBoundary from "../src/components/Common/ErrorBoundary";
@@ -173,6 +174,9 @@ function MyApp({ Component, pageProps, router, ...rest }) {
       {/* GA4 (gtag.js). Kept outside <NoSsr> like the tags above so the loader
           starts with the page instead of waiting for hydration. */}
       <GoogleAnalytics />
+      {/* Meta Pixel. Not the same thing as the gtag above: it is only requested
+          after the visitor accepts the cookie banner (see MetaPixel.js). */}
+      <MetaPixel />
       {/* Window `error` / `unhandledrejection` / Next's `routeChangeError`. Renders
           nothing; mounted here so a crash on any page is reported. */}
       <ClientErrorReporter />

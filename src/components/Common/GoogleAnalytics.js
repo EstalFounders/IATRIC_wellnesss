@@ -39,6 +39,14 @@ export const ADS_CONVERSION_LABELS = {
 /** localStorage key holding the visitor's cookie choice ("granted" / "denied"). */
 export const CONSENT_STORAGE_KEY = "hp_cookie_consent";
 
+/**
+ * Window event fired by updateConsent() when the visitor's choice changes.
+ * MetaPixel.js (which cannot use Consent Mode) listens for it to load the pixel
+ * the moment the banner is accepted. Declared here, not in MetaPixel.js, so
+ * GoogleAnalytics does not have to import the module that imports it.
+ */
+export const META_CONSENT_EVENT = "hp:consent-updated";
+
 /** The visitor's saved cookie choice, or null when they have not answered yet. */
 export const readStoredConsent = () => {
   if (typeof window === "undefined") return null;
@@ -66,6 +74,12 @@ export const updateConsent = (granted) => {
     ad_personalization: value,
     analytics_storage: value,
   });
+  // Meta Pixel has no Consent Mode of its own (see MetaPixel.js): the pixel only
+  // loads after the visitor has accepted, so it has to be told when that happens -
+  // or that the answer changed from a previous visit.
+  window.dispatchEvent(
+    new CustomEvent(META_CONSENT_EVENT, { detail: granted })
+  );
 };
 
 /**

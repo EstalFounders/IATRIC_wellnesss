@@ -14,6 +14,7 @@ import {
   normalizeReturnPaymentStatus,
 } from "../../src/lib/paymentStatus";
 import { trackAdsConversion } from "../../src/components/Common/GoogleAnalytics";
+import { metaTrackEvent } from "../../src/components/Common/MetaPixel";
 
 const MAX_ATTEMPTS = 12; // ~36s max, then show Retry instead of infinite spinner
 const POLL_INTERVAL = 3000;
@@ -123,6 +124,14 @@ const ThankYou = () => {
           if (!adsConversionSentRef.current) {
             adsConversionSentRef.current = true;
             trackAdsConversion("appointmentBooked", {
+              transaction_id: orderId,
+              value: data.amountAfterOffer ?? data.amount,
+              currency: "INR",
+            });
+            // Meta's counterpart of the same conversion ("Schedule" is Meta's
+            // standard event for an appointment booking). No-op until the visitor
+            // has accepted cookies - see MetaPixel.js.
+            metaTrackEvent("Schedule", {
               transaction_id: orderId,
               value: data.amountAfterOffer ?? data.amount,
               currency: "INR",
