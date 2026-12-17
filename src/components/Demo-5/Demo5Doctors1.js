@@ -62,7 +62,7 @@ const DoctorsSection = () => {
             <h3 className="h3-md text-dark">Our Medical Specialists</h3>
             {/* Text */}
             <div>
-              At Healthpath, we believe{" "}
+              At HealthPath, we believe{" "}
               <strong>expert healthcare guidance</strong> should always be
               within reach. That&apos;s why our team of{" "}
               <strong>highly qualified medical specialists</strong> is available
@@ -81,7 +81,7 @@ const DoctorsSection = () => {
               <strong>virtual consultation</strong>, need urgent advice, or
               simply have a health question, our <strong>online doctors</strong>{" "}
               are here to ensure you receive timely, expert care from the
-              comfort of your home. Get peace of mind with Healthpath&apos;s
+              comfort of your home. Get peace of mind with HealthPath&apos;s
               accessible and <strong>reliable telemedicine services</strong>.
             </div>
           </div>

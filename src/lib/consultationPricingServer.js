@@ -30,9 +30,9 @@ const ensureModelConnection = async (model) => {
 };
 
 /**
- * Every consultation type - including the ones the panel has switched off, so
- * the table can still print "Coming soon" - normalised to the same shape and the
- * same panel order the client fetch produces:
+ * Every consultation type - including the ones the panel has switched off - so
+ * the caller can tell "switched off" apart from "no fee yet" - normalised to the
+ * same shape and the same panel order the client fetch produces:
  *   { key, name, fee, isActive, sortOrder }
  */
 const readTypeRows = async () => {
@@ -90,7 +90,8 @@ const readLowestFeeByMode = async () => {
  * getStaticProps payload for the price table:
  *   { types: [...], lowestByMode: { [typeKey]: fee } }
  * Each half fails open on its own: a missing DB must never break a page build,
- * and the component simply prints "Coming soon" for a mode it has no price for.
+ * and the component simply drops a mode it has no price for (it never advertises
+ * an unpriced mode next to a live "Book Now" link).
  */
 export const getConsultationPricing = async () => {
   try {

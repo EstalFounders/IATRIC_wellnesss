@@ -117,7 +117,7 @@ export async function createCashfreeOrder({
     order_id: orderId,
     order_amount: amount,
     order_currency: "INR",
-    order_note: "Healthpath consultation payment",
+    order_note: "HealthPath consultation payment",
     customer_details: {
       customer_id: customerDetails.customerId,
       customer_name: customerDetails.customerName,

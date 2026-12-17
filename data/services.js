@@ -133,7 +133,7 @@ export const servicesData = [
   {
     id: 5,
     key: "tab-6",
-    name: "gynecology & obs",
+    name: "Gynaecology & Obstetrics",
     image: "/images/gynecologist.jpg",
     subheading: "Women's Health, Safe Delivery",
     description:
@@ -513,7 +513,7 @@ export const testimonials = [
   {
     name: "Dharampal",
     role: "CA",
-    text: "From skipping traffic to avoiding long queues, Healthpath has made healthcare accessible and stress-free. My health journey feels much more manageable now.",
+    text: "From skipping traffic to avoiding long queues, HealthPath has made healthcare accessible and stress-free. My health journey feels much more manageable now.",
     image: "/image/review/avatar2.jpeg",
   },
   {

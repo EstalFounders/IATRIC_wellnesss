@@ -1,0 +1,294 @@
+/* AllDoctors.module.css
+   Styling for the super-admin "All doctors" page (pages/superAdmin/allDoctors.js).
+
+   Tokens are copied from Homepage.module.css / ConsultationBooked.module.css
+   (brand green #3b5f1d, yellow #8e8333, white 14px-radius cards, a 6px green
+   left-border hero, uppercase card titles, serif page title) so the new page
+   reads as part of the same panel. The table scrolls inside its card, so a
+   narrow viewport never overflows the page. */
+
+.page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+  color: #1f2933;
+}
+
+/* ── Hero ───────────────────────────────────────────── */
+
+.hero {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  background: #fff;
+  border: 1px solid #ececec;
+  border-left: 6px solid #3b5f1d;
+  border-radius: 14px;
+  padding: 20px 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+
+.heroIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: #f4f7f0;
+  color: #3b5f1d;
+  font-size: 1.6rem;
+}
+
+.heroInfo {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.heroEyebrow {
+  margin: 0 0 4px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8e8333;
+}
+
+.heroTitle {
+  margin: 0 0 6px;
+  font-size: 1.6rem;
+  line-height: 1.2;
+  color: #3b5f1d;
+  font-family: "TT Ramillas", serif;
+  word-break: break-word;
+}
+
+.heroSubtitle {
+  margin: 0;
+  color: #52606d;
+  font-size: 0.95rem;
+}
+
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.primaryBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 8px;
+  background: #3b5f1d;
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primaryBtn:hover:not(:disabled) {
+  background: #2f4c17;
+}
+
+.ghostBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 1px solid #3b5f1d;
+  border-radius: 8px;
+  background: #fff;
+  color: #3b5f1d;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ghostBtn:hover:not(:disabled) {
+  background: #f4f7f0;
+}
+
+.primaryBtn:disabled,
+.ghostBtn:disabled {
+  opacity: 0.65;
+  cursor: progress;
+}
+
+/* Anchors styled as buttons (next/link renders the <a>) */
+.primaryBtn,
+.ghostBtn {
+  text-decoration: none;
+}
+
+.primaryBtn:hover,
+.ghostBtn:hover {
+  text-decoration: none;
+}
+
+/* ── Inline feedback / errors ───────────────────────── */
+
+.note {
+  margin: 16px 0 0;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+}
+
+.noteOk {
+  background: #f4f7f0;
+  border: 1px solid #3b5f1d;
+  color: #2f4c17;
+}
+
+.noteErr {
+  background: #fdecea;
+  border: 1px solid #f5c6c2;
+  color: #8b2b21;
+}
+
+.errorBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 14px 16px;
+  border: 1px solid #f5c6c2;
+  border-radius: 10px;
+  background: #fdecea;
+  color: #8b2b21;
+  font-size: 0.9rem;
+}
+
+.retry {
+  padding: 6px 14px;
+  border: 1px solid #8b2b21;
+  border-radius: 8px;
+  background: #fff;
+  color: #8b2b21;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── Doctors card ───────────────────────────────────── */
+
+.card {
+  background: #fff;
+  border: 1px solid #ececec;
+  border-radius: 14px;
+  padding: 20px 22px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  margin-top: 20px;
+}
+
+.cardTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3b5f1d;
+}
+
+.cardTitle svg {
+  color: #8e8333;
+}
+
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.searchInput {
+  flex: 1 1 240px;
+  max-width: 320px;
+  padding: 9px 12px;
+  border: 1px solid #d9d9d9;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.searchInput:focus-visible {
+  outline: 2px solid #3b5f1d;
+  outline-offset: 1px;
+}
+
+.countNote {
+  font-size: 0.82rem;
+  color: #7b8794;
+}
+
+/* The scroll stays inside the card, so the page never overflows */
+.tableWrap {
+  margin-top: 14px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.th {
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #7b8794;
+  background: #f4f7f0;
+  border-bottom: 2px solid #e0e0e0;
+  white-space: nowrap;
+}
+
+/* Empty / loading */
+.empty {
+  margin: 8px 0 0;
+  padding: 18px 0;
+  text-align: center;
+  color: #9aa5b1;
+  font-size: 0.9rem;
+}
+
+.loading {
+  margin: 12px 0 0;
+  color: #7b8794;
+  font-size: 0.9rem;
+}
+
+/* Responsive */
+@media (max-width: 576px) {
+  .page {
+    padding: 16px 12px 24px;
+  }
+  .hero {
+    padding: 16px 18px;
+    gap: 14px;
+  }
+  .heroTitle {
+    font-size: 1.35rem;
+  }
+  .card {
+    padding: 16px;
+  }
+}

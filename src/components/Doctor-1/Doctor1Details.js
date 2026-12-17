@@ -21,6 +21,7 @@ import { formatDoctorTimeWindow } from "../../customUtils/weeklyAvailability";
 import { isDoctorAvailableOn } from "../filterbar/filterDoctors";
 import { doctorDisplayName } from "../../utils/doctorName";
 import { toConsultationTypeEntries } from "../../utils/consultationFee";
+import { toHttpsUrl } from "../../utils/mediaUrl";
 import {
   doctorSpecialities,
   doctorSpecialityLabel,
@@ -197,7 +198,9 @@ const Doctor1Details = ({ initialDoctor = null }) => {
                 className={styles.photo}
                 src={
                   isPreviewableImageUrl(profilePictureUrl) && !photoFailed
-                    ? profilePictureUrl
+                    ? // Older records can still store an http:// URL; the site
+                      // is HTTPS, so the scheme is upgraded on the way out.
+                      toHttpsUrl(profilePictureUrl)
                     : FALLBACK_PHOTO
                 }
                 alt={doctorName}
