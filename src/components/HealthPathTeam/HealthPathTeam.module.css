@@ -230,6 +230,30 @@
   border-radius: 4px;
 }
 
+/* NMC / State Medical Council registration number pinned to the card's top-left
+   corner as a pill. The whole number is always printed ("DMC/R/29701",
+   "MMC-2022/06/1992") - never ellipsised - so the pill is sized to live inside
+   the card's top padding band: it stays above the centred avatar, costs no
+   layout height and cannot cover the face. The "Reg. No: ..." meaning lives in
+   the tooltip / aria-label. Absent for staff and for records with no number. */
+.registrationPill {
+  position: absolute;
+  top: 2px;
+  left: 8px;
+  z-index: 2;
+  max-width: calc(100% - 16px);
+  padding: 1px 7px;
+  font-size: calc(var(--degree-size) * 0.8);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: normal;
+  color: #2f4a17;
+  background: rgba(59, 95, 29, 0.1);
+  border: 1px solid rgba(59, 95, 29, 0.22);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
 /* Consultation fee line, under the degree. Always rendered (empty for staff) so
    every card keeps the same rhythm. */
 .fee {
@@ -251,6 +275,7 @@
    (`flex: 1`), so the tap target is the card body - the fixed card height and the
    fixed avatar/name/service slots stay exactly as they were. */
 .profileLink {
+  position: relative;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;

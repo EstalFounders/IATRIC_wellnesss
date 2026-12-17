@@ -3,6 +3,8 @@
 .doctor-grid {
   display: grid;
   grid-template-columns: 1fr;
+  /* Every grid row the same height, so all cards on the page share one size. */
+  grid-auto-rows: 1fr;
   gap: 1.2rem;
   width: 100%;
   box-sizing: border-box;
@@ -22,10 +24,16 @@
    body (name, speciality, quick facts, fee list) → footer (the two CTAs).
 
    The body is LEFT aligned on purpose: the facts and the fee rows read as a
-   list, which is what a patient scans for. Every optional row is simply not
-   rendered when the doctor has no data for it, and the footer is pinned to the
-   bottom, so cards in a row still share one height. */
+   list, which is what a patient scans for. The speciality is the one centred
+   sub-heading directly under the centred name. Every card reserves the same
+   slots (2-line name, speciality line, 3 fact rows, 3 fee rows) so size and
+   layout are identical across every card; missing values keep an invisible
+   slot. Every vertical gap uses --line-gap so the line rhythm is uniform. */
 .doctor-card {
+  --line-gap: 0.28rem;
+  --name-slot-h: 3.5rem;
+  --meta-row-h: 1.35rem;
+  --fee-row-h: 2.6rem;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -124,9 +132,48 @@
   box-shadow: 0 1px 2px rgba(16, 32, 8, 0.06);
 }
 
+/* Council registration number: top-left twin of the status pill, same tokens so
+   the two read as one system. The whole number is always printed ("DMC/R/29701",
+   "MMC-2022/06/1992") - never ellipsised - and the "Reg. No: ..." meaning is in
+   the tooltip / aria-label. 60% of the band is the ceiling; when a card carries
+   a registration number the status pill yields to 40% (it ellipsises by design),
+   so the two can never overlap even on the narrowest 3-column card. */
+.doctor-registration {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  z-index: 3;
+  max-width: calc(60% - 0.9rem);
+  padding: 0.2rem 0.5rem;
+  color: #2f4a17;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+  background: rgba(59, 95, 29, 0.1);
+  border: 1px solid rgba(59, 95, 29, 0.22);
+  border-radius: 999px;
+}
+
+.doctor-card-media--registered .doctor-status {
+  max-width: calc(40% - 0.9rem);
+}
+
 .doctor-status i {
+  flex: none;
   color: #3b5f1d;
   font-size: 0.68rem;
+}
+
+/* The label is its own box so a capped status pill (see
+   .doctor-card-media--registered) trims with an ellipsis instead of a hard cut -
+   text-overflow does not apply to a flex container's anonymous text run. */
+.doctor-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Not working today (or no days stored): quietly muted, still informative. */
@@ -166,17 +213,23 @@
 
 
 /* Identity block. The photo band keeps only a hair of bottom padding and the
-   body only a small top padding, so the name sits close under the avatar. */
+   body only one line gap, so the name sits close under the avatar. */
 .doctor-card-body {
   display: flex;
   flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.4rem 0.95rem 0;
+  gap: var(--line-gap);
+  padding: var(--line-gap) 0.95rem 0;
 }
 
+/* Two name lines are always reserved and the text sits on the bottom of that
+   slot, so a one-line name has the same gap to the speciality as a two-line
+   one. */
 .doctor-name-link {
-  display: block;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
   width: 100%;
+  min-height: var(--name-slot-h);
   color: inherit;
   text-decoration: none;
 }
@@ -196,6 +249,7 @@
    for first. */
 .doctor-name {
   display: -webkit-box;
+  width: 100%;
   margin: 0;
   overflow: hidden;
   color: #14251a;
@@ -209,17 +263,50 @@
   transition: color 180ms ease;
 }
 
-/* Quick facts (speciality / education / experience / location) - one muted row
-   each, above a hairline that separates them from the fees. Every row is a
+/* Speciality sub-heading: centred directly under the name, one ellipsised line
+   on a fixed-height slot (kept hidden when the doctor has none). */
+.doctor-speciality {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: var(--meta-row-h);
+  margin: 0;
+  color: #4f6a33;
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.doctor-speciality i {
+  flex: 0 0 auto;
+  color: #6f8f45;
+  font-size: 0.86rem;
+}
+
+.doctor-speciality > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doctor-speciality--empty {
+  visibility: hidden;
+}
+
+/* Quick facts (education / experience / location) - one muted row each, under a
+   hairline that separates them from the speciality sub-heading. Every row is a
    single ellipsised line, so a long degree or a city never changes the card
    height; the full text is in the row's title tooltip. */
 .doctor-meta {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: var(--line-gap);
   min-width: 0;
   margin: 0;
-  padding: 0.22rem 0 0;
+  padding: 0;
   list-style: none;
   border-top: 1px solid #f1f4ec;
 }
@@ -229,6 +316,7 @@
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
+  height: var(--meta-row-h);
   color: #5a6675;
   font-size: 0.9rem;
   line-height: 1.3;
@@ -248,10 +336,21 @@
   white-space: nowrap;
 }
 
-/* Fees: a small section label, then one tinted row per consultation mode. */
+/* A fact the doctor has not filled in: keeps its row height, prints nothing. */
+.doctor-meta-row--empty {
+  visibility: hidden;
+}
+
+/* Fees: a small section label in a fixed-height slot (same height as a fact
+   row, so the divider + label take the same rhythm as the rows above), then
+   one tinted row per consultation mode. */
 .doctor-fees-title {
-  margin: 0.12rem 0 0;
-  padding-top: 0.2rem;
+  display: flex;
+  align-items: center;
+  height: var(--meta-row-h);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
   color: #8b9484;
   font-size: 0.7rem;
   font-weight: 700;
@@ -263,21 +362,29 @@
 .doctor-fees {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--line-gap);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Fixed height: a row with the optional clinic note and one without are the
+   same height, so the footer always sits at the same place. */
 .doctor-fee-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 0.55rem;
-  padding: 0.16rem 0.5rem;
+  height: var(--fee-row-h);
+  padding: 0 0.5rem;
+  box-sizing: border-box;
   background: #f9fbf6;
   border: 1px solid #eff3e8;
   border-radius: 8px;
+}
+
+.doctor-fee-row--empty {
+  visibility: hidden;
 }
 
 .doctor-fee-name {
@@ -305,6 +412,7 @@
 
 .doctor-fee-text {
   overflow: hidden;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -315,6 +423,7 @@
   color: #8b9484;
   font-size: 0.74rem;
   font-weight: 500;
+  line-height: 1.2;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -334,13 +443,22 @@
   border-radius: 6px;
 }
 
+/* No consultation types listed: the message fills the same 3-row block the fee
+   list would, so the card is still the same height as its neighbours. */
 .doctor-fees-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  margin: 0.15rem 0 0;
-  padding-top: 0.6rem;
+  min-height: calc(3 * var(--fee-row-h) + 2 * var(--line-gap));
+  margin: 0;
+  padding: 0.4rem 0.5rem;
+  box-sizing: border-box;
   color: #99a29a;
   font-size: 0.9rem;
-  border-top: 1px solid #f1f4ec;
+  text-align: center;
+  border: 1px dashed #e3e9db;
+  border-radius: 10px;
 }
 
 /* Footer pinned to the bottom so buttons line up across a row of uneven cards. */
@@ -443,6 +561,10 @@
   }
 
   .doctor-card {
+    /* Slightly larger fact text on phones needs a taller fixed row, and the
+       smaller name needs a shorter two-line slot. */
+    --meta-row-h: 1.45rem;
+    --name-slot-h: 3.2rem;
     border-radius: 14px;
   }
 

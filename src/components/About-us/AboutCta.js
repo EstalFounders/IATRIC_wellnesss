@@ -13,7 +13,7 @@ import styles from "./css/AboutUs.module.css";
  * banner artwork, and `doctors.jpg` turned out to be a collage of doctor cards
  * with captions baked into the pixels - exactly the "text in the image" problem
  * the logo banner had. So the band is painted, not photographed, and repeats the
- * three facts a visitor needs before booking: hours, phone, clinic address.
+ * three facts a visitor needs before booking: hours, phone, office address.
  */
 const AboutCta = () => {
   const { t } = useLanguage();

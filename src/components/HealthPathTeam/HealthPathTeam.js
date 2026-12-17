@@ -21,6 +21,8 @@ import {
 import { setDoctorInfo } from "../../store/slices/bookingWebsite/allDoctorsPageSlice";
 import { formatConsultationTypePrices } from "../../utils/consultationFee";
 import { formatSpecialityLine } from "../../customUtils/doctorSuggestions";
+import { toHttpsUrl } from "../../utils/mediaUrl";
+import { useLanguage } from "../../i18n/LanguageContext";
 import styles from "./HealthPathTeam.module.css";
 
 /**
@@ -36,7 +38,7 @@ const MemberAvatar = ({ member }) => {
       <Image
         placeholder="blur"
         blurDataURL={imageBlurDataUrl}
-        src={member.profilePictureUrl}
+        src={toHttpsUrl(member.profilePictureUrl)}
         alt={member.name}
         fill
         draggable={false}
@@ -68,6 +70,27 @@ const DRAG_CLICK_THRESHOLD = 6;
 
 /** Collapse stray whitespace so a stored "name   " cannot shift a card. */
 const oneLine = (value) => String(value ?? "").replace(/\s+/g, " ").trim();
+
+// Admin scaffolding that reaches the public card unfiltered ("Will update
+// later" is what the Add Doctor form seeds when nothing is known yet). Those
+// values read as data but mean "unknown", so the line stays empty instead.
+const PLACEHOLDER_VALUE =
+  /^(will update later|to be updated|update later|n\/?a|none|null|unknown|[-—–]+)$/i;
+
+/**
+ * Registration number for a doctor's card pill - the bare number only.
+ *
+ * Every doctor is verified against an NMC / State Medical Council registration
+ * number, and this strip is where most visitors first meet a doctor - so the
+ * number is printed on the card itself, not only inside the profile. The pill
+ * shows only the digits; the meaning ("Reg. No: ...") is carried by its tooltip
+ * and aria-label. Nursing staff carry no registration number, so they get no pill.
+ */
+const formatRegistrationNo = (doctor) => {
+  const value = oneLine(doctor?.doctorRegistrationNo);
+  if (!value || PLACEHOLDER_VALUE.test(value)) return "";
+  return value;
+};
 
 /** Keep `value` inside [0, max) - used to wrap the marquee offset. */
 const wrapOffset = (value, max) => (max > 0 ? ((value % max) + max) % max : 0);
@@ -217,6 +240,9 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
   const { doctors, isLoading: doctorsLoading } = useDoctors();
   const dispatch = useDispatch();
   const router = useRouter();
+  // Only the registration pill's tooltip / aria-label needs translating - the
+  // rest of this strip is English (heading prop, degree and fee labels).
+  const { t } = useLanguage();
   const [staff, setStaff] = useState([]);
   const [staffLoading, setStaffLoading] = useState(true);
 
@@ -286,6 +312,7 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
           }),
           degreeLabel: degree.label,
           degreeTitle: degree.title,
+          registrationNo: formatRegistrationNo(doctor),
           feeLabel: formatConsultationTypePrices(doctor.consultationType),
           profilePictureUrl: doctor.profilePictureUrl,
           // Book this specific doctor (same deep-link as DoctorCard).
@@ -314,6 +341,8 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
         // card in the strip keeps the same internal rhythm.
         degreeLabel: "",
         degreeTitle: "",
+        // Nurses hold no NMC / council registration, so their card shows no pill.
+        registrationNo: "",
         feeLabel: "",
         profilePictureUrl: member.profilePictureUrl,
         // Nurses are not individually bookable today, so "Book Now" opens the
@@ -689,6 +718,19 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
                                 : undefined
                             }
                           >
+                            {/* Council registration: bare number pinned to the
+                                card's top-left corner. Pill text is only the
+                                digits; the "Reg. No: ..." meaning lives in the
+                                tooltip and aria-label. Doctors only. */}
+                            {member.registrationNo ? (
+                              <span
+                                className={styles.registrationPill}
+                                title={`${t("doctor.registrationNo", "Reg. No")}: ${member.registrationNo}`}
+                                aria-label={`${t("doctor.registrationNo", "Reg. No")}: ${member.registrationNo}`}
+                              >
+                                {member.registrationNo}
+                              </span>
+                            ) : null}
                             <div className={styles.avatar}>
                               <MemberAvatar member={member} />
                             </div>
