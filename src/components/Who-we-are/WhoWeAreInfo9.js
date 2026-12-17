@@ -30,16 +30,16 @@ const WhoWeAreInfo9 = () => {
             >
               {/* Title */}
               <h4 className="h4-xs">
-                Healthpath: Your Convenient Path to healthier life , Open Daily
+                HealthPath: Your Convenient Path to healthier life , Open Daily
               </h4>
               {/* Text */}
               <p className="p-md">
                 Don&apos;t let a busy schedule or long distances prevent you from
-                receiving the medical attention you deserve. At Healthpath, we
+                receiving the medical attention you deserve. At HealthPath, we
                 make prioritizing your health simple and accessible. Our doors
                 are open seven days a week, from 7:00 AM to 10:00 PM (Monday –
                 Sunday), ensuring you can access expert medical care when it&apos;s
-                most convenient for you. Contact Healthpath today and experience
+                most convenient for you. Contact HealthPath today and experience
                 a clinic with a truly innovative approach to treatment, designed
                 around your life. Start your journey to a healthier you with us!
               </p>
@@ -67,7 +67,7 @@ const WhoWeAreInfo9 = () => {
               {/* <h5 className="h5-sm">Need a personal health plan?</h5> */}
               {/* Text */}
               <p className="h5 box-list">
-                Contact Healthpath today and experience a clinic with a truly
+                Contact HealthPath today and experience a clinic with a truly
                 innovative approach to treatment.
                 <br />
                 <Button

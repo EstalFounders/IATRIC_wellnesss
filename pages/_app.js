@@ -162,8 +162,8 @@ function MyApp({ Component, pageProps, router, ...rest }) {
   return (
     <Fragment>
       <Head>
-        <link rel="shortcut icon" href="images/logo.png" type="image/x-icon" />
-        <link rel="icon" href="images/logo.png" type="image/x-icon"></link>
+        <link rel="shortcut icon" href="/images/logo.png" type="image/x-icon" />
+        <link rel="icon" href="/images/logo.png" type="image/x-icon"></link>
       </Head>
       {/* The only writer of title, description, canonical, Open Graph, Twitter
           and robots tags - see src/marketing/components/SeoMetadata.js. It is

@@ -1,56 +1,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import {
-  GeneralPhysician,
-  PediatricsIcon,
-  CardiologyIcon,
-  DermatologistIcon,
-  OrthopaedicsIcon,
-  GynaecologyIcon,
-  PhysiotherapyIcon,
-  PulmonologyIcon,
-  OphthalmologyIcon,
-  Psychiatrist,
-  Dentistry,
-  LabInvestigation,
-  NutritionistIcon,
-  ENTIcon,
-  NeurologyIcon,
-} from "../../../public/svgIcon/all-department-svg-icon";
-import {
-  normalizeDepartmentName,
-  resolveDepartmentIcon,
-} from "../Common/departmentIcons";
+import { GeneralPhysician } from "../../../public/svgIcon/all-department-svg-icon";
+import { resolveDepartmentIcon } from "../Common/departmentIcons";
 import { FiSearch, FiArrowRight } from "react-icons/fi";
 import { useDoctors } from "../../customUtils/useDoctors";
-
-// Same medical glyphs as the homepage speciality component (Demo5Services2).
-const ICON_BY_NAME = {
-  "general physician": GeneralPhysician,
-  "general medicine": GeneralPhysician,
-  "internal medicine": GeneralPhysician,
-  pediatrics: PediatricsIcon,
-  paediatrics: PediatricsIcon,
-  cardiology: CardiologyIcon,
-  dermatologist: DermatologistIcon,
-  dermatology: DermatologistIcon,
-  orthopaedics: OrthopaedicsIcon,
-  "gynaecology & obstetrics": GynaecologyIcon,
-  gynecology: GynaecologyIcon,
-  gynaecology: GynaecologyIcon,
-  ophthalmology: OphthalmologyIcon,
-  pulmonology: PulmonologyIcon,
-  psychiatrist: Psychiatrist,
-  psychiatry: Psychiatrist,
-  dentistry: Dentistry,
-  physiotherapy: PhysiotherapyIcon,
-  nutritionist: NutritionistIcon,
-  pathology: LabInvestigation,
-  radiology: GeneralPhysician,
-  endocrinology: NutritionistIcon,
-  gastroenterology: GeneralPhysician,
-  urology: GeneralPhysician,
-};
 
 export const DEFAULT_SPECIALITIES = [
   {
@@ -213,13 +166,13 @@ export const DEFAULT_SPECIALITIES = [
 
 function getIcon(item) {
   if (!item) return GeneralPhysician;
-  const name = normalizeDepartmentName(item.name);
+  // Shared resolver (Common/departmentIcons) so the header/drawer "Our Doctors"
+  // dropdown prints the exact same glyph for the same speciality.
   return (
-    ICON_BY_NAME[item.icon] ||
-    ICON_BY_NAME[item.slug] ||
-    ICON_BY_NAME[item.id] ||
-    ICON_BY_NAME[name] ||
-    resolveDepartmentIcon(name) ||
+    resolveDepartmentIcon(item.icon) ||
+    resolveDepartmentIcon(item.slug) ||
+    resolveDepartmentIcon(item.id) ||
+    resolveDepartmentIcon(item.name) ||
     GeneralPhysician
   );
 }

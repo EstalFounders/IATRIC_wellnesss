@@ -4,6 +4,7 @@ import { useGlobalData, mergeServiceLists } from "../customUtils/useGlobalData";
 import { serviceDetailsPath, isConsultationService } from "../customUtils/serviceLinks";
 import { demo5ServiceHighlights } from "../../data/services";
 import { resolveNavServiceIcon } from "../../public/svgIcon/nav-service-icons";
+import { resolveDepartmentIcon } from "../components/Common/departmentIcons";
 import { color_schema, doctor_login_url } from "../constant";
 import { PAGE_MENU_ITEMS } from "./navigationItems";
 import { useLanguage } from "../i18n/LanguageContext";
@@ -159,8 +160,11 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
   });
 
   // Same custom medical glyphs as the desktop mega-menu, in a rounded swatch.
-  const ServiceIcon = ({ label }) => {
-    const Icon = resolveNavServiceIcon(label);
+  // `department` rows (Our Doctors > specialities) prefer the shared department
+  // table so they print the exact icon the /all-departments card uses.
+  const ServiceIcon = ({ label, department = false }) => {
+    const Icon =
+      (department && resolveDepartmentIcon(label)) || resolveNavServiceIcon(label);
     return (
       <span
         aria-hidden="true"
@@ -177,7 +181,9 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
           color: color_schema.green,
         }}
       >
-        <Icon width={18} height={18} />
+        {/* `style` sizes the filled department glyphs too: those ship with a
+            120x120 default and ignore width/height props. */}
+        <Icon width={18} height={18} style={{ width: 18, height: 18 }} />
       </span>
     );
   };
@@ -438,7 +444,7 @@ const MobileMenu = ({ isOpen, setIsOpen }) => {
                               onClick={() => handleSpecialityNavigation(name, index)}
                               style={serviceRowStyle}
                             >
-                              <ServiceIcon label={name} />
+                              <ServiceIcon label={name} department />
                               <span style={serviceLabelStyle}>{name}</span>
                             </div>
                           ))}

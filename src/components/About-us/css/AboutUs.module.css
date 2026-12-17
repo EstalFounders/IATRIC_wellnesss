@@ -140,14 +140,14 @@
 .lead {
   margin: 0 0 0.7rem;
   color: #3f4c43;
-  font-size: clamp(0.98rem, 1.15vw, 1.06rem);
+  font-size: clamp(1.13rem, 1.32vw, 1.22rem);
   line-height: 1.7;
 }
 
 .note {
   margin: 0 0 1.25rem;
   color: #55625a;
-  font-size: 0.95rem;
+  font-size: 1.09rem;
   line-height: 1.7;
 }
 
@@ -271,7 +271,7 @@
   margin: 0;
   padding: clamp(0.95rem, 1.5vw, 1.2rem) clamp(1rem, 2vw, 1.75rem);
   color: #22401a;
-  font-size: clamp(0.95rem, 1.15vw, 1.12rem);
+  font-size: clamp(1.09rem, 1.32vw, 1.29rem);
   font-weight: 600;
   line-height: 1.45;
   text-align: center;
@@ -307,7 +307,7 @@
 .sectionText {
   margin: 0;
   color: #4d5a52;
-  font-size: 1rem;
+  font-size: 1.15rem;
   line-height: 1.7;
 }
 
@@ -400,7 +400,7 @@
 .valueBody {
   margin: 0;
   color: #55625a;
-  font-size: 0.9rem;
+  font-size: 1.04rem;
   line-height: 1.6;
 }
 
@@ -449,7 +449,7 @@
 .servicesSub {
   margin: 0.55rem 0 0;
   color: #55625a;
-  font-size: 0.98rem;
+  font-size: 1.13rem;
   line-height: 1.65;
 }
 
@@ -526,7 +526,7 @@
 .svcBody {
   margin: 0 0 0.9rem;
   color: #55625a;
-  font-size: 0.92rem;
+  font-size: 1.06rem;
   line-height: 1.6;
 }
 
@@ -601,7 +601,7 @@
 .careBody {
   margin: 0;
   color: #dbead0;
-  font-size: 0.95rem;
+  font-size: 1.09rem;
   line-height: 1.65;
 }
 
@@ -609,7 +609,7 @@
   display: block;
   margin-top: 0.7rem;
   color: #cfe3b8;
-  font-size: 0.85rem;
+  font-size: 0.98rem;
 }
 
 .carePhone a {
@@ -697,7 +697,7 @@
   margin: 0;
   padding: 1.4rem;
   color: #5f6b7a;
-  font-size: 0.95rem;
+  font-size: 1.09rem;
   text-align: center;
   background: #f7faf3;
   border: 1px dashed #dbe5cf;
@@ -786,7 +786,7 @@
   max-width: 52ch;
   margin: 0 0 1.3rem;
   color: #dbead0;
-  font-size: 1rem;
+  font-size: 1.15rem;
   line-height: 1.7;
 }
 
@@ -844,7 +844,7 @@
 .endRow strong {
   display: block;
   color: #fff;
-  font-size: 0.95rem;
+  font-size: 1.09rem;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -853,7 +853,7 @@
   display: block;
   margin-top: 0.1rem;
   color: #cfe3b8;
-  font-size: 0.85rem;
+  font-size: 0.98rem;
   line-height: 1.45;
 }
 

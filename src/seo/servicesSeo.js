@@ -257,15 +257,17 @@ export const SERVICE_SEO = [
   {
     key: "medicinedelivery",
     kind: ["service"],
+    // `param` is the stored service name the department page already matches, so
+    // it stays as-is even though the page itself now sells no medicines.
     param: "Medicine Delivery",
     contentKey: "medicine-delivery",
     aliases: ["Medicines", "Pharmacy", "Medical Equipment"],
-    h1: "Medicine Delivery & Homecare Equipment",
-    title: "Medicine Delivery & HomeCare Equipment | HealthPath",
+    h1: "HomeCare Equipment & Supplies",
+    title: "HomeCare Equipment & Caregiving Supplies | HealthPath",
     description:
-      "Reliable medicine delivery, home care support, and medical equipment for patients and families. Fast & safe.",
+      "Home-care equipment and caregiving supplies for patients and families - wheelchairs, hospital beds, oxygen concentrators, support aids and hygiene kits.",
     keywords:
-      "medicine delivery, online pharmacy, medical equipment rental, homecare supplies",
+      "medical equipment rental, wheelchair on rent, hospital bed at home, oxygen concentrator, homecare supplies",
   },
   {
     key: "communitycare",

@@ -49,6 +49,13 @@ const TermsPage = () => (
       clinically appropriate, follow-up guidance, or referral suggestions.
     </p>
     <p>
+      A consultation is a clinical evaluation and medical advice only. Medicines
+      are not included in the consultation fee and are not dispensed by the
+      doctor: any medicine the doctor considers appropriate is purchased by you
+      from a licensed pharmacy of your choice, on the basis of the doctor&apos;s
+      advice.
+    </p>
+    <p>
       HealthPath is not an emergency medical service. If you are experiencing
       chest pain, severe breathing difficulty, loss of consciousness, seizures,
       uncontrolled bleeding, stroke symptoms, poisoning, or any life-threatening

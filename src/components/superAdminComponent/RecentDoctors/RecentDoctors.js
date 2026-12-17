@@ -146,7 +146,7 @@ const RecentDoctors = ({ doctors = [], refreshDoctorList, isLoading }) => {
       )}
 
       <div className={styles.footerRow}>
-        <Link className={styles.ghostBtn} href="/superAdmin/consultationBooked">
+        <Link className={styles.ghostBtn} href="/superAdmin/allDoctors">
           View all doctors
         </Link>
       </div>

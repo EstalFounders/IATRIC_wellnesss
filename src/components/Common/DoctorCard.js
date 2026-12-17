@@ -20,10 +20,16 @@ import {
 } from "../../customUtils/educationTraining";
 import { parseTotalYearsOfExperience } from "../../customUtils/workExperience";
 import { isDoctorAvailableOn } from "../filterbar/filterDoctors";
+import { toHttpsUrl } from "../../utils/mediaUrl";
 
 // How many fee rows fit on one card before the rest fold away - keeps every card
 // in a row the same height.
 const MAX_FEE_ROWS = 3;
+
+// Fixed fact-row order. Every card prints all three facts (a value the doctor
+// has not filled in keeps an invisible slot) so the block under the speciality
+// is the same height on every card in the grid.
+const META_SLOT_ORDER = ["education", "experience", "location"];
 
 // Admin scaffolding that reaches the public card unfiltered ("Will update
 // later" is what the Add Doctor form seeds when nothing is known yet). Those
@@ -39,12 +45,16 @@ const shortConsultationLabel = (name) =>
     .replace(/\s+consultation$/i, "");
 
 // One glyph per consultation mode, matched on the stored name (legacy names in
-// caps or short form included).
+// caps or short form included). Font Awesome classes here must exist in the
+// v5.7.2 stylesheet globals.css imports - FA6-only names render blank, and the
+// FA5 handset is unrecognisable at the card's 14px size.
 const CONSULTATION_ICONS = [
-  [/home/i, "fa-house-medical"],
+  [/home/i, "fa-home"],
   [/video|online|tele/i, "fa-video"],
   [/clinic|hospital|physical|offline|visit/i, "fa-hospital"],
-  [/audio|call|phone/i, "fa-phone"],
+  // Headset, not a handset: it matches the "Audio Consultation" glyph in the
+  // header's consultation pills.
+  [/audio|call|phone/i, "fa-headset"],
   [/chat|message/i, "fa-comments"],
 ];
 
@@ -98,9 +108,16 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
       ]
     : [];
 
-  // Quick facts under the name: speciality, degree, years of practice and the
-  // city. Each row is printed only when the doctor really has that value - no
-  // "Not listed" rows cluttering the card.
+  // Always MAX_FEE_ROWS slots: a doctor with fewer modes keeps an invisible row
+  // so cards with 1, 2 or 3 fees still end up the same height.
+  const feeSlots = Array.from(
+    { length: MAX_FEE_ROWS },
+    (_, index) => feeRows[index] || { empty: true }
+  );
+
+  // Quick facts under the speciality: degree, years of practice and the city.
+  // A fact the doctor has not filled in keeps an invisible slot (no "Not
+  // listed" text) so every card prints the same three rows in the same order.
   const educationEntries = parseEducationTraining(doctor.educationTraining).filter(
     (entry) => !PLACEHOLDER_VALUE.test(entry)
   );
@@ -115,19 +132,26 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
 
   const locationLabel = formatLocation(doctor.location);
 
-  // State medical council registration ("Reg. No."). Google's healthcare landing
-  // page requirements and the NMC's Telemedicine Practice Guidelines both expect a
-  // patient to be able to check that the doctor is registered, so it is printed
-  // whenever the record has it. Optional in the schema: many legacy records do not.
-  const registrationLabel = String(doctor.doctorRegistrationNo || "").trim();
+  // The registration number the doctor was verified against (NMC / State
+  // Medical Council), printed as a top-left pill on the media band - the bare
+  // number only. The "Reg. No: ..." meaning lives in the tooltip / aria-label,
+  // and a record with no number (or an admin placeholder) shows no pill.
+  const registrationValue = String(doctor.doctorRegistrationNo ?? "").trim();
+  const registrationNo =
+    registrationValue && !PLACEHOLDER_VALUE.test(registrationValue)
+      ? registrationValue
+      : "";
+  const registrationTitle = registrationNo
+    ? `${t("doctor.registrationNo", "Reg. No")}: ${registrationNo}`
+    : "";
 
-  const metaRows = [
-    {
-      key: "speciality",
-      icon: "fa-stethoscope",
-      text: specialityLabel,
-      title: specialityLabel,
-    },
+  // Speciality is the centred sub-heading under the name, not a fact row. It
+  // still gets an (invisible) slot when missing so every card keeps the same
+  // height and line rhythm.
+  const hasSpeciality = Boolean(specialityLabel) && !PLACEHOLDER_VALUE.test(specialityLabel);
+
+  const metaRowByKey = {};
+  [
     {
       key: "education",
       icon: "fa-graduation-cap",
@@ -143,22 +167,17 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
       title: experienceLabel,
     },
     {
-      key: "registration",
-      icon: "fa-id-card",
-      text: registrationLabel
-        ? `${t("doctor.registrationLabel", "Reg. No.")} ${registrationLabel}`
-        : "",
-      title: registrationLabel
-        ? `${t("doctor.registrationLabel", "Reg. No.")} ${registrationLabel}`
-        : "",
-    },
-    {
       key: "location",
-      icon: "fa-location-dot",
+      icon: "fa-map-marker-alt",
       text: locationLabel,
       title: locationLabel,
     },
-  ].filter((row) => row.text && !PLACEHOLDER_VALUE.test(row.text));
+  ].forEach((row) => {
+    if (row.text && !PLACEHOLDER_VALUE.test(row.text)) metaRowByKey[row.key] = row;
+  });
+  const metaRows = META_SLOT_ORDER.map(
+    (key) => metaRowByKey[key] || { key, isEmpty: true }
+  );
 
   // Availability is computed after mount: `new Date()` on the server would hydrate
   // a different pill than the browser renders at midnight.
@@ -181,7 +200,9 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
       ? `https://placehold.co/640x640/edf3e6/3b5f1d?text=${encodeURIComponent(
           doctorName.charAt(0)
         )}`
-      : doctor.profilePictureUrl;
+      : // Legacy records can still hold an http:// media URL; the site is HTTPS,
+        // so the scheme is upgraded on the way out (see utils/mediaUrl).
+        toHttpsUrl(doctor.profilePictureUrl);
   // A locally picked picture is a `blob:` URL (the Add Doctor preview), which the
   // Next image optimiser cannot fetch - those are served as-is.
   const isLocalPhoto = /^(blob|data):/.test(String(photoSrc));
@@ -217,7 +238,24 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
       className={styles["doctor-card"]}
       onClick={preview ? undefined : openProfile}
     >
-      <div className={styles["doctor-card-media"]}>
+      <div
+        className={
+          registrationNo
+            ? `${styles["doctor-card-media"]} ${styles["doctor-card-media--registered"]}`
+            : styles["doctor-card-media"]
+        }
+      >
+        {/* Mirror of the top-right status pill: the council registration number,
+            bare digits, tooltip carries "Reg. No: ...". */}
+        {registrationNo ? (
+          <span
+            className={styles["doctor-registration"]}
+            title={registrationTitle}
+            aria-label={registrationTitle}
+          >
+            {registrationNo}
+          </span>
+        ) : null}
         <span
           className={
             availableToday && !disabled
@@ -229,14 +267,14 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
           <i
             className={`fas ${
               disabled
-                ? "fa-circle-xmark"
+                ? "fa-times-circle"
                 : availableToday
-                ? "fa-circle-check"
+                ? "fa-check-circle"
                 : "fa-calendar-day"
             }`}
             aria-hidden="true"
           />
-          {availabilityText}
+          <span className={styles["doctor-status-text"]}>{availabilityText}</span>
         </span>
 
         <div className={styles["doctor-avatar"]}>
@@ -256,7 +294,11 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
 
       <div className={styles["doctor-card-body"]}>
         {preview ? (
-          <h2 className={styles["doctor-name"]}>{doctorName}</h2>
+          /* Same wrapper as the linked card so the preview reserves the exact
+             name slot (2 lines, bottom-aligned) as the public card. */
+          <div className={styles["doctor-name-link"]}>
+            <h2 className={styles["doctor-name"]}>{doctorName}</h2>
+          </div>
         ) : (
           <Link
             href="/doctor-info"
@@ -267,9 +309,27 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
           </Link>
         )}
 
-        {metaRows.length ? (
-          <ul className={styles["doctor-meta"]}>
-            {metaRows.map((row) => (
+        {hasSpeciality ? (
+          <p className={styles["doctor-speciality"]} title={specialityLabel}>
+            <i className="fas fa-stethoscope" aria-hidden="true" />
+            <span>{specialityLabel}</span>
+          </p>
+        ) : (
+          <p
+            className={`${styles["doctor-speciality"]} ${styles["doctor-speciality--empty"]}`}
+            aria-hidden="true"
+          />
+        )}
+
+        <ul className={styles["doctor-meta"]}>
+          {metaRows.map((row) =>
+            row.isEmpty ? (
+              <li
+                key={row.key}
+                className={`${styles["doctor-meta-row"]} ${styles["doctor-meta-row--empty"]}`}
+                aria-hidden="true"
+              />
+            ) : (
               <li
                 key={row.key}
                 className={styles["doctor-meta-row"]}
@@ -278,17 +338,23 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
                 <i className={`fas ${row.icon}`} aria-hidden="true" />
                 <span>{row.text}</span>
               </li>
-            ))}
-          </ul>
-        ) : null}
+            )
+          )}
+        </ul>
 
+        <p className={styles["doctor-fees-title"]}>
+          {t("doctor.feesTitle", "Consultation fees")}
+        </p>
         {feeRows.length ? (
-          <>
-            <p className={styles["doctor-fees-title"]}>
-              {t("doctor.feesTitle", "Consultation fees")}
-            </p>
-            <ul className={styles["doctor-fees"]}>
-              {feeRows.map((row) => (
+          <ul className={styles["doctor-fees"]}>
+            {feeSlots.map((row, index) =>
+              row.empty ? (
+                <li
+                  key={`fee-slot-${index}`}
+                  className={`${styles["doctor-fee-row"]} ${styles["doctor-fee-row--empty"]}`}
+                  aria-hidden="true"
+                />
+              ) : (
                 <li key={`${row.name}-${row.price}`} className={styles["doctor-fee-row"]}>
                   <span className={styles["doctor-fee-name"]}>
                     <i className={`fas ${row.icon}`} aria-hidden="true" />
@@ -317,9 +383,9 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
                       : `₹${row.price}`}
                   </span>
                 </li>
-              ))}
-            </ul>
-          </>
+              )
+            )}
+          </ul>
         ) : (
           <p className={styles["doctor-fees-empty"]}>
             {t("doctor.feeNotListed", "Fee details not listed")}

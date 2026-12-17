@@ -91,7 +91,7 @@ export const faqGroups = [
       {
         question: "How soon do I get my medical advice?",
         answer:
-          "The doctor shares digital medical advice at the end of your consultation, so you can download it immediately from your account or from the link we send you. You can then have it dispensed at a pharmacy of your choice.",
+          "The doctor shares digital medical advice at the end of your consultation, so you can download it immediately from your account or from the link we send you. Medicines are not part of the consultation - you can have the advice dispensed at a licensed pharmacy of your choice.",
       },
       {
         question: "Can I choose a specific doctor or speciality?",

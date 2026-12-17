@@ -27,6 +27,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { demo5ServiceHighlights } from "../../../data/services";
 import { resolveNavServiceIcon } from "../../../public/svgIcon/nav-service-icons";
+import { resolveDepartmentIcon } from "../../components/Common/departmentIcons";
 import { useGlobalData, mergeServiceLists, slugifyService } from "../../customUtils/useGlobalData";
 import { serviceDetailsPath, isComingSoonService, isConsultationService } from "../../customUtils/serviceLinks";
 import { PAGE_MENU_ITEMS } from "../navigationItems";
@@ -72,6 +73,18 @@ const Header1 = ({ scrollToContact }) => {
   // medical glyph (`currentColor`, so it follows the brand green).
   const NavServiceIcon = ({ label }) => {
     const Icon = resolveNavServiceIcon(label);
+    return (
+      <span className="nav-service-icon" aria-hidden="true">
+        <Icon />
+      </span>
+    );
+  };
+
+  // Speciality rows of the Our Doctors mega-menu: the exact glyph the
+  // /all-departments card prints (shared resolver in Common/departmentIcons),
+  // falling back to the stroke nav set for anything the table does not know.
+  const SpecialityIcon = ({ label }) => {
+    const Icon = resolveDepartmentIcon(label) || resolveNavServiceIcon(label);
     return (
       <span className="nav-service-icon" aria-hidden="true">
         <Icon />
@@ -126,7 +139,7 @@ const Header1 = ({ scrollToContact }) => {
       <li key={name} className="nav-service-item">
         <Link legacyBehavior href={href}>
           <a className="nav-service-link">
-            <NavServiceIcon label={name} />
+            <SpecialityIcon label={name} />
             <span className="nav-service-label">{name}</span>
           </a>
         </Link>

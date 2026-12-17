@@ -70,12 +70,16 @@ const Demo5Pricing3 = ({ initialPricing }) => {
 
   /**
    * What one row costs, cheapest first:
-   *   1. the panel has switched the type off          -> "Coming soon"
+   *   1. the panel has switched the type off          -> null (row is dropped)
    *   2. cheapest price a live doctor charges         -> "from ₹299"
    *   3. the panel's type default (no doctor priced)  -> "from ₹<default>"
-   *   4. nothing anywhere, or ₹0 everywhere           -> "Coming soon" / "Free"
+   *   4. nothing anywhere                             -> null (row is dropped)
    * "from" is literal: the price is a starting point, and a specific doctor in
    * the list can be more expensive than the cheapest one.
+   *
+   * `null` never reaches the screen. A "Coming Soon" cell sitting next to a live
+   * "Book Now" link advertises a mode nobody can buy, so an unpriced mode leaves
+   * the table entirely (see `pricedRows`).
    */
   const priceFor = (key) => {
     const type = typeByKey[key];
@@ -90,21 +94,23 @@ const Demo5Pricing3 = ({ initialPricing }) => {
     return null;
   };
 
+  // The rows that actually have a price right now. Everything the table prints -
+  // the body, the "from" anchor and its own visibility - is derived from this
+  // list, so a mode the panel has switched off (or that has no priced doctor and
+  // no panel default) is absent instead of being advertised as "Coming Soon".
+  const pricedRows = PRICING_ROWS.map((row) => ({
+    ...row,
+    amount: priceFor(row.key),
+  })).filter((row) => row.amount !== null);
+
   // The service's cheapest price overall - shown once beside the "Price" header
   // so the per-row "from" amounts are anchored to a concrete starting point.
-  const startingPrice = PRICING_ROWS.reduce((cheapest, row) => {
-    const amount = priceFor(row.key);
-    if (amount === null || amount <= 0) return cheapest;
-    return cheapest === null ? amount : Math.min(cheapest, amount);
+  const startingPrice = pricedRows.reduce((cheapest, row) => {
+    if (row.amount <= 0) return cheapest;
+    return cheapest === null ? row.amount : Math.min(cheapest, row.amount);
   }, null);
 
-  const renderPrice = (key) => {
-    const amount = priceFor(key);
-
-    if (amount === null) {
-      return <span className="text-muted">{t("common.comingSoon")}</span>;
-    }
-
+  const renderPrice = (amount) => {
     if (amount === 0) {
       return <span className="price-amount">{t("demo5.pricing.free")}</span>;
     }
@@ -115,6 +121,10 @@ const Demo5Pricing3 = ({ initialPricing }) => {
       </span>
     );
   };
+
+  // Nothing is bookable at a known price: the table (and its copy) would only
+  // mislead, so the whole block stays off the page until a fee exists.
+  if (!pricedRows.length) return null;
 
   return (
     <section id="pricing-3" className="wide-60 pricing-section division">
@@ -166,11 +176,11 @@ const Demo5Pricing3 = ({ initialPricing }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {PRICING_ROWS.map((row, index) => (
+                    {pricedRows.map((row, index) => (
                       <tr
                         key={row.key}
                         className={
-                          index === PRICING_ROWS.length - 1 ? "last-tr" : ""
+                          index === pricedRows.length - 1 ? "last-tr" : ""
                         }
                       >
                         <th scope="row">{index + 1}</th>
@@ -188,12 +198,21 @@ const Demo5Pricing3 = ({ initialPricing }) => {
                             </a>
                           </Link>
                         </td>
-                        <td>{renderPrice(row.key)}</td>
+                        <td>{renderPrice(row.amount)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              {/* What the amounts mean, and what the consultation is (and is
+                  not) - both stay right under the table so the price list can
+                  never read as an offer of medicines. */}
+              <p className="grey-color" style={{ fontSize: "1.4rem" }}>
+                {t("demo5.pricing.feeNote")}
+              </p>
+              <p className="grey-color" style={{ fontSize: "1.4rem" }}>
+                {t("demo5.pricing.legalNote")}
+              </p>
             </div>
           </div>
           {/* END PRICING TABLE */}

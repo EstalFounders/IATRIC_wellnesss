@@ -11,6 +11,7 @@ import {
   MdMedicalServices,
   MdOutlineQueryStats,
   MdUpdate,
+  MdWorkOutline,
 } from "react-icons/md";
 import { ImLab } from "react-icons/im";
 import { TbFileInvoice } from "react-icons/tb";
@@ -28,6 +29,11 @@ export const SidebarData = [
     title: "Add doctor",
     path: "/superAdmin/addDoctor",
     icon: <IoIcons.IoIosPaper />,
+  },
+  {
+    title: "All doctors",
+    path: "/superAdmin/allDoctors",
+    icon: <FaIcons.FaUserMd />,
   },
   {
     title: "Book consultation",
@@ -102,6 +108,11 @@ export const SidebarData = [
     title: "Customer query",
     path: "/superAdmin/customerQuery",
     icon: <MdOutlineQueryStats />,
+  },
+  {
+    title: "Join us applications",
+    path: "/superAdmin/joinUs",
+    icon: <MdWorkOutline />,
   },
   {
     title: "Invoice",

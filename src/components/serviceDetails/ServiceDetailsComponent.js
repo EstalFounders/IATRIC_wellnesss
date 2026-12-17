@@ -182,19 +182,15 @@ const serviceDetails = {
     ],
   },
   "medicine-delivery": {
-    seoTitle: "Medicine Delivery & HomeCare Equipment | HealthPath",
+    seoTitle: "HomeCare Equipment & Caregiving Supplies | HealthPath",
     seoDescription:
-      "Reliable medicine delivery, home care support, and medical equipment for patients and families. Fast & safe.",
+      "Home-care equipment and caregiving supplies for patients and families - wheelchairs, hospital beds, oxygen concentrators, support aids and hygiene kits.",
     // Announced as coming soon: the page explains what will be offered, but no
-    // booking CTA is offered yet.
+    // booking CTA is offered yet. It deliberately promises no medicines - the
+    // site does not sell or dispense them, so the old "prescription medicines at
+    // your doorstep" copy is gone.
     comingSoon: true,
     offline: [
-      {
-        name: "At Home",
-        iconKey: "medicine at home",
-        description:
-          "Prescription medicines delivered directly to your doorstep.",
-      },
       {
         name: "For Home Care",
         iconKey: "home care",
@@ -206,6 +202,12 @@ const serviceDetails = {
         iconKey: "equipment",
         description:
           "Wheelchairs, beds, oxygen concentrators, and more available for rent or purchase.",
+      },
+      {
+        name: "Set-up & Guidance",
+        iconKey: "support at home",
+        description:
+          "Delivery, installation and a walkthrough of every device with the family or caregiver.",
       },
     ],
   },
@@ -227,10 +229,10 @@ const serviceDetails = {
           "Ensure medical equipment accuracy with professional calibration services.",
       },
       {
-        name: "Bulk Medicine",
+        name: "Bulk Medical Consumables",
         iconKey: "bulk medicine",
         description:
-          "Affordable bulk medicine supplies for organizations or camps.",
+          "Bulk consumables such as gloves, masks, dressings and sanitisation supplies for camps and workplace health rooms.",
       },
       {
         name: "Health Camp",
@@ -328,10 +330,10 @@ const serviceDetails = {
           "Hands-on first aid, CPR, BLS, ERT and hygiene training with assessment and certification for EHS teams, wardens and floor marshals.",
       },
       {
-        name: "Equipment, Calibration & Bulk Medicine",
+        name: "Equipment, Calibration & Consumables",
         iconKey: "equipment calibrator",
         description:
-          "Supply, calibration and maintenance of OHC equipment, plus genuine bulk medicines and consumables delivered to every site.",
+          "Supply, calibration and maintenance of OHC equipment, plus bulk medical consumables for every site.",
       },
       {
         name: "Compliance, Audits & MIS",
@@ -674,10 +676,10 @@ const serviceDetails = {
           "Second opinion from a specialist on any abnormal finding, before you decide on tests, surgery or long-term treatment.",
       },
       {
-        name: "Medicines & Repeat Tests at Home",
+        name: "Medicine Guidance & Repeat Tests at Home",
         iconKey: "medicine at home",
         description:
-          "Prescribed medicines delivered home and repeat blood tests collected from the doorstep, in the cities we serve.",
+          "A clinician explains your prescribed medicines and how to take them, and repeat blood tests are collected from your doorstep in the cities we serve.",
       },
       {
         name: "Home Nursing & Doctor Visits",
@@ -828,10 +830,10 @@ const serviceDetails = {
           "Trained nurses for injections, IV drips, dressing, catheter and tube feeding - a single visit or 12/24-hour shifts.",
       },
       {
-        name: "Medicine Delivery at Home",
+        name: "Medicine Refill Support",
         iconKey: "medicine delivery",
         description:
-          "Prescription and over-the-counter medicines delivered to your door, with refill reminders and cold-chain handling where needed.",
+          "Help reading your prescription and coordinating refills from a licensed pharmacy of your choice. Medicines are dispensed by the pharmacy, not by HealthPath.",
       },
       {
         name: "Lab Sample Collection at Home",
