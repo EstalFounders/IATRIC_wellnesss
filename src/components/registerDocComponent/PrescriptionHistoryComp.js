@@ -71,6 +71,9 @@ const SOURCE_HINT = {
     "Added by you in the panel - no website booking exists for this patient.",
 };
 
+const firstMedicineGeneric = (...values) =>
+  values.map((value) => String(value || "").trim()).find(Boolean) || "";
+
 const formatDate = (value) => {
   if (!value) return "—";
   const date = new Date(value);
@@ -138,7 +141,12 @@ const buildGeneratorData = (record, doctor) => {
       : (Array.isArray(record?.medicines) ? record.medicines : []).map(
           (medicine) => ({
             medicineName: medicine.medicineName || "",
-            medicineGeneric: medicine.notes || "",
+            medicineGeneric: firstMedicineGeneric(
+              medicine.medicineGeneric,
+              medicine.salt,
+              medicine.short_composition1,
+              medicine.notes,
+            ),
             dosage: medicine.dosage === "NA" ? "" : medicine.dosage || "",
             unit: "",
             frequency: "",
@@ -714,4 +722,3 @@ const PrescriptionHistoryComp = () => {
 };
 
 export default PrescriptionHistoryComp;
-
