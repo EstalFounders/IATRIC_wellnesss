@@ -1,16 +1,12 @@
 import Image from "next/image";
 import Link from "next/link";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useSelector } from "react-redux";
 
 import { imageBlurDataUrl } from "../../constant";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { parseEducationTraining } from "../../customUtils/educationTraining";
-import {
-  documentKind,
-  isPdfUrl,
-  isPreviewableImageUrl,
-} from "../../customUtils/imageUpload";
+import { isPreviewableImageUrl } from "../../customUtils/imageUpload";
 import { parseLanguages } from "../../customUtils/languages";
 import {
   parseTotalYearsOfExperience,
@@ -67,27 +63,12 @@ const Doctor1Details = ({ initialDoctor = null }) => {
   // A stored object can still be a document (legacy records uploaded before the
   // API refused them) or fail to load, so the <img> needs a fallback.
   const [photoFailed, setPhotoFailed] = useState(false);
-  const [brokenCertificates, setBrokenCertificates] = useState([]);
-  // `{ url, index }` while a certificate is enlarged, `null` at rest. Kept in
-  // component state so Esc / a backdrop click can close it.
-  const [lightbox, setLightbox] = useState(null);
-  const closeLightbox = useCallback(() => setLightbox(null), []);
-
-  useEffect(() => {
-    if (!lightbox) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === "Escape") closeLightbox();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [lightbox, closeLightbox]);
 
   const {
     name,
     overview,
     educationTraining,
     workExperience,
-    diplomasCertificatesUrls,
     language,
     workDays,
     doctorRegistrationNo,
@@ -124,10 +105,6 @@ const Doctor1Details = ({ initialDoctor = null }) => {
   const bookingHref = `/appointment?doctorId=${doctorInfo._id || ""}`;
   const slotsHref = `/timetable?doctorId=${doctorInfo._id || ""}`;
   const availableToday = isDoctorAvailableOn(doctorInfo, new Date());
-
-  const certificates = Array.isArray(diplomasCertificatesUrls)
-    ? diplomasCertificatesUrls.filter(Boolean)
-    : [];
 
   // Compact "At a glance" cards - only the facts that exist, so the section
   // disappears instead of printing "Not provided".
@@ -414,99 +391,10 @@ const Doctor1Details = ({ initialDoctor = null }) => {
                 </DetailSection>
               ) : null}
 
-              {certificates.length ? (
-                <DetailSection
-                  icon="fa-certificate"
-                  title={t(
-                    "doctorInfo.certificates",
-                    "Diplomas & Certificates"
-                  )}
-                >
-                  <div className={styles.certGrid}>
-                    {certificates.map((url, index) => {
-                      const isImage =
-                        documentKind(url) === "image" &&
-                        !brokenCertificates.includes(index);
-                      const certificateName = `${t(
-                        "doctorInfo.certificate",
-                        "Certificate"
-                      )} ${index + 1}`;
-
-                      // A PDF (or a document that failed to load) opens in a new
-                      // tab; only real images get the lightbox.
-                      if (!isImage) {
-                        return (
-                          <a
-                            key={`${url}-${index}`}
-                            href={url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className={styles.docCard}
-                          >
-                            <i
-                              className={`fas ${
-                                isPdfUrl(url)
-                                  ? "fa-file-pdf"
-                                  : "fa-file-alt"
-                              }`}
-                              aria-hidden="true"
-                            />
-                            <span className={styles.docTitle}>
-                              {certificateName}
-                            </span>
-                            <small>
-                              {isPdfUrl(url)
-                                ? t("doctorInfo.pdfDocument", "PDF document")
-                                : t("doctorInfo.document", "Document")}{" "}
-                              · {t("doctorInfo.opensNewTab", "opens in a new tab")}
-                            </small>
-                          </a>
-                        );
-                      }
-
-                      return (
-                        <button
-                          type="button"
-                          key={`${url}-${index}`}
-                          className={styles.certButton}
-                          onClick={() => setLightbox({ url, index })}
-                          aria-label={`${t(
-                            "doctorInfo.enlarge",
-                            "Enlarge"
-                          )} ${certificateName}`}
-                        >
-                          <Image
-                            placeholder="blur"
-                            blurDataURL={imageBlurDataUrl}
-                            width={400}
-                            height={300}
-                            sizes="(max-width: 575px) 45vw, 240px"
-                            className={styles.certImage}
-                            src={url}
-                            alt={certificateName}
-                            onError={() =>
-                              setBrokenCertificates((previous) =>
-                                previous.includes(index)
-                                  ? previous
-                                  : [...previous, index]
-                              )
-                            }
-                          />
-                          <span className={styles.zoomBadge} aria-hidden="true">
-                            <i className="fas fa-search-plus" />
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </DetailSection>
-              ) : null}
-
               {!overview &&
               !glanceRows.length &&
               !education.length &&
-              !experience.length &&
-              !certificates.length ? (
+              !experience.length ? (
                 <DetailSection
                   icon="fa-info-circle"
                   title={t("doctorInfo.glanceTitle", "At a glance")}
@@ -543,41 +431,6 @@ const Doctor1Details = ({ initialDoctor = null }) => {
           {t("doctorInfo.bookCtaShort", "Book appointment")}
         </Link>
       </div>
-
-      {lightbox ? (
-        <div
-          className={styles.lightbox}
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${t("doctorInfo.certificate", "Certificate")} ${
-            lightbox.index + 1
-          }`}
-          onClick={closeLightbox}
-        >
-          <button
-            type="button"
-            className={styles.lightboxClose}
-            onClick={closeLightbox}
-            aria-label={t("doctorInfo.close", "Close")}
-          >
-            <i className="fas fa-times" aria-hidden="true" />
-          </button>
-          <figure
-            className={styles.lightboxFrame}
-            onClick={(event) => event.stopPropagation()}
-          >
-            <Image
-              src={lightbox.url}
-              alt={`${t("doctorInfo.certificate", "Certificate")} ${
-                lightbox.index + 1
-              }`}
-              fill
-              sizes="94vw"
-              className={styles.lightboxImage}
-            />
-          </figure>
-        </div>
-      ) : null}
     </div>
   );
 };
