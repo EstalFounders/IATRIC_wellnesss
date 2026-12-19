@@ -1980,14 +1980,14 @@ const PrescriptionComp = () => {
                 {/* contentEditable, so a <label> can't point at it (same as above). */}
                 <span className={styles.label}>{NOTES}</span>
                 <span className={styles.counter}>
-                  {(updatedFormDetails.notes || "").length}/200
+                  {(updatedFormDetails.notes || "").length}/500
                 </span>
               </div>
               <RichTextEditor
                 id="notes"
                 value={updatedFormDetails.notesHtml || ""}
                 onChange={handleNotesChange}
-                maxLength={200}
+                maxLength={500}
                 placeholder="Anything else to remember (optional)"
               />
             </div>

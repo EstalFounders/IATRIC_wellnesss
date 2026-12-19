@@ -74,6 +74,12 @@ const UNIT_BY_MEDICINE_TYPE = {
 const suggestedUnitForMedicine = (medicine) =>
   UNIT_BY_MEDICINE_TYPE[String(medicine?.type || "").trim().toLowerCase()] || "";
 
+const genericNameForMedicine = (medicine) => {
+  const salt = String(medicine?.salt || "").trim();
+  if (salt) return salt;
+  return String(medicine?.short_composition1 || "").trim();
+};
+
 // Server side cap for the autocomplete payload. Without it a one-letter search
 // matched the whole catalogue (~6 MB) and the aborted request surfaced here as
 // "Failed to fetch medicines".
@@ -229,8 +235,9 @@ const MedicineForm = ({ onChange, initialValues, autoFocus }) => {
   };
 
   const handleMedicineSelect = (medicine) => {
+    const genericName = genericNameForMedicine(medicine);
     setMedicineName(medicine.name);
-    setMedicineGeneric(medicine.salt);
+    setMedicineGeneric(genericName);
     setShowDropdown(false);
     setMedicinesInfo([]);
 
@@ -243,7 +250,7 @@ const MedicineForm = ({ onChange, initialValues, autoFocus }) => {
     // on the next render.
     emitEvent({
       medicineName: medicine.name,
-      medicineGeneric: medicine.salt,
+      medicineGeneric: genericName,
       ...(suggestedUnit ? { unit: suggestedUnit } : {}),
     });
   };
@@ -371,7 +378,7 @@ const MedicineForm = ({ onChange, initialValues, autoFocus }) => {
                       >
                         <strong>{medicine.name}</strong>
                         <br />
-                        <small>{medicine.salt}</small>
+                        <small>{genericNameForMedicine(medicine)}</small>
                       </div>
                     ))}
                   </div>
