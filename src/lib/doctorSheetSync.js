@@ -8,17 +8,19 @@
 //
 // What it does
 //   1. loads the tab and reads its header row, so columns are found by their
-//      *names* ("Specilization", "Qualifications / degree", "Profile Picture
-//      URL", ...) instead of fixed indexes;
+//      *names* ("serviceOffered", "education", "profile pic", ...) instead of
+//      fixed indexes;
 //   2. reads the names already in the sheet, the doctors in `doctors` and the
 //      nursing staff in `staffs`;
 //   3. appends one row for every record whose name is NOT in the sheet.
 //
-// Nursing staff reuse the same columns: B = `jobTitle`, C = `education`,
-// D = `profilePictureUrl` (the mapping `scripts/syncDoctorDetailsSheet.js` uses).
+// Nursing staff reuse the same columns: A = `name`, B = `jobTitle`,
+// C = `education`, D = `profilePictureUrl` (the mapping
+// `scripts/syncDoctorDetailsSheet.js` uses).
 //
-// What it never does: update, reorder or delete an existing row, touch column C
-// (header-less, unused), invent a missing column, or write when `apply` is false.
+// What it never does: update, reorder or delete an existing row, touch a column
+// it cannot map to a header, invent a missing column, or write when `apply` is
+// false.
 //
 // Matching is on a normalised name (`nameKey`), exactly like
 // `scripts/syncDoctorDetailsSheet.js`, so "Dr.Ashima Narula " and
@@ -177,7 +179,13 @@ export function staffSheetPayload(staff) {
 const COLUMN_DEFS = [
   // `endsWith("name")` matches "Name" and "Doctor Name".
   ["name", (header) => header === "name" || header.endsWith("name")],
-  ["speciality", (header) => header.includes("spec")],
+  [
+    "speciality",
+    (header) =>
+      header.includes("spec") ||
+      header.includes("service") ||
+      header.includes("offered"),
+  ],
   [
     "qualifications",
     (header) =>
@@ -190,7 +198,8 @@ const COLUMN_DEFS = [
     (header) =>
       header.includes("picture") ||
       header.includes("photo") ||
-      header.includes("image"),
+      header.includes("image") ||
+      header.includes("pic"),
   ],
 ];
 

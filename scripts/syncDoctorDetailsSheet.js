@@ -5,14 +5,14 @@
  *
  * Spreadsheet: 10stn51J9AnTj0BK3sbRIcAwZaEX4lJhmUKBVsV_55xM
  * Tab:         "Doctor Details" (gid 0)
- * Layout:      A Name | B Specilization | C (unused) | D Qualifications / degree | E Profile Picture URL
+ * Layout:      A name | B serviceOffered | C education | D profile pic
  *
  * Rules:
  *   - rows are matched by a normalised name (lowercase, no "Dr."/"Dt.", no
  *     punctuation), so "Dr.Ashima Narula " and "Dr Ashima Narula" are the same
  *     person;
- *   - only columns B, D and E are written - the name in column A and the unused
- *     column C are never touched, and row order is preserved;
+ *   - only columns B, C and D are written - the name in column A is never
+ *     touched, and row order is preserved;
  *   - a row whose name has no matching doctor/staff document is reported as
  *     "KEEP (no DB match)" and left exactly as it is (e.g. doctors listed in the
  *     sheet but not registered in the app yet);
@@ -39,10 +39,9 @@ const SHEET_TITLE = "Doctor Details";
 // Column indexes inside a row (0-based).
 const COL_NAME = 0;
 const COL_SPECIALITY = 1;
-// Column 2 is an unused, header-less column: never written.
-const COL_QUALIFICATIONS = 3;
-const COL_PHOTO = 4;
-const COLUMN_COUNT = 5;
+const COL_QUALIFICATIONS = 2;
+const COL_PHOTO = 3;
+const COLUMN_COUNT = 4;
 
 const USAGE = `Usage: node scripts/syncDoctorDetailsSheet.js [options]
 
@@ -385,7 +384,6 @@ async function main() {
     await sheet.addRow([
       payload.name,
       payload.speciality,
-      "", // column C is unused
       payload.qualifications,
       payload.photo,
     ]);
