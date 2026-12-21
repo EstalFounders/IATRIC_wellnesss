@@ -10,10 +10,8 @@ import { sendWhatsAppWithRetry } from "../../../pages/api/lib/communication";
 import { WHATSAPP_INVOICE_TEMPLATE } from "../../../pages/api/utils/constants";
 import { formatPhoneNumber } from "../../../pages/api/utils/commonmethod";
 import Appointment from "../../models/appointmentSchema";
-import { getConfiguredAppUrl } from "../appOrigin";
+import { pickPublicOrigin } from "../appOrigin";
 import { INVOICE_WHATSAPP_STATUS } from "../../constants/invoice";
-
-const FALLBACK_ORIGIN = "http://localhost:3000";
 
 /** The appointment the feedback link points at, or "" when there is none. */
 const resolveFeedbackAppointmentId = async (invoice, appointmentId) => {
@@ -81,10 +79,9 @@ export const sendInvoiceWhatsApp = async (
     return { sent: false, attempts: 0, reason: "missing_appointment" };
   }
 
-  const base = String(origin || getConfiguredAppUrl() || FALLBACK_ORIGIN).replace(
-    /\/+$/,
-    "",
-  );
+  // The feedback link goes to the patient's phone too, so a loopback origin
+  // (dev baseUrl, cron on localhost:3000) is skipped for the configured one.
+  const base = pickPublicOrigin(origin);
   const feedbackUrl = `${base}/feedback?bookingId=${feedbackAppointmentId}`;
 
   try {

@@ -55,17 +55,10 @@ import {
   sendInvoiceWhatsApp,
 } from "../../../src/lib/invoice/deliver";
 import { formatPhoneNumber } from "../utils/commonmethod";
+import { resolvePublicOrigin } from "../../../src/lib/appOrigin";
 
-/** Origin of the current request - used to build the patient invoice link. */
-const requestOrigin = (req) => {
-  const proto = String(req.headers["x-forwarded-proto"] || "https")
-    .split(",")[0]
-    .trim();
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "")
-    .split(",")[0]
-    .trim();
-  return host ? `${proto}://${host}` : "http://localhost:3000";
-};
+/** Origin the patient invoice link is built with - never a loopback host. */
+const requestOrigin = (req) => resolvePublicOrigin(req);
 
 /** Status of an invoice: cancelled > pending > completed, from its services. */
 const deriveStatus = (services) => {
@@ -140,9 +133,11 @@ const badRequest = (res, message, extra = {}) =>
 
 
 /**
- * GET ?unbilled=1 - every completed service that has no invoice yet, grouped by
- * mobile exactly the way the cron groups them. Feeds the "+ Create Invoice"
- * modal so an admin bills the same lines the nightly job would.
+ * GET ?unbilled=1 - every completed, paid service that has no invoice yet,
+ * grouped by mobile exactly the way the cron groups them. Feeds the
+ * "+ Create Invoice" modal so an admin bills the same lines the nightly job
+ * would (consultations additionally need a PAID payment, see
+ * `keepPaidAppointments` in src/lib/invoice/billing.js).
  */
 async function handleUnbilled(res) {
   const billables = await collectBillableServices();
