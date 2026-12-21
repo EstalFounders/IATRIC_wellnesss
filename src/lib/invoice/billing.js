@@ -18,15 +18,20 @@
 import mongoose from "mongoose";
 import Appointment from "../../models/appointmentSchema";
 import BookLabTest from "../../models/bookLabTestSchema";
+import Payment from "../../models/paymentSchema";
 import ServiceOffered from "../../models/serviceOffered";
 import "../../models/doctorModel"; // registers the "Doctor" model used by populate()
 import Invoice from "../../models/invoice";
-import { appointment_status } from "../../constant";
+import { appointment_status, payment_status } from "../../constant";
 import {
   INVOICE_SOURCE,
   INVOICE_STATUS,
   INVOICE_WHATSAPP_STATUS,
 } from "../../constants/invoice";
+import {
+  getConfiguredPublicOrigin,
+  pickPublicOrigin,
+} from "../appOrigin";
 import { applyWhatsAppResult, sendInvoiceWhatsApp } from "./deliver";
 
 /** "no invoice yet" for both source collections (legacy rows may lack the key). */
@@ -34,19 +39,64 @@ const UNBILLED_FILTER = {
   $or: [{ invoiceId: "" }, { invoiceId: null }, { invoiceId: { $exists: false } }],
 };
 
+/**
+ * Keep only the appointments whose payment actually succeeded. A PAID Payment
+ * row can point at the appointment from either side - `appointment.paymentId`
+ * is the Payment `_id`, and `payment.appointmentId` is the appointment `_id` -
+ * so a match on either link counts as paid.
+ */
+export const keepPaidAppointments = (appointments, paidPayments) => {
+  const paidPaymentIds = new Set(paidPayments.map((row) => String(row._id)));
+  const paidAppointmentIds = new Set(
+    paidPayments.map((row) => String(row.appointmentId))
+  );
+
+  return appointments.filter(
+    (doc) =>
+      paidAppointmentIds.has(String(doc._id)) ||
+      (doc.paymentId && paidPaymentIds.has(String(doc.paymentId)))
+  );
+};
+
 /** Collect columns, per source collection. */
 export const BILLABLE_SOURCES = [
   {
     key: "appointment",
     serviceType: "Consultation",
-    // Only completed consultations that were never billed.
-    fetch: () =>
-      Appointment.find({
+    // Only completed consultations that were never billed *and* were actually
+    // paid. The appointment itself stores no payment status - it carries
+    // `paymentId` (the Payment `_id`) and the Payment row carries
+    // `appointmentId`, so a paid Payment on either link marks the booking as
+    // billable. A completed-but-unpaid booking is never invoiced.
+    fetch: async () => {
+      const appointments = await Appointment.find({
         ...UNBILLED_FILTER,
         status: new RegExp(`^${appointment_status.completed}$`, "i"),
       })
         .populate("doctorId", "name")
-        .lean(),
+        .lean();
+      if (!appointments.length) return appointments;
+
+      const validId = (value) => mongoose.Types.ObjectId.isValid(value);
+      const paymentIds = appointments
+        .map((doc) => doc.paymentId)
+        .filter((value) => value && validId(value));
+      const appointmentIds = appointments
+        .map((doc) => doc._id)
+        .filter((value) => validId(value));
+
+      const paid = await Payment.find({
+        status: payment_status.PAID,
+        $or: [
+          { _id: { $in: paymentIds } },
+          { appointmentId: { $in: appointmentIds } },
+        ],
+      })
+        .select("_id appointmentId")
+        .lean();
+
+      return keepPaidAppointments(appointments, paid);
+    },
     toBillable: (doc) => {
       const listPrice = Number(doc.consultationprice) || 0;
       // Cashfree offers: `amountAfterOffer` is what actually arrived.
@@ -353,19 +403,12 @@ export const createInvoicesFromBillables = async ({
 
 /**
  * Public origin used for the patient invoice link (no host is hardcoded).
- * Same env precedence as the auth flows: explicit app URL, then NEXTAUTH_URL,
- * then the deployment URL from src/constant.js.
+ * The env precedence lives in one place: `getConfiguredAppUrl()` in
+ * src/lib/appOrigin.js, which also adds the dev-only localhost fallback and
+ * refuses to return a loopback URL in production.
  */
-export const resolveAppOrigin = () => {
-  const raw =
-    process.env.NEXT_PUBLIC_APP_URL ||
-    process.env.NEXTAUTH_URL ||
-    process.env.NEXT_PUBLIC_DEVELOPMENT_PRODUCTION_URL ||
-    "";
-  const value = String(raw).trim().replace(/\/+$/, "");
-  if (!value) return "http://localhost:3000";
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
-};
+export const resolveAppOrigin = () =>
+  getConfiguredPublicOrigin({ context: "invoice link" });
 
 /**
  * The midnight job: create the bills, then WhatsApp each one.
@@ -378,8 +421,13 @@ export const resolveAppOrigin = () => {
  */
 export const runInvoiceGeneration = async ({ apply = true, baseUrl } = {}) => {
   const report = await createInvoicesFromBillables({ apply });
+  // A loopback `baseUrl` (the cron posts to http://localhost:3000) is ignored:
+  // the patient link must be reachable from outside this machine. Resolved
+  // before the dry-run exit so `?dryRun=1` reports the same origin it would store.
+  const origin = pickPublicOrigin(baseUrl);
 
   const summary = {
+    origin,
     billables: report.billables,
     drafts: report.drafts,
     created: report.created.map((invoice) => ({
@@ -397,8 +445,6 @@ export const runInvoiceGeneration = async ({ apply = true, baseUrl } = {}) => {
   };
 
   if (!apply) return summary;
-
-  const origin = String(baseUrl || resolveAppOrigin()).replace(/\/+$/, "");
 
   for (const created of report.created) {
     const invoice = await Invoice.findById(created._id);

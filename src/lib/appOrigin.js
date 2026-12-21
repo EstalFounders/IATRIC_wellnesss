@@ -79,6 +79,68 @@ export const isLocalhostUrl = (value = "") => {
   }
 };
 
+/** Loopback origin - local development only, never a link a patient receives. */
+const DEV_FALLBACK_ORIGIN = "http://localhost:3000";
+
+let loggedMissingPublicOrigin = false;
+
+/**
+ * Last resort when neither a usable request origin nor the environment names a
+ * public URL: localhost in development, "" + one error log in production (a
+ * loopback link must never be handed to a patient).
+ */
+const fallbackOrigin = (context) => {
+  if (process.env.NODE_ENV !== "production") return DEV_FALLBACK_ORIGIN;
+  if (!loggedMissingPublicOrigin) {
+    loggedMissingPublicOrigin = true;
+    console.error(
+      `[origin] no public app URL configured (NEXT_PUBLIC_APP_URL / NEXT_PUBLIC_SITE_URL) - ${context} cannot be built`,
+    );
+  }
+  return "";
+};
+
+/** Configured app URL as an origin (a bare hostname gets https://). */
+const configuredOrigin = () => {
+  const raw = getConfiguredAppUrl();
+  if (!raw) return "";
+  return asOrigin(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+};
+
+/**
+ * Public origin from configuration only - for helpers that run without a
+ * request (cron, invoice page logo, feedback link).
+ */
+export const getConfiguredPublicOrigin = ({ context = "public link" } = {}) => {
+  const configured = configuredOrigin();
+  if (configured && !isLocalhostUrl(configured)) return configured;
+  return fallbackOrigin(context);
+};
+
+/**
+ * First candidate that is a real public origin, else the configured one.
+ * Loopback values are skipped, so a dev `baseUrl` or the cron calling
+ * http://localhost:3000 can never leak into a patient link.
+ */
+export const pickPublicOrigin = (...candidates) => {
+  for (const candidate of candidates) {
+    const origin = asOrigin(candidate);
+    if (origin && !isLocalhostUrl(origin)) return origin;
+  }
+  return getConfiguredPublicOrigin();
+};
+
+/**
+ * Public origin an incoming request should build patient links with.
+ *
+ * Request headers alone are NOT trusted: the midnight cron posts to
+ * http://localhost:3000 (src/cron/scheduler.js) and Next reports
+ * `x-forwarded-proto: http` for it, so a loopback/empty request origin falls
+ * back to the configured public app URL.
+ */
+export const resolvePublicOrigin = (req) =>
+  pickPublicOrigin(getRequestOrigin(req));
+
 /** True when two URLs share the same host (scheme/port-agnostic comparison base). */
 const hasSameHost = (a, b) => {
   try {

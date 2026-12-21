@@ -12,6 +12,7 @@ import {
 import { logErrorToGoogleSheet } from "./helper";
 import { syncDoctorDetailsSheet } from "../../src/lib/doctorSheetSync";
 import { runInvoiceGeneration } from "../../src/lib/invoice/billing";
+import { resolvePublicOrigin } from "../../src/lib/appOrigin";
 
 
 // --- sub-handlers ---
@@ -334,19 +335,15 @@ async function generateInvoices(req, res) {
     String(req.query?.dryRun || "").toLowerCase()
   );
 
-  // Prefer the origin of this request so the patient link is never localhost.
-  const proto = String(req.headers["x-forwarded-proto"] || "https")
-    .split(",")[0]
-    .trim();
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "")
-    .split(",")[0]
-    .trim();
+  // Prefer the origin of this request, but never a loopback one: the cron calls
+  // this route on http://localhost:3000 (see resolvePublicOrigin).
+  const baseUrl = resolvePublicOrigin(req);
 
   try {
     await dbConnect();
     const report = await runInvoiceGeneration({
       apply: !dryRun,
-      baseUrl: host ? `${proto}://${host}` : undefined,
+      baseUrl,
     });
 
     console.log(
