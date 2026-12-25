@@ -8,7 +8,7 @@
 // presentation changed into a page (section cards, a live stamp preview and a
 // sticky action bar). The field `name`s are unchanged, so the diff/PUT payloads
 // are identical to the ones the popup produced.
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Form, Row, Col } from "react-bootstrap";
 import {
   FaCalendarCheck,
@@ -56,6 +56,17 @@ import { useDoctorStatus } from "./lib/doctorStatus";
 import { validateBankDetails } from "../../../customUtils/bankDetails";
 import styles from "./DoctorProfileForm.module.css";
 
+// The banking fields the edit form renders, in render order. panCardUrl is the
+// stored PAN-card file and is never typed.
+const BANK_INPUT_FIELDS = [
+  ["panNumber", "PAN number", "ABCDE1234F"],
+  ["accountHolderName", "Account holder name", "Name as on bank account"],
+  ["accountNumber", "Account number", "9 to 18 digits"],
+  ["ifscCode", "IFSC code", "HDFC0001234"],
+  ["bankName", "Bank name", "Bank name"],
+  ["branchName", "Branch", "Branch name"],
+];
+
 const DoctorProfileForm = ({
   doctor,
   origin,
@@ -67,6 +78,9 @@ const DoctorProfileForm = ({
   saveLabel = "Save changes",
   cancelLabel = "Cancel",
   bankDetails = null,
+  // True only when the authenticated GET confirmed a stored record: with none,
+  // nothing is saved unless the admin types a bank value.
+  bankRecordFound = false,
   bankLoading = false,
   bankError = "",
   onOpenBankDetails,
@@ -106,10 +120,16 @@ const DoctorProfileForm = ({
   const [bankValidationErrors, setBankValidationErrors] = useState({});
   const [showSensitiveBankDetails, setShowSensitiveBankDetails] = useState(false);
 
+  // The stored record arrives from the authenticated GET in the page (doctor
+  // panel after View my banking details, super admin as soon as the doctor is
+  // known). Hydrate the editable copy once per fetched object, so a later
+  // re-render with the same object - or the admin typing - survives.
+  const hydratedBankRef = useRef(null);
   useEffect(() => {
-    if (origin !== userTypeConstant.doctor || !bankDetails) return;
+    if (!bankDetails || bankDetails === hydratedBankRef.current) return;
+    hydratedBankRef.current = bankDetails;
     setEditedBankDetails((current) => ({ ...current, ...bankDetails }));
-  }, [bankDetails, origin]);
+  }, [bankDetails]);
   // The stored picture is shown as an inline thumbnail; only an image can go into
   // an <img>, so a PDF (or an unrecognisable extension) is listed by file name.
   const [profilePicturePreview, setProfilePicturePreview] = useState(
@@ -449,23 +469,33 @@ const DoctorProfileForm = ({
       window.alert("Please enter a valid mobile number");
       return;
     }
+    let bankPayload = null;
     if (origin !== userTypeConstant.doctor) {
-      const errors = validateBankDetails({
-        panNumber: editedBankDetails.panNumber,
-        accountHolderName: editedBankDetails.accountHolderName,
-        accountNumber: editedBankDetails.accountNumber,
-        ifscCode: editedBankDetails.ifscCode,
-      });
-      setBankValidationErrors(errors);
       if (bankLoading || !bankDetails) {
         window.alert(bankError || "Banking details are still loading. Please try again.");
         return;
       }
+      // A stored record is always saved back. With no record only the values the
+      // admin typed count, so an untouched blank shape never creates one.
+      const hasBankInput = BANK_INPUT_FIELDS.some(([field]) =>
+        String(editedBankDetails[field] || "").trim()
+      );
+      const shouldSaveBank = bankRecordFound || hasBankInput;
+      const errors = shouldSaveBank
+        ? validateBankDetails({
+            panNumber: editedBankDetails.panNumber,
+            accountHolderName: editedBankDetails.accountHolderName,
+            accountNumber: editedBankDetails.accountNumber,
+            ifscCode: editedBankDetails.ifscCode,
+          })
+        : {};
+      setBankValidationErrors(errors);
       if (Object.keys(errors).length > 0) return;
+      if (shouldSaveBank) bankPayload = editedBankDetails;
     }
     onSave?.({
       ...editedDoctor,
-      ...(origin !== userTypeConstant.doctor ? { bankDetails: editedBankDetails } : {}),
+      ...(bankPayload ? { bankDetails: bankPayload } : {}),
     });
   };
 
@@ -1061,20 +1091,16 @@ const DoctorProfileForm = ({
                 {bankLoading ? <p className={styles.hint}>Loading banking details...</p> : null}
                 {bankError ? <p role="alert" className={styles.hint}>{bankError}</p> : null}
                 <Row>
-                  {[
-                    ["panNumber", "PAN number", "ABCDE1234F"],
-                    ["accountHolderName", "Account holder name", "Name as on bank account"],
-                    ["accountNumber", "Account number", "9 to 18 digits"],
-                    ["ifscCode", "IFSC code", "HDFC0001234"],
-                    ["bankName", "Bank name", "Bank name"],
-                    ["branchName", "Branch", "Branch name"],
-                  ].map(([field, label, placeholder]) => (
+                  {BANK_INPUT_FIELDS.map(([field, label, placeholder]) => (
                     <Col md={6} key={field}>
                       <Form.Group className="mb-3">
                         <Form.Label className={styles.label}>{label}</Form.Label>
                         <Form.Control
                           type="text"
                           autoComplete="off"
+                          // Nothing can be typed before the authenticated GET
+                          // answered, so the fetched values are never overwritten.
+                          disabled={bankLoading || !bankDetails}
                           value={editedBankDetails[field] || ""}
                           placeholder={placeholder}
                           onChange={(event) => {

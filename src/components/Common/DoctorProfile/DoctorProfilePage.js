@@ -42,6 +42,7 @@ const DoctorProfilePage = ({ origin }) => {
   const [bankLoading, setBankLoading] = useState(false);
   const [bankError, setBankError] = useState("");
   const [bankReady, setBankReady] = useState(false);
+  const [bankFound, setBankFound] = useState(false);
   const [showBankDetails, setShowBankDetails] = useState(false);
 
   // Doctor panel: the logged-in doctor, exactly like the header / popup did.
@@ -90,6 +91,7 @@ const DoctorProfilePage = ({ origin }) => {
     const controller = new AbortController();
     setBankLoading(true);
     setBankReady(false);
+    setBankFound(false);
     setBankError("");
     fetch(`/api/doctorBankDetails?doctorId=${encodeURIComponent(doctor._id)}`, {
       signal: controller.signal,
@@ -100,14 +102,19 @@ const DoctorProfilePage = ({ origin }) => {
         return data;
       })
       .then((data) => {
+        // found: false keeps the confirmed empty shape: the form starts from blank
+        // fields and saves them only when the admin types a value.
         setBankDetails(data.found ? data.details : {});
+        setBankFound(Boolean(data.found));
         setBankReady(true);
       })
       .catch((error) => {
         if (error.name !== "AbortError") {
+          // A failed GET is not a no-record answer: nothing is hydrated and the
+          // form blocks the save instead of overwriting stored values with blanks.
           setBankError(error.message);
-          setBankDetails({});
-          setBankReady(true);
+          setBankDetails(null);
+          setBankReady(false);
         }
       })
       .finally(() => {
@@ -201,6 +208,7 @@ const DoctorProfilePage = ({ origin }) => {
       uploadStatus={uploadStatus}
       banner={banner}
       bankDetails={bankDetails}
+      bankRecordFound={bankFound}
       bankLoading={bankLoading}
       bankError={bankError}
       onOpenBankDetails={() => setShowBankDetails(true)}
