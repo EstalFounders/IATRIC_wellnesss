@@ -20,7 +20,7 @@ export async function getServerSideProps({ query, res }) {
   if (doctorId && mongoose.Types.ObjectId.isValid(doctorId)) {
     try {
       await dbConnect();
-      doctorData = await Doctor.findOne({ _id: doctorId, isActive: true })
+      doctorData = await Doctor.findOne({ _id: doctorId })
         .select("name expertise serviceOffered doctorRegistrationNo language workDays weeklyAvailability overview workExperience totalyearofexperience consultationType location educationTraining profilePictureUrl diplomasCertificatesUrls isActive")
         .lean();
     } catch (error) {

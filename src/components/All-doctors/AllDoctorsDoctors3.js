@@ -21,9 +21,9 @@ const AllDoctorsDoctors3 = () => {
   const { specialityNames } = useGlobalData();
   const { t } = useLanguage();
 
-  // Only doctors still marked active belong on the public listing.
+  // Keep inactive doctors visible; DoctorCard disables booking for them.
   const visibleDoctors = useMemo(
-    () => doctors.filter((doctor) => doctor && doctor.isActive !== false),
+    () => doctors.filter(Boolean),
     [doctors]
   );
 

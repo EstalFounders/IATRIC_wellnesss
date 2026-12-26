@@ -1,5 +1,6 @@
 // pages/api/slots/[doctorId].js
 import Slot from "../../../src/models/slots";
+import Doctor from "../../../src/models/doctorModel";
 import { dbConnect } from "../../../src/lib/db";
 import { logErrorToGoogleSheet } from "../helper";
 
@@ -35,6 +36,14 @@ export default async function handler(req, res) {
 
     try {
       await dbConnect();
+
+      const doctorRecord = await Doctor.findById(doctor).select("isActive").lean();
+      if (!doctorRecord) {
+        return res.status(404).json({ success: false, message: "Doctor not found" });
+      }
+      if (doctorRecord.isActive === false) {
+        return res.status(200).json({ success: true, data: [] });
+      }
 
       utcDate.setUTCHours(0, 0, 0, 0);
 

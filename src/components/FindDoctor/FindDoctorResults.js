@@ -301,7 +301,6 @@ const FindDoctorResults = () => {
                   key={doctor._id || doctor.email || position}
                   doctor={doctor}
                   index={position}
-                  disabled={doctor.isActive === false}
                 />
               ))}
             </div>

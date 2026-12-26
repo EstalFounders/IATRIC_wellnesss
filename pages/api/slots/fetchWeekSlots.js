@@ -86,9 +86,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const doctor = await Doctor.findById(doctorId).select(
-      "name expertise workDays unavailableDates slotStartTime slotEndTime weeklyAvailability"
-    );
+      const doctor = await Doctor.findById(doctorId).select(
+       "name expertise workDays unavailableDates slotStartTime slotEndTime weeklyAvailability isActive"
+      );
     if (!doctor) {
       return res
         .status(404)
@@ -100,6 +100,36 @@ export default async function handler(req, res) {
       ? startOfUtcDay(new Date())
       : startOfUtcDay(requestedStart);
     const weekEnd = new Date(weekStart.getTime() + WEEK_LENGTH * DAY_MS);
+
+    const doctorData = {
+      _id: doctor._id,
+      name: doctor.name,
+      expertise: doctor.expertise,
+      workDays: doctor.workDays,
+      slotStartTime: doctor.slotStartTime,
+      slotEndTime: doctor.slotEndTime,
+      weeklyAvailability: getWeeklyAvailability(doctor),
+      isActive: doctor.isActive !== false,
+    };
+
+    if (doctor.isActive === false) {
+      const days = Array.from({ length: WEEK_LENGTH }, (_, index) => {
+        const day = new Date(weekStart.getTime() + index * DAY_MS);
+        return {
+          date: isoDay(day),
+          dayName: WORK_DAYS[(day.getUTCDay() + 6) % 7],
+          isWorkDay: false,
+          isUnavailable: true,
+          generated: false,
+          slots: [],
+        };
+      });
+
+      return res.status(200).json({
+        success: true,
+        data: { doctor: doctorData, weekStart: isoDay(weekStart), days },
+      });
+    }
 
     const storedSlots = await Slot.find({
       doctorId: doctor._id,
@@ -149,15 +179,7 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       data: {
-        doctor: {
-          _id: doctor._id,
-          name: doctor.name,
-          expertise: doctor.expertise,
-          workDays: doctor.workDays,
-          slotStartTime: doctor.slotStartTime,
-          slotEndTime: doctor.slotEndTime,
-          weeklyAvailability: availability,
-        },
+         doctor: { ...doctorData, weeklyAvailability: availability },
         weekStart: isoDay(weekStart),
         days,
       },

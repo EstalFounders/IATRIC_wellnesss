@@ -148,10 +148,10 @@ const AppointmentDetailsStep = ({
   const consultationOptions = appointmentState.consultationOptions || [];
 
   // Doctor list supplied by the parent (already fetched from /api/addDoctor).
-  const doctorOptions = (Array.isArray(doctors) ? doctors : []).filter(
-    (doctor) => doctor.isActive !== false,
-  );
-  const scopedDoctors = appointmentState.filteredDoctors?.length
+  const doctorOptions = Array.isArray(doctors) ? doctors.filter(Boolean) : [];
+  const scopedDoctors = appointmentState.inactiveDoctorSelected
+    ? [appointmentState.selectedDoctor]
+    : appointmentState.filteredDoctors?.length
     ? appointmentState.filteredDoctors
     : doctorOptions;
 
@@ -174,6 +174,7 @@ const AppointmentDetailsStep = ({
   const futureSlots = (appointmentState.locallyCreatedSlots || []).filter(
     (slot) => new Date(slot.startTime) > new Date()
   );
+  const inactiveDoctorSelected = appointmentState.inactiveDoctorSelected;
   const slotValue = appointmentState.selectedSlot?._id || "";
 
   return (
@@ -304,7 +305,11 @@ const AppointmentDetailsStep = ({
                   sm={6}
                   className={`${pageStyles.field} ${pageStyles.slotPicker}`}
                 >
-                  {futureSlots.length > 0 ? (
+                  {inactiveDoctorSelected ? (
+                    <small className="text-muted" style={{ fontSize: "1rem" }}>
+                      {t("af.inactiveDoctorSlots", "All slots are booked for this doctor.")}
+                    </small>
+                  ) : futureSlots.length > 0 ? (
                     <Form.Control
                       as="select"
                       size="sm"
@@ -493,7 +498,5 @@ const AppointmentDetailsStep = ({
 };
 
 export default AppointmentDetailsStep;
-
-
 
 

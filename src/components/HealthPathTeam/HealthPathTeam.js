@@ -296,7 +296,7 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
   // Merge doctors + nursing staff into a single, normalised card list.
   const team = useMemo(() => {
     const doctorCards = doctors
-      .filter((doctor) => doctor?.isActive !== false)
+      .filter(Boolean)
       .map((doctor) => {
         const degree = formatDegree({ ...doctor, type: "doctor" });
         return {
@@ -315,6 +315,7 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
           registrationNo: formatRegistrationNo(doctor),
           feeLabel: formatConsultationTypePrices(doctor.consultationType),
           profilePictureUrl: doctor.profilePictureUrl,
+          isInactive: doctor.isActive === false,
           // Book this specific doctor (same deep-link as DoctorCard).
           bookNowHref: `/appointment?doctorId=${doctor._id}`,
           // Tapping the card (anywhere but "Book Now") opens the profile. There is
@@ -758,10 +759,12 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
                             <div className={styles.fee}>{member.feeLabel}</div>
                           </Link>
 
-                          <div className={styles.bookNowWrap}>
-                            <ConsultationButton path={member.bookNowHref}>
-                              {booking_btn_txt}
-                            </ConsultationButton>
+                            <div className={styles.bookNowWrap}>
+                              <ConsultationButton
+                                path={member.bookNowHref}
+                              >
+                                {booking_btn_txt}
+                              </ConsultationButton>
                           </div>
                         </div>
                       </div>
@@ -821,4 +824,3 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
 };
 
 export default HealthPathTeam;
-
