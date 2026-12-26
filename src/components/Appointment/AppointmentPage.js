@@ -243,6 +243,7 @@ const AppointmentPage = () => {
   const selectedDoctor = (doctors || []).find(
     (doctor) => String(doctor._id) === String(selectedDoctorId),
   );
+  const inactiveDoctorSelected = selectedDoctor?.isActive === false;
 
   // A doctor's own types/prices, limited to the constant types. A type the doctor
   // left unpriced falls back to the serviceOffered fee, so the tile never shows a
@@ -311,6 +312,7 @@ const AppointmentPage = () => {
   const appointmentState = {
     doctorChoice,
     selectedDoctorId,
+    selectedDoctor,
     appointmentTime,
     availableSlots,
     locallyCreatedSlots,
@@ -327,6 +329,7 @@ const AppointmentPage = () => {
     openSnackBar,
     snackBarMessage,
     severity,
+    inactiveDoctorSelected,
     isLoading,
     consultationprice,
     slotEmpty,
@@ -888,6 +891,12 @@ const AppointmentPage = () => {
    */
   const handleProceedToPay = async () => {
     if (isLoading) return;
+    if (inactiveDoctorSelected) {
+      showBookingAlert(
+        t("ap.inactiveDoctorSlots", "All slots are booked for this doctor.")
+      );
+      return;
+    }
     // Checked first: "All fields are required." would not tell the patient which
     // dropdown still needs a value.
     if (!speciality.trim()) {

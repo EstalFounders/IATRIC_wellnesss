@@ -73,6 +73,7 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
   const { t } = useLanguage();
 
   const doctorName = doctorDisplayName(doctor.name);
+  const isInactive = doctor.isActive === false;
 
   // Speciality - the step-2 `expertise` pills, legacy `serviceOffered` as
   // fallback. Printed as one comma separated fact row, so the full names are
@@ -187,7 +188,7 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
   }, [doctor]);
 
   const workDaysLabel = formatWorkDaysLabel(doctor.workDays);
-  const availabilityText = disabled
+  const availabilityText = isInactive || disabled
     ? t("doctor.currentlyUnavailable", "Currently unavailable")
     : availableToday
     ? t("doctor.availableToday", "Available Today")
@@ -258,7 +259,7 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
         ) : null}
         <span
           className={
-            availableToday && !disabled
+            availableToday && !isInactive && !disabled
               ? styles["doctor-status"]
               : `${styles["doctor-status"]} ${styles["doctor-status--muted"]}`
           }
@@ -266,7 +267,7 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
         >
           <i
             className={`fas ${
-              disabled
+              isInactive || disabled
                 ? "fa-times-circle"
                 : availableToday
                 ? "fa-check-circle"
@@ -397,15 +398,12 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
         <ConsultationButton
           path={preview ? undefined : bookPath}
           className={
-            disabled
-              ? `${styles["book-button"]} ${styles["book-button--disabled"]}`
-              : styles["book-button"]
+            styles["book-button"]
           }
-          disabled={disabled}
           onClick={(event) => {
             event.preventDefault();
             event.stopPropagation();
-            if (!preview && !disabled) router.push(bookPath);
+            if (!preview) router.push(bookPath);
           }}
         >
           {t("doctor.bookConsultation", "Book Now")}

@@ -187,6 +187,7 @@ const TimetablePage = () => {
   );
 
   const doctor = week?.doctor;
+  const isInactive = doctor?.isActive === false;
 
   // "Monday" (the canonical value stored on the doctor) -> localized short name,
   // read from the same formatter the day strip uses: 2024-01-01 was a Monday.
@@ -203,7 +204,7 @@ const TimetablePage = () => {
     : doctor?.slotStartTime && doctor?.slotEndTime
     ? formatDoctorTimeWindow(doctor)
     : "";
-  const hasAnySlot = visibleDays.some((day) => day.slots.length > 0);
+  const hasAnySlot = !isInactive && visibleDays.some((day) => day.slots.length > 0);
 
   // What "Book an appointment" carries when no slot was tapped: the first free
   // slot of a day that has stored `Slot` rows. Days `fetchWeekSlots` derives
@@ -220,7 +221,7 @@ const TimetablePage = () => {
     return null;
   }, [visibleDays, locale, now]);
 
-  const target = picked || nextAvailable;
+  const target = isInactive ? null : picked || nextAvailable;
   const appointmentHref = target
     ? `/appointment?doctorId=${doctorId}&date=${target.date}&time=${target.time}`
     : `/appointment?doctorId=${doctorId}`;
@@ -488,6 +489,18 @@ const TimetablePage = () => {
           </p>
         ) : error ? (
           <p className={`${styles.state} ${styles.stateError}`}>{error}</p>
+        ) : isInactive ? (
+          <div className={styles.notice} role="status">
+            <h4 className={styles.noticeTitle}>
+              {t("tl.inactiveTitle", "Slots are not available")}
+            </h4>
+            <p className={styles.noticeText}>
+              {t(
+                "tl.inactiveDoctor",
+                "Slots are not available for this doctor right now."
+              )}
+            </p>
+          </div>
         ) : (
           <section
             className={styles.picker}
@@ -673,7 +686,7 @@ const TimetablePage = () => {
         )}
 
 
-        {!loading && !error ? (
+        {!loading && !error && !isInactive ? (
           <div className={styles.bar}>
             <div className={styles.barInfo}>
               <span className={styles.barLabel}>
