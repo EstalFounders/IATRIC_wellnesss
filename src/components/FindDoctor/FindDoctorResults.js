@@ -144,9 +144,6 @@ const FindDoctorResults = () => {
   const hasBookable = displayDoctors.some(
     (doctor) => doctor.isActive !== false
   );
-  const hasDisabled = displayDoctors.some(
-    (doctor) => doctor.isActive === false
-  );
 
   // The "book any" CTA follows the doctors actually on screen: the fallback
   // bucket while falling back, hidden for the whole-roster last resort, else the
@@ -265,15 +262,6 @@ const FindDoctorResults = () => {
             {notice ? (
               <p className={styles.notice} role="status">
                 {notice}
-              </p>
-            ) : null}
-
-            {hasDisabled ? (
-              <p className={styles.notice} role="status">
-                {t(
-                  "findDoctor.results.disabledNote",
-                  "Doctors marked unavailable can be viewed, but can't be booked right now."
-                )}
               </p>
             ) : null}
 

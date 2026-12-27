@@ -189,6 +189,22 @@
   padding: 18px 20px 20px;
 }
 
+/* Manual (no-booking) prescriptions carry the configured fee once the doctor
+   downloads or sends them. Amber, not the muted green helper text, so it reads
+   as a cost warning right where the walk-in patient is entered. */
+.manualChargeNotice {
+  margin: 0 0 18px;
+  padding: 12px 14px;
+  background: #fdf6e4;
+  border: 1px solid #e3cf9f;
+  border-left: 4px solid #b8860b;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #7d5c22;
+}
+
 /* ── Fields ── */
 .label {
   display: block;

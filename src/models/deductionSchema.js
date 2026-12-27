@@ -4,6 +4,7 @@ const DeductionSchema = new mongoose.Schema({
   doctorShare: { type: Number, required: true },
   platformFee: { type: Number, required: true },
   paymentProcessingFee: { type: Number, required: true },
+  manualPrescriptionCharge: { type: Number, default: 30 },
 });
 
 // Use a unique model identifier
@@ -18,4 +19,3 @@ if (mongoose.models[modelName]) {
 const Deductions = mongoose.model(modelName, DeductionSchema);
 
 export default Deductions;
-

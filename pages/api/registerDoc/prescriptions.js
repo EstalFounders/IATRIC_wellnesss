@@ -12,6 +12,8 @@ import mongoose from "mongoose";
 import { dbConnect } from "../../../src/lib/db";
 import Appointment from "../../../src/models/appointmentSchema";
 import Prescription from "../../../src/models/prescriptionSchema";
+import Doctor from "../../../src/models/doctorModel";
+import { manualPrescriptionEligibility, chargeManualPrescription } from "../../../src/lib/prescriptionBilling";
 import { appointment_status } from "../../../src/constant";
 import {
   PRESCRIPTION_LOCKED_ERROR,
@@ -163,6 +165,10 @@ function listRow(doc, hasAppointment) {
     // by the send endpoint) - show the creation date for those.
     sentAt: doc.sentAt || (locked ? doc.createdAt || null : null),
     sendCount: doc.sendCount || 0,
+    manualPrescriptionCharge: doc.manualPrescriptionCharge || 0,
+    manualPrescriptionChargedAt: doc.manualPrescriptionChargedAt || null,
+    manualPrescriptionChargeAction: doc.manualPrescriptionChargeAction || "",
+    manualChargeEligible: false,
   };
 }
 
@@ -252,6 +258,12 @@ async function loadList(doctorId, query) {
       doc.appointmentId ? linkedAppointmentIds.has(String(doc.appointmentId)) : false,
     ),
   );
+  const doctor = await Doctor.findById(doctorId).select("doctorType").lean();
+  const deduction = await manualPrescriptionEligibility({ doctorId, prescription: { source: PRESCRIPTION_SOURCE.manual } });
+  rows.forEach((row) => {
+    row.manualChargeEligible = row.source === PRESCRIPTION_SOURCE.manual && doctor?.doctorType !== "Company";
+    if (row.source === PRESCRIPTION_SOURCE.manual) row.manualPrescriptionCharge = deduction.amount;
+  });
 
   // An appointment is only "not created" when nothing at all is stored for it:
   // a draft already counts as created (it shows up under Drafts instead).
@@ -291,7 +303,11 @@ async function loadList(doctorId, query) {
 
 /** Create or update one prescription. Returns a tagged result, never throws. */
 async function savePrescription({ doctorId, payload }) {
-  const { id, appointmentId, source, form, status } = payload;
+  const { id, appointmentId, form, status } = payload;
+  // The doctor edited a booked patient, so the row must lose its booking link.
+  // Only an explicit flag detaches: a stale client that simply omits the id
+  // keeps the stored booking (see sourcePatch below).
+  const detachBooking = payload.detachBooking === true;
   const formData = normaliseForm(form);
   const columns = contentColumns(formData, payload.patientName);
 
@@ -302,17 +318,9 @@ async function savePrescription({ doctorId, payload }) {
       ? PRESCRIPTION_STATUS.draft
       : PRESCRIPTION_STATUS.signed;
 
-  const claimsBooking =
-    (source ||
-      (validId(appointmentId)
-        ? PRESCRIPTION_SOURCE.booking
-        : PRESCRIPTION_SOURCE.manual)) === PRESCRIPTION_SOURCE.booking;
-
-  // A booking link only counts when that appointment really exists. A hand-typed
-  // (walk-in) patient must never be filed as "Website booking", and a stale or
-  // invented ObjectId is dropped instead of stored - the source pill reads this.
-  let bookingId =
-    claimsBooking && validId(appointmentId) ? String(appointmentId) : null;
+  // Source is derived exclusively from a real platform appointment; never trust
+  // the source field posted by an older or modified client.
+  let bookingId = validId(appointmentId) ? String(appointmentId) : null;
   if (bookingId && !(await Appointment.exists({ _id: bookingId }))) {
     bookingId = null;
   }
@@ -349,15 +357,20 @@ async function savePrescription({ doctorId, payload }) {
 
   // The source is stored, not inferred at read time: an updated row keeps its
   // label even when its booking is deleted later. A real booking is never
-  // demoted to "manual" by a stale client that posts no appointmentId.
-  const existingPointsAtBooking = existing?.appointmentId
-    ? Boolean(await Appointment.exists({ _id: existing.appointmentId }))
-    : false;
+  // demoted to "manual" by a stale client that posts no appointmentId - only an
+  // explicit `detachBooking` (the doctor edited a booked patient) demotes it.
+  const existingPointsAtBooking =
+    !detachBooking && existing?.appointmentId
+      ? Boolean(await Appointment.exists({ _id: existing.appointmentId }))
+      : false;
   const sourcePatch = isBooking
-    ? { source: PRESCRIPTION_SOURCE.booking, appointmentId: bookingId }
+    ? { source: PRESCRIPTION_SOURCE.system_booking, appointmentId: bookingId }
     : existingPointsAtBooking
       ? {}
       : { source: PRESCRIPTION_SOURCE.manual };
+  // A booking row carries `appointmentId`; a detached one has to drop it, or it
+  // would still look (and charge) like a website booking on the next read.
+  const detachPatch = detachBooking ? { $unset: { appointmentId: 1 } } : null;
 
   const base = {
     doctorId,
@@ -375,6 +388,7 @@ async function savePrescription({ doctorId, payload }) {
       { _id: existing._id, doctorId },
       {
         $set: base,
+        ...(detachPatch || {}),
         $push: {
           history: {
             action:
@@ -387,7 +401,10 @@ async function savePrescription({ doctorId, payload }) {
       },
       { new: true },
     ).lean();
-    return { record: updated, hasAppointment: isBooking || existingPointsAtBooking };
+    return {
+      record: updated,
+      hasAppointment: isBooking || existingPointsAtBooking,
+    };
   }
 
   const created = await Prescription.create({
@@ -398,7 +415,7 @@ async function savePrescription({ doctorId, payload }) {
       {
         action: "created",
         at: new Date(),
-        note: `source:${isBooking ? "booking" : "manual"}`,
+        note: `source:${isBooking ? "system_booking" : "manual"}`,
       },
     ],
   });
@@ -447,6 +464,7 @@ export default async function handler(req, res) {
             locked: isPrescriptionLocked(record),
             source: prescriptionSource(record, hasAppointment),
             hasAppointment,
+            ...(await manualPrescriptionEligibility({ doctorId, prescription: { ...record, source: prescriptionSource(record, hasAppointment) } })),
           },
         });
       }
@@ -510,14 +528,26 @@ export default async function handler(req, res) {
         });
       }
 
+      const responseSource = prescriptionSource(
+        saved.record,
+        Boolean(saved.hasAppointment),
+      );
+      const chargeState = await manualPrescriptionEligibility({
+        doctorId,
+        prescription: { ...saved.record, source: responseSource },
+      });
+
       return res.status(200).json({
         prescription: {
           ...saved.record,
           _id: String(saved.record._id),
           status: prescriptionStatus(saved.record),
           locked: isPrescriptionLocked(saved.record),
-          source: prescriptionSource(saved.record, Boolean(saved.hasAppointment)),
+          source: responseSource,
           hasAppointment: Boolean(saved.hasAppointment),
+          manualPrescriptionCharge: chargeState.amount,
+          manualPrescriptionChargedAt: saved.record.manualPrescriptionChargedAt || null,
+          manualChargeEligible: chargeState.eligible,
         },
       });
     }
@@ -575,6 +605,10 @@ export default async function handler(req, res) {
         update,
         { new: true },
       ).lean();
+
+      if (text(pdfUrl)) {
+        await chargeManualPrescription({ doctorId, prescriptionId: id, action: action === "markSent" ? "send" : "download" });
+      }
 
       return res.status(200).json({
         prescription: {

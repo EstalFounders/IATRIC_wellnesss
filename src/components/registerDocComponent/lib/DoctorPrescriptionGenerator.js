@@ -163,7 +163,16 @@ const urlToTransparentPngDataUrl = (url) =>
     image.src = url;
   });
 
-const DocPrescriptionGeneratePdf = ({ data, onSigned, onSent }) => {
+// `chargeNotice` is `{ amount }` when this sheet is a manual one that still has
+// to be paid for, and null otherwise (appointment sheets, Company providers,
+// sheets that were already charged). The fee is taken on download/send, so the
+// warning belongs next to those buttons rather than only in the editor card.
+const DocPrescriptionGeneratePdf = ({
+  data,
+  onSigned,
+  onSent,
+  chargeNotice,
+}) => {
   const [loading, setLoading] = useState(false);
   const [signNstampLoader, setSignNstampLoader] = useState(false);
   const [signatureUrl, setSignatureUrl] = useState(null);
@@ -1207,6 +1216,31 @@ const DocPrescriptionGeneratePdf = ({ data, onSigned, onSent }) => {
         {/* end pdfContainer */}
       </div>
       {/* end preview wrapper */}
+
+      {/* Same wording and colours as `.manualChargeNotice` in the editor, placed
+          with the buttons so the fee is visible at the point it is charged. */}
+      {chargeNotice && (
+        <div
+          role="status"
+          style={{
+            maxWidth: "560px",
+            margin: "16px auto 0",
+            padding: "12px 14px",
+            background: "#fdf6e4",
+            border: "1px solid #e3cf9f",
+            borderLeft: "4px solid #b8860b",
+            borderRadius: "10px",
+            fontSize: "0.85rem",
+            fontWeight: 600,
+            lineHeight: 1.45,
+            color: "#7d5c22",
+            textAlign: "center",
+          }}
+        >
+          Manual prescriptions incur a ₹{chargeNotice.amount} charge when
+          downloaded or sent.
+        </div>
+      )}
 
       {/* Action buttons */}
       <div

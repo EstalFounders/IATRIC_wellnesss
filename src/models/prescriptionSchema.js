@@ -24,8 +24,11 @@ const prescribedTestsSchema = new mongoose.Schema({
 const prescriptionSchema = new mongoose.Schema({
   appointmentId: { type: mongoose.Schema.Types.ObjectId, ref: "Appointment", required: false },
 
-  // "booking" | "manual" - manual rows never carry a fabricated appointmentId.
-  source: { type: String, enum: ["booking", "manual"], default: "booking" },
+  // "system_booking" | "manual". `booking` remains valid for legacy rows.
+  source: { type: String, enum: ["booking", "system_booking", "manual"], default: "system_booking" },
+  manualPrescriptionCharge: { type: Number, default: 0 },
+  manualPrescriptionChargedAt: { type: Date },
+  manualPrescriptionChargeAction: { type: String },
   // Audit only: the dead `appointmentId` an old hand-typed row carried before it
   // was cleared (see scripts/backfillPrescriptionSource.js). Never read by the app.
   legacyAppointmentId: { type: String },

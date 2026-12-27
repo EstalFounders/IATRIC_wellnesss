@@ -22,6 +22,7 @@ import {
   PRESCRIPTION_STATUS,
   isPrescriptionLocked,
 } from "../../src/lib/prescriptionStatus";
+import { chargeManualPrescription } from "../../src/lib/prescriptionBilling";
 import { WHATSAPP_PRESCRIPTION_TEMPLATE } from "./utils/constants";
 import { formatPhoneNumber } from "./utils/commonmethod";
 import { logErrorToGoogleSheet } from "./helper";
@@ -103,6 +104,10 @@ function buildPrescriptionDoc(details, appointmentId, prescriptionUrl) {
  */
 async function storePrescription(details, appointmentId, prescriptionUrl, prescriptionId) {
   const doc = buildPrescriptionDoc(details, appointmentId, prescriptionUrl);
+  if (doc.appointmentId && !(await Appointment.exists({ _id: doc.appointmentId }))) {
+    delete doc.appointmentId;
+  }
+  doc.source = doc.appointmentId ? "system_booking" : "manual";
   const select = "_id status sentAt";
 
   let existing = null;
@@ -129,6 +134,7 @@ async function storePrescription(details, appointmentId, prescriptionUrl, prescr
       { _id: existing._id },
       {
         $set: { ...doc, status: PRESCRIPTION_STATUS.signed, updatedAt: now },
+        ...(doc.appointmentId ? {} : { $unset: { appointmentId: 1 } }),
         $push: { history: { action: "signed", at: now, pdfUrl: prescriptionUrl } },
       },
     );
@@ -138,7 +144,7 @@ async function storePrescription(details, appointmentId, prescriptionUrl, prescr
   const created = await Prescription.create({
     ...doc,
     status: PRESCRIPTION_STATUS.signed,
-    source: doc.appointmentId ? "booking" : "manual",
+    source: doc.appointmentId ? "system_booking" : "manual",
     history: [{ action: "signed", at: now, pdfUrl: prescriptionUrl }],
   });
   return created._id;
@@ -286,6 +292,21 @@ export default async function handler(req, res) {
         sentTo: whatsapp.number || patientNo || appointmentInfo?.patientMobNo || "",
         reason: whatsapp.reason || "",
       });
+      if (whatsapp.sent && prescriptionRecordId) {
+        try {
+          await chargeManualPrescription({
+            doctorId: prescriptionDetails?.doctorId,
+            prescriptionId: prescriptionRecordId,
+            action: "send",
+          });
+        } catch (chargeError) {
+          console.error("Failed to apply manual prescription charge:", chargeError);
+          return res.status(500).json({
+            error: "Prescription was delivered, but the manual charge could not be recorded.",
+            code: "PRESCRIPTION_CHARGE_FAILED",
+          });
+        }
+      }
     } catch (deliveryError) {
       console.error("Failed to update prescription delivery status:", deliveryError);
       await logErrorToGoogleSheet({

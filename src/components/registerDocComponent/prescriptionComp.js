@@ -438,6 +438,7 @@ const PrescriptionComp = () => {
   // Where this sheet came from, as resolved by the API: a real website booking or
   // a patient the doctor typed in ("self-created"). "" = not known (blank form).
   const [recordSource, setRecordSource] = useState("");
+  const [manualCharge, setManualCharge] = useState(null);
   const [savedPdfUrl, setSavedPdfUrl] = useState("");
   const [recordLoading, setRecordLoading] = useState(false);
   const [recordError, setRecordError] = useState("");
@@ -449,6 +450,21 @@ const PrescriptionComp = () => {
   const hydratedKeyRef = useRef("");
 
   const locked = recordStatus === PRESCRIPTION_STATUS.sent;
+
+  // One rule for the manual-charge warning: it belongs to the walk-in (+) flow,
+  // once the doctor has actually typed a custom patient name. A selected booking
+  // carries a real `appointmentId` and is never charged (server derives the
+  // source from that link), so the notice stays hidden for it. The same flag
+  // drives the patient card, the preview modal and the history pill. Company
+  // providers stay exempt (server: manualPrescriptionEligibility).
+  const customPatientName = String(updatedFormDetails.patientName || "").trim();
+  const showManualChargeNotice =
+    isManualEntry &&
+    Boolean(customPatientName) &&
+    !updatedFormDetails.appointmentId &&
+    !locked &&
+    !manualCharge?.charged &&
+    doctors?.doctorType !== "Company";
 
   // Everything the API needs, assembled from the form + the medicine rows.
   const buildFormSnapshot = useCallback(
@@ -500,6 +516,10 @@ const PrescriptionComp = () => {
           doctorId: doctors._id,
           id: prescriptionId || undefined,
           appointmentId: form.appointmentId || undefined,
+          // An existing row whose booking link was cleared (the doctor edited a
+          // booked patient) must be demoted to manual on the server, otherwise
+          // it would silently keep charging as a website booking.
+          detachBooking: Boolean(prescriptionId) && !form.appointmentId,
           // A walk-in prescription keeps no booking link at all.
           source:
             isManualEntry || !form.appointmentId
@@ -526,6 +546,11 @@ const PrescriptionComp = () => {
         const saved = result.prescription;
         setPrescriptionId(saved._id);
         setRecordStatus(saved.status || PRESCRIPTION_STATUS.draft);
+        setManualCharge({
+          eligible: Boolean(saved.manualChargeEligible),
+          charged: Boolean(saved.manualPrescriptionChargedAt),
+          amount: Number(saved.manualPrescriptionCharge || 30),
+        });
         // The URL is about to carry this id; mark it hydrated so the "reopen from
         // the URL" effect doesn't immediately reload it over what was just typed.
         hydratedKeyRef.current = `rx:${saved._id}`;
@@ -654,9 +679,14 @@ const PrescriptionComp = () => {
       setRecordSource(
         record.source === PRESCRIPTION_SOURCE.manual ||
           record.hasAppointment === false
-          ? PRESCRIPTION_SOURCE.manual
-          : PRESCRIPTION_SOURCE.booking,
+            ? PRESCRIPTION_SOURCE.manual
+            : PRESCRIPTION_SOURCE.booking,
       );
+      setManualCharge({
+        eligible: Boolean(record.eligible),
+        charged: Boolean(record.charged),
+        amount: Number(record.amount || 30),
+      });
       setSavedPdfUrl(record.prescriptionPdfUrl || "");
       setIsEditing(false);
       setIsManualEntry(!(record.appointmentId || hydrated.appointmentId));
@@ -692,7 +722,8 @@ const PrescriptionComp = () => {
       setSearchTerm(hydrated.patientName);
       setPrescriptionId("");
       setRecordStatus("");
-      setRecordSource(PRESCRIPTION_SOURCE.booking); // opened from a real booking
+      setRecordSource(PRESCRIPTION_SOURCE.system_booking); // opened from a real booking
+      setManualCharge(null);
       setSavedPdfUrl("");
       setIsEditing(false);
       setIsManualEntry(false);
@@ -1008,7 +1039,15 @@ const PrescriptionComp = () => {
   // The generator reports the two states it can produce; both are already
   // persisted server-side, so this only keeps the screen in step.
   const handleRecordSigned = useCallback(({ pdfUrl } = {}) => {
-    if (pdfUrl) setSavedPdfUrl(pdfUrl);
+    if (pdfUrl) {
+      setSavedPdfUrl(pdfUrl);
+      // A pdfUrl means the sheet was downloaded, and that PATCH is what settles
+      // the manual fee. The plain "Sign PDF" call carries no pdfUrl and never
+      // charges, so the ₹ notice has to survive it.
+      setManualCharge((current) =>
+        current?.eligible ? { ...current, charged: true } : current,
+      );
+    }
     setRecordStatus((current) =>
       current === PRESCRIPTION_STATUS.sent ? current : PRESCRIPTION_STATUS.signed,
     );
@@ -1019,6 +1058,11 @@ const PrescriptionComp = () => {
     setRecordStatus(
       sent ? PRESCRIPTION_STATUS.sent : PRESCRIPTION_STATUS.signed,
     );
+    if (sent) {
+      setManualCharge((current) =>
+        current?.eligible ? { ...current, charged: true } : current,
+      );
+    }
     if (sent) {
       setPreviewVisible(false);
       // The row is locked now - the form below stays visible but read-only.
@@ -1049,6 +1093,7 @@ const PrescriptionComp = () => {
     setPrescriptionId("");
     setRecordStatus("");
     setRecordSource("");
+    setManualCharge(null);
     setSavedPdfUrl("");
     setSavedAt(null);
     setSaveState("idle");
@@ -1122,14 +1167,16 @@ const PrescriptionComp = () => {
     setIsManualEntry(false); // Choosing from the list is not a manual entry
     handleOtherFormDetailsChange({
       patientName: appointment.name,
-      patientId: appointment._id,
+      patientId: appointment._id || appointment.id,
       // Mongo returns `patientMobNo` as a number, so it is cast to a string
       // here - downstream code calls `.trim()` / `.slice()` on this value.
       patientNo:
         appointment.patientMobNo != null
           ? String(appointment.patientMobNo)
           : "",
-      appointmentId: appointment._id,
+      // Some appointment sources expose `id` rather than `_id`; falling back
+      // keeps the booking link real, which is what hides the manual-fee notice.
+      appointmentId: appointment._id || appointment.id,
     });
     // handleOtherFormDetailsChange({
     //   target: { name: "patientId", value: appointment._id },
@@ -1146,8 +1193,16 @@ const PrescriptionComp = () => {
   };
 
   // Enters edit mode and remembers the current patient so it can be restored.
+  // Used by both the "+" (walk-in) and pencil (edit a booked patient) controls:
+  // it drops any booking link the form was carrying, so the sheet becomes a
+  // manual prescription instead of staying tied to the old appointment.
+  // `selectedName` is cleared too - `buildFormSnapshot` prefers it over the
+  // typed value, and the snapshot has to save the new name. `cancelEdit` puts
+  // the remembered name back.
   const startEdit = () => {
-    editSnapshotRef.current = { ...updatedFormDetails };
+    editSnapshotRef.current = { ...updatedFormDetails, selectedName };
+    handleOtherFormDetailsChange({ appointmentId: "", patientId: "" });
+    setSelectedName("");
     setIsManualEntry(true);
     setIsEditing(true);
   };
@@ -1502,6 +1557,12 @@ const PrescriptionComp = () => {
             </span>
           </div>
           <div className={styles.cardBody}>
+            {showManualChargeNotice && (
+              <div className={styles.manualChargeNotice} role="status">
+                Manual prescriptions incur a ₹{manualCharge?.amount || 30}{" "}
+                charge when downloaded or sent.
+              </div>
+            )}
             <Row className={styles.formGrid}>
               <Col xs={12} lg={5}>
                 <label className={styles.label} htmlFor="patientName">
@@ -1539,7 +1600,18 @@ const PrescriptionComp = () => {
                     >
                       <span>{selectedName || "Select patient"}</span>
                       {selectedName ? (
-                        <BiSolidPencil size={16} title="Edit patient" />
+                        <BiSolidPencil
+                          size={16}
+                          title="Edit patient"
+                          onClick={(event) => {
+                            // Editing a booked patient detaches the booking:
+                            // startEdit() snapshots it (cancel restores) and
+                            // clears appointmentId, so this sheet becomes a
+                            // manual prescription.
+                            event.stopPropagation();
+                            startEdit();
+                          }}
+                        />
                       ) : (
                         <BiPlus
                           size={18}
@@ -2215,6 +2287,11 @@ const PrescriptionComp = () => {
               data={{ ...updatedFormDetails, prescriptionId }}
               onSigned={handleRecordSigned}
               onSent={handleRecordSent}
+              chargeNotice={
+                showManualChargeNotice
+                  ? { amount: manualCharge?.amount || 30 }
+                  : null
+              }
             />
           </div>
         </div>

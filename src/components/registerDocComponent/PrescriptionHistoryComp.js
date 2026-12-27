@@ -412,6 +412,11 @@ const PrescriptionHistoryComp = () => {
                 Missing: {(row.incompleteReasons || []).join(", ")}
               </span>
             )}
+            {row.manualChargeEligible && !row.manualPrescriptionChargedAt && (
+              <span className={`${styles.pill} ${styles.pillIncomplete}`}>
+                ₹{row.manualPrescriptionCharge || 30} manual charge on download/send
+              </span>
+            )}
             {row.followUpDue && (
               <span className={`${styles.pill} ${styles.pillDue}`}>
                 Follow-up due {formatDate(row.followUpDate)}
@@ -507,10 +512,28 @@ const PrescriptionHistoryComp = () => {
     );
   };
 
-  const handleRecordSigned = useCallback(() => {
-    // The generator already stamped `signedAt` server-side; refresh the badges.
-    load();
-  }, [load]);
+  const handleRecordSigned = useCallback(
+    ({ pdfUrl } = {}) => {
+      // The generator already stamped `signedAt` server-side; refresh the badges.
+      load();
+      // Downloading settles the manual fee, but the open modal keeps its own
+      // snapshot of the row, so the warning has to be cleared there as well.
+      if (pdfUrl) {
+        setModal((current) =>
+          current?.record?.manualChargeEligible
+            ? {
+                ...current,
+                record: {
+                  ...current.record,
+                  manualPrescriptionChargedAt: new Date().toISOString(),
+                },
+              }
+            : current,
+        );
+      }
+    },
+    [load],
+  );
 
   const handleRecordSent = useCallback(
     ({ sent } = {}) => {
@@ -712,6 +735,12 @@ const PrescriptionHistoryComp = () => {
                 data={modal.data}
                 onSigned={handleRecordSigned}
                 onSent={handleRecordSent}
+                chargeNotice={
+                  modal.record?.manualChargeEligible &&
+                  !modal.record?.manualPrescriptionChargedAt
+                    ? { amount: modal.record.manualPrescriptionCharge || 30 }
+                    : null
+                }
               />
             ) : null}
           </div>

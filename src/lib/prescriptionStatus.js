@@ -22,7 +22,8 @@ export const PRESCRIPTION_STATUS = {
 };
 
 export const PRESCRIPTION_SOURCE = {
-  booking: "booking",
+  booking: "system_booking",
+  system_booking: "system_booking",
   manual: "manual",
 };
 
@@ -46,13 +47,14 @@ export const PRESCRIPTION_SOURCE_LABELS = {
 export function prescriptionSource(prescription, hasAppointment) {
   if (hasAppointment === false) return PRESCRIPTION_SOURCE.manual;
   const stored = prescription?.source;
-  if (stored === PRESCRIPTION_SOURCE.manual || stored === PRESCRIPTION_SOURCE.booking) {
-    return stored;
+  if (stored === PRESCRIPTION_SOURCE.manual) return stored;
+  if (stored === "booking" || stored === PRESCRIPTION_SOURCE.system_booking) {
+    return PRESCRIPTION_SOURCE.system_booking;
   }
   // No stored source (rows written before the field existed): fall back to the
   // link, which the caller has already resolved when it could.
   return hasAppointment || prescription?.appointmentId
-    ? PRESCRIPTION_SOURCE.booking
+    ? PRESCRIPTION_SOURCE.system_booking
     : PRESCRIPTION_SOURCE.manual;
 }
 
