@@ -57,11 +57,16 @@ export async function fetchPrescriptionByAppointment({ doctorId, appointmentId }
  * Create or update a prescription. Resolves with
  *   { prescription } on success, or
  *   { locked: true } when the server refused an edit (already sent).
+ *
+ * `detachBooking` tells the server that an already-saved row deliberately lost
+ * its appointment link (the doctor edited a booked patient), so it must become
+ * a manual prescription instead of keeping the old booking.
  */
 export async function savePrescriptionRecord({
   doctorId,
   id,
   appointmentId,
+  detachBooking = false,
   source,
   form,
   status = "draft",
@@ -69,7 +74,15 @@ export async function savePrescriptionRecord({
   const response = await fetch(api.prescriptions, {
     method: "POST",
     headers: JSON_HEADERS,
-    body: JSON.stringify({ doctorId, id, appointmentId, source, form, status }),
+    body: JSON.stringify({
+      doctorId,
+      id,
+      appointmentId,
+      detachBooking,
+      source,
+      form,
+      status,
+    }),
   });
   const body = await readJson(response);
 
