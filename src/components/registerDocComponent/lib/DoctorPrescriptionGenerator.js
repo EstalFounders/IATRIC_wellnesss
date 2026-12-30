@@ -1032,13 +1032,12 @@ const DocPrescriptionGeneratePdf = ({
             </table>
 
             {/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-                7. TEST ADVICE + ADVICE (left) | SIGN + STAMP (right)
+                 7. TEST ADVICE + ADVICE, followed by SIGN + STAMP
             ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */}
             <div
               style={{
                 display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-start",
+                flexDirection: "column",
                 marginTop: "16px",
                 fontSize: "15px",
                 paddingBottom: "16px",
@@ -1111,6 +1110,8 @@ const DocPrescriptionGeneratePdf = ({
                   alignItems: "flex-end",
                   gap: "8px",
                   minWidth: "110px",
+                  alignSelf: "flex-end",
+                  marginTop: "8px",
                 }}
               >
                 {signNstampLoader && <CircleLoader />}
