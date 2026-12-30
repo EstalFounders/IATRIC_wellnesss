@@ -24,6 +24,11 @@ import {
 const asText = (value) =>
   String(Array.isArray(value) ? value[0] : value ?? "").trim();
 
+// How often the grid shifts by one card. Slower than the appointment page's
+// 3-card / 5s window because only one tile moves here, and a moving tile is also
+// a moving click target (hover / focus pauses it).
+const ROTATE_INTERVAL_MS = 2000;
+
 /**
  * `/find-doctor` - "Find the Right Doctor for Your Symptoms" results page.
  *
@@ -144,6 +149,52 @@ const FindDoctorResults = () => {
   const hasBookable = displayDoctors.some(
     (doctor) => doctor.isActive !== false
   );
+
+  // Rotation is a view-level shift of the sorted order: the offset advances by
+  // one every ROTATE_INTERVAL_MS and wraps, so the ranking stays readable and
+  // every doctor remains in the grid. A single card (one named doctor) never
+  // rotates. Order starts at the sorted head and only moves after mount, so the
+  // server HTML and the first client render agree.
+  const [rotateOffset, setRotateOffset] = useState(0);
+  const [rotatePaused, setRotatePaused] = useState(false);
+
+  const visibleDoctors = useMemo(() => {
+    const n = displayDoctors.length;
+    if (n <= 1) return displayDoctors;
+    const offset = rotateOffset % n;
+    return [...displayDoctors.slice(offset), ...displayDoctors.slice(0, offset)];
+  }, [displayDoctors, rotateOffset]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return undefined;
+    if (displayDoctors.length <= 1 || rotatePaused) return undefined;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      return undefined;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setRotateOffset((previous) => previous + 1);
+    }, ROTATE_INTERVAL_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [displayDoctors.length, rotatePaused]);
+
+  // A new search (or roster change) restarts at the sorted head instead of
+  // inheriting the previous page's mid-rotation offset. Keyed on the inputs, not
+  // on `displayDoctors` (a fresh array every render would loop).
+  useEffect(() => {
+    setRotateOffset(0);
+  }, [query, directSpeciality, resolution.speciality, roster]);
+
+  // Moving cards are moving click targets: pause while the pointer or the
+  // keyboard is inside the grid, resume once it leaves.
+  const handleGridEnter = () => setRotatePaused(true);
+  const handleGridLeave = () => setRotatePaused(false);
+  const handleGridFocus = () => setRotatePaused(true);
+  const handleGridBlur = (event) => {
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    setRotatePaused(false);
+  };
 
   // The "book any" CTA follows the doctors actually on screen: the fallback
   // bucket while falling back, hidden for the whole-roster last resort, else the
@@ -283,8 +334,14 @@ const FindDoctorResults = () => {
               ) : null}
             </div>
 
-            <div className={`${cardStyles["doctor-grid"]} ${styles.grid}`}>
-              {displayDoctors.map((doctor, position) => (
+            <div
+              className={`${cardStyles["doctor-grid"]} ${styles.grid}`}
+              onMouseEnter={handleGridEnter}
+              onMouseLeave={handleGridLeave}
+              onFocusCapture={handleGridFocus}
+              onBlurCapture={handleGridBlur}
+            >
+              {visibleDoctors.map((doctor, position) => (
                 <DoctorCard
                   key={doctor._id || doctor.email || position}
                   doctor={doctor}
