@@ -1,7 +1,13 @@
 /* @import "https://fonts.googleapis.com/css?family=Roboto:300,400,500,700,900&display=swap";
 @import "https://fonts.googleapis.com/css?family=Lato:400,700,900,900&display=swap"; */
 /* @import url('https://fonts.googleapis.com/css2?family=Nata+Sans:wght@100..900&display=swap'); */
-@import "https://use.fontawesome.com/releases/v5.7.2/css/all.css";
+/* FontAwesome is NOT @import'ed here on purpose.
+   A CSS @import is a serial request inside the blocking stylesheet: the browser
+   had to download and parse the whole app CSS, discover the third-party URL, and
+   only then ask use.fontawesome.com for a ~70 KB stylesheet (plus four font
+   files) before it could paint anything. It now loads non-blocking from
+   pages/_document.js (`media="print"` swapped to `all` on load) so the critical
+   path is same-origin only. */
 @import "../public/css/bootstrap.min";
 @import "../public/demo/style";
 

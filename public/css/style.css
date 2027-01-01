@@ -1639,9 +1639,12 @@ span.id-color {
 }
 
 .loader-inner {
+  /* Used to paint the 489 KB animated loader.gif. The class is not used by any
+     component any more (the preloader is now an inline SVG - see
+     src/components/Preloader.js); kept as an empty hook so older markup that
+     still carries the class keeps its 256x38 box. */
   width: 256px;
   height: 38px;
-  background: url(../images/loader.gif) center center no-repeat;
 }
 
 /* ==========================================================================
@@ -1985,7 +1988,11 @@ p.header-widget-phone {
 }
 
 #hero-5 {
-  background-image: url(../images/hero-5.jpg);
+  /* The photo is painted by the <Image priority> layer in Demo5Hero5.js, which is
+     optimised (AVIF/WebP, viewport-sized) and preloaded. Keeping the CSS
+     background as well downloaded the full 1.1 MB hero-5.jpg a second time on
+     every visit and competed with the optimised copy for bandwidth, so the
+     background is intentionally absent here. */
   padding-top: 90px;
   padding-bottom: 210px;
   width: 95%;

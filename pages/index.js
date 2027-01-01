@@ -12,10 +12,12 @@ export const getStaticProps = async () => {
   };
 };
 
+import HomePageBody from "../src/components/HomePageBody";
 
-import Demo5 from "../pages/demo-5";
-
-
+// Same body as `/demo-5`, but imported from a shared component rather than from
+// the other page file. The old `import Demo5 from "./demo-5"` pulled the whole
+// `/demo-5` route - and mongoose, via its getStaticProps helper - into the `/`
+// client chunk.
 const Home = () => {
   return (
     <div id="page" className="page-wrapper demo">
@@ -26,7 +28,7 @@ const Home = () => {
       <h1 className="sr-only">
         Online doctor consultation and home healthcare across India — HealthPath
       </h1>
-      <Demo5 />
+      <HomePageBody />
     </div>
   );
 };

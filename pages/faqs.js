@@ -17,4 +17,8 @@ const Faqs = () => {
   );
 };
 
+// Server-rendered (see pages/_app.js): the questions are static content, so they
+// belong in the HTML for both first paint and non-JS crawlers.
+Faqs.allowSsr = true;
+
 export default Faqs;

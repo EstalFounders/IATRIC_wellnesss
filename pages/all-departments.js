@@ -27,3 +27,7 @@ export default function AllDepartments() {
     </Layouts>
   );
 }
+
+// Server-rendered (see pages/_app.js): the department grid is static content, so
+// shipping it in the HTML removes the blank wait before hydration.
+AllDepartments.allowSsr = true;

@@ -1,7 +1,6 @@
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { invoice_img_path, prescription_img_path } from "./constant";
-import { storage } from "../lib/firebase";
-import { v4 as uuidv4 } from "uuid";
+// No imports on purpose: this module is pulled in by the app shell (Layouts,
+// _app, commonUi, the doctor/admin screens), so anything imported here ships to
+// every page. The Firebase upload helpers moved to src/lib/firebaseUploads.js.
 
 /**
  * `JSON.parse` for values that come back from storage or the URL. An unreadable
@@ -24,17 +23,11 @@ export const safeJsonParse = (raw, fallback = null) => {
   }
 };
 
-export const animation = () => {
-  if (typeof window !== "undefined") {
-    try {
-      // Safely load and initialize WOW.js to prevent environment crashes
-      const WOWJS = require("wowjs");
-      new WOWJS.WOW({ live: false, mobile: true }).init();
-    } catch (error) {
-      console.error("Failed to initialize WOW.js animation:", error);
-    }
-  }
-};
+// WOW.js is no longer loaded: nothing in the codebase applies a `wow` class, so
+// the library was a ~30 KB sibling request that only ran querySelectorAll on
+// mount. The scroll reveals are done by <AnimatedSection> (IntersectionObserver)
+// and the CSS in public/css/animate.min.css.
+export const animation = () => {};
 
 export const stickyNav = () => {
   if (typeof window === "undefined") return;
@@ -118,42 +111,3 @@ export const getPagination = (totalNumber, sort) => {
   return arr;
 };
 
-export const sendPrescriptionToFirebase = async (file, details) => {
-  const storageRef = ref(
-    storage,
-    `${prescription_img_path}/patient=${details.patientName},doctor=${
-      details.doctorName
-    }_${uuidv4()}`
-  );
-  const metadata = {
-    contentType: file.type || "application/pdf",
-  };
-  const snapshot = await uploadBytes(storageRef, file, metadata);
-  const url = await getDownloadURL(snapshot.ref);
-  return url;
-};
-
-/**
- * Uploads a generated invoice PDF to Firebase Storage and returns its download
- * URL - the invoice twin of `sendPrescriptionToFirebase` above, so both documents
- * are produced the same way: html2canvas + jsPDF in the browser, uploaded here,
- * and only the URL is stored in Mongo.
- *
- * @param {Blob} file - the jsPDF output blob
- * @param {object} details - `{ invoiceNumber, patientName }`, used in the path
- * @returns {Promise<string>} Firebase download URL
- */
-export const sendInvoiceToFirebase = async (file, details) => {
-  const storageRef = ref(
-    storage,
-    `${invoice_img_path}invoiceNo=${details.invoiceNumber},patient=${
-      details.patientName || "NA"
-    }_${uuidv4()}`
-  );
-  const metadata = {
-    contentType: file.type || "application/pdf",
-  };
-  const snapshot = await uploadBytes(storageRef, file, metadata);
-  const url = await getDownloadURL(snapshot.ref);
-  return url;
-};

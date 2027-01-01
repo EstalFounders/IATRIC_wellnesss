@@ -20,4 +20,9 @@ const Gallery = () => {
   );
 };
 
+// Server-rendered (see pages/_app.js): the banner and heading paint immediately.
+// The gallery itself stays client-only (`ssr: false` above) because its layout
+// engine measures the DOM before it can render a row.
+Gallery.allowSsr = true;
+
 export default Gallery;

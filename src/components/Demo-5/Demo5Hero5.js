@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import React, { useEffect, useState } from "react";
 import { ConsultationButton } from "../Common/commonUi";
 import { useRouter } from "next/router";
@@ -69,6 +70,27 @@ const Demo5Hero5 = () => {
 
   return (
     <section id="hero-5" className="bg-fixed hero-section division">
+      {/* HERO PHOTO.
+          `#hero-5` still carries the same photo as a CSS background (style.css),
+          but a background-image cannot be optimised or size-picked: the browser
+          downloaded the full 1.1 MB JPEG on every visit, on every device. This
+          layer draws the same photo through next/image, so it is served as
+          AVIF/WebP at the width the viewport actually needs, with `priority` so
+          it is preloaded instead of discovered after the CSS. It is painted on
+          top of the CSS background, so nothing shifts if the optimiser is
+          unavailable. `fill` + `object-fit: cover` reproduces `background-size:
+          cover`/`center center`; `z-index: 0` keeps it under the `.container`
+          (which style.css raises to z-index 3). See `#hero-5` in
+          customStyle.css for the stacking context. */}
+      <Image
+        src="/images/hero-5.jpg"
+        alt=""
+        aria-hidden="true"
+        fill
+        priority
+        sizes="(max-width: 767px) 95vw, (max-width: 1399px) 95vw, 1400px"
+        style={{ objectFit: "cover", objectPosition: "center center", zIndex: 0 }}
+      />
       <div className="container">
         <div className="row d-flex align-items-center">
           {/* HERO TEXT */}

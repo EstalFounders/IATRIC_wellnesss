@@ -17,4 +17,7 @@ const Service1 = () => {
   );
 };
 
+// Server-rendered (see pages/_app.js): the contact block is static content.
+Service1.allowSsr = true;
+
 export default Service1;

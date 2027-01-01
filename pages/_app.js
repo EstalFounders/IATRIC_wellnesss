@@ -1,7 +1,7 @@
 import Head from "next/head";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Preloader from "../src/components/Preloader";
-import { animation, scrollPageToTop } from "../src/utils";
+import { scrollPageToTop } from "../src/utils";
 import "../styles/globals.css";
 import { NoSsr } from "@mui/material";
 import { wrapper } from "../src/store/store";
@@ -65,14 +65,17 @@ function MyApp({ Component, pageProps, router, ...rest }) {
   const isMeetingRoom =
     typeof router?.pathname === "string" && router.pathname.startsWith("/meeting/");
 
-  // Used to run after *every* render (the effect had no dependency list), so each
-  // state change cleared and re-armed the 1s timer - the preloader only ever
-  // disappeared once nothing else re-rendered. Both calls are one-shot boot work.
+  // The boot loader must clear on the first frame *after* mount, not one full
+  // second later. The old `setTimeout(..., 1000)` forced a white overlay over the
+  // server-rendered page for a whole second on every first visit: on the SSR pages
+  // the content was already painted underneath it, so that was a second of pure
+  // added LCP. A zero-delay timer still lets React commit the overlay first, so a
+  // client-only page keeps its loading state for exactly as long as its chunk
+  // takes and no longer.
   useEffect(() => {
-    animation();
     const timer = setTimeout(() => {
       setLoader(false);
-    }, 1000);
+    }, 0);
     return () => clearTimeout(timer);
   }, []);
 

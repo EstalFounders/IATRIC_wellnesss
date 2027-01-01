@@ -40,4 +40,8 @@ const AboutUs = () => {
   );
 };
 
+// Server-rendered (see pages/_app.js): the hero, the stats and the <h1> are part
+// of the HTML, so the page paints on the first byte instead of after hydration.
+AboutUs.allowSsr = true;
+
 export default AboutUs;

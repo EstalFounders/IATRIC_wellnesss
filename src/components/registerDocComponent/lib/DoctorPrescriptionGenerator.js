@@ -8,7 +8,7 @@ import Preloader from "../../Preloader";
 import Image from "next/image";
 import { capitalize, formatData } from "../utils/helper";
 import CircleLoader from "../../circleLoader";
-import { sendPrescriptionToFirebase } from "../../../utils";
+import { sendPrescriptionToFirebase } from "../../../lib/firebaseUploads";
 import { markPrescriptionSigned } from "../utils/prescriptionApi";
 import { stampDataUrl, drawStampOnPdf } from "./DoctorStampGenerator";
 import { hasAdviceContent, sanitizeAdviceHtml } from "./adviceHtml";

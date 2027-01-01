@@ -8,7 +8,7 @@ import {
   invoice_bill_yellow_color,
   invoice_status,
 } from "../../../constant";
-import { sendInvoiceToFirebase } from "../../../utils";
+import { sendInvoiceToFirebase } from "../../../lib/firebaseUploads";
 import { createInvoicePdfBlob } from "../../../lib/invoice/invoicePdf";
 import { priceToWords } from "../utility/helper";
 

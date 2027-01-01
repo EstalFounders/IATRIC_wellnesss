@@ -1,35 +1,27 @@
 /* ==========================================================================
-   TT Ramillas - the single brand typeface for the whole site.
-   The woff2/woff files live in /public/fonts and are served from the site
-   root, so the url() paths are root-relative (webpack leaves "/"-prefixed
-   urls untouched).
+   TT Ramillas - the brand typeface.
+
+   The `@font-face` block that used to live here pointed at
+   /fonts/TTRamillas-Regular.woff2 (and -SemiBold / -Bold), but those files are
+   not in the repository and never have been: every visit made three 404
+   requests during the critical path and then painted the fallback anyway.
+
+   The `font-family: "TT Ramillas", serif` declarations throughout the app are
+   left in place. They now resolve to the browser's default serif, and they
+   start working again, with no code change, the moment the licensed files are
+   added to public/fonts with the names the old block used:
+
+     /fonts/TTRamillas-Regular.woff2  (weight 400)
+     /fonts/TTRamillas-SemiBold.woff2 (weight 600)
+     /fonts/TTRamillas-Bold.woff2     (weight 700)
+
+   To ship it: drop those three (plus their .woff fallbacks if needed) into
+   public/fonts, re-add the three `@font-face` rules with `font-display: swap`,
+   and preload the regular weight in pages/_document.js with
+   `<link rel="preload" as="font" type="font/woff2" crossOrigin="anonymous">`.
+   Then drop the webfont allowance in tests/e2e/helpers/site-crawler.ts so a
+   real 404 is caught again.
    ========================================================================== */
-@font-face {
-  font-family: "TT Ramillas";
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: url("/fonts/TTRamillas-Regular.woff2") format("woff2"),
-       url("/fonts/TTRamillas-Regular.woff") format("woff");
-}
-
-@font-face {
-  font-family: "TT Ramillas";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: url("/fonts/TTRamillas-SemiBold.woff2") format("woff2"),
-       url("/fonts/TTRamillas-SemiBold.woff") format("woff");
-}
-
-@font-face {
-  font-family: "TT Ramillas";
-  font-style: normal;
-  font-weight: 700;
-  font-display: swap;
-  src: url("/fonts/TTRamillas-Bold.woff2") format("woff2"),
-       url("/fonts/TTRamillas-Bold.woff") format("woff");
-}
 
 
 .labtest-bg-image {
@@ -1041,6 +1033,18 @@ background: linear-gradient(to top, var(--color-secondary), #4f4b30);
    white background and the 6px radius) and the `bg-blue` utility the banner
    used to carry.
    --------------------------------------------------------------------------- */
+
+/* The hero photo now comes from a <Image fill> layer in Demo5Hero5.js (see the
+   comment there): `isolation` + `overflow: hidden` give that layer a stacking
+   context of its own and clip it to the section's 20px corners, which a
+   background-image got for free. The < 768px block below already relied on this
+   for its gradient overlay, so it had to be set unconditionally. */
+#hero-5 {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
 #hero-5 .hero-float-strip {
   /* Curvy corners: the banner is the only painted surface left in this block. */
   -webkit-border-radius: 14px 14px 0 0;

@@ -33,4 +33,9 @@ const FindDoctor = () => {
   );
 };
 
+// Server-rendered (see pages/_app.js). The result list itself fills in from the
+// URL query on the client (see FindDoctorResults), but the banner, the heading
+// and the "how it works" block now arrive with the document.
+FindDoctor.allowSsr = true;
+
 export default FindDoctor;

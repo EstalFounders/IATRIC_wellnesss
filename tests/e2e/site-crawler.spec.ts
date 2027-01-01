@@ -42,7 +42,7 @@ import {
  * What counts as a failure: uncaught exceptions (`pageerror`), any
  * `console.error`, an HTTP error on the page document (a dead internal link),
  * Next's dev overlay, and the ErrorBoundary / `_error` fallback becoming visible.
- * Asset 404s (the missing "TT Ramillas" webfonts), React deprecation warnings and
+ * Asset 404s, React deprecation warnings and
  * API calls that legitimately fail without a real id are warnings only - see the
  * allowlists in `tests/e2e/helpers/site-crawler.ts`.
  */

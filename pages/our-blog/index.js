@@ -42,6 +42,8 @@ const BlogCard = ({ post }) => {
             className="img-fluid"
             src={src}
             alt={post.title || "blog-post-image"}
+            loading="lazy"
+            decoding="async"
             onError={() => setSrc(DEFAULT_COVER)}
           />
         </div>
@@ -164,5 +166,10 @@ const OurBlogPage = () => {
     </Layouts>
   );
 };
+
+// Server-rendered (see pages/_app.js): the heading and banner are static, so the
+// page is never a blank document. The cards still arrive from the API so a post
+// published in the panel appears without a rebuild.
+OurBlogPage.allowSsr = true;
 
 export default OurBlogPage;

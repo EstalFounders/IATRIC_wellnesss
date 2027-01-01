@@ -4,6 +4,30 @@ import Link from "next/link";
 import Layouts from "../../src/layout/Layouts";
 import PageBanner from "../../src/layout/PageBanner";
 import { api } from "../../src/constant";
+import {
+  getPublicBlogPost,
+  listPublicBlogSlugs,
+  serializeBlogPost,
+} from "../../src/lib/blogServer";
+
+// One prerendered page per published post; a post added later is rendered on
+// demand and cached. `fallback: true` rather than `blocking` because the page
+// already knows how to show its own "not available" / loading state.
+export const getStaticPaths = async () => ({
+  paths: (await listPublicBlogSlugs()).map((slug) => ({ params: { slug } })),
+  fallback: true,
+});
+
+export const getStaticProps = async ({ params }) => {
+  const post = await getPublicBlogPost(params?.slug);
+
+  return {
+    props: { initialPost: serializeBlogPost(post) },
+    // 404 for a slug that does not exist, and refresh a live post hourly.
+    notFound: !post,
+    revalidate: 60,
+  };
+};
 
 // Shown when a post has no cover image, or the stored URL fails to load.
 const DEFAULT_COVER = "/images/blog/post-1-img.jpg";
@@ -23,16 +47,25 @@ const formatDate = (value) => {
 
 /**
  * Public blog detail view for a post created in the marketing panel.
- * Rendered client-side (like the rest of the site) from
- * /api/marketing/blog/public?slug=…
+ *
+ * `initialPost` comes from getStaticProps (ISR, 60s) so the title, the cover and
+ * the body are part of the HTML: the page used to be a client-only fetch, which
+ * meant a search engine saw an empty document and a visitor saw a spinner. The
+ * client fetch below stays as a fallback for a link to a post that was created
+ * after the last revalidation.
  */
-const BlogPostPage = () => {
+const BlogPostPage = ({ initialPost }) => {
   const router = useRouter();
   const slug = router.query?.slug;
-  const [state, setState] = useState({ loading: true, post: null });
+  const [state, setState] = useState({
+    loading: !initialPost,
+    post: initialPost || null,
+  });
   const [coverFailed, setCoverFailed] = useState(false);
 
   useEffect(() => {
+    // The prerender already carries the post - no second request needed.
+    if (initialPost) return undefined;
     if (!slug) return undefined;
 
     let alive = true;
@@ -57,7 +90,7 @@ const BlogPostPage = () => {
     return () => {
       alive = false;
     };
-  }, [slug]);
+  }, [slug, initialPost]);
 
   const { post, loading } = state;
   const paragraphs = String(post?.content || "")
@@ -140,3 +173,7 @@ const BlogPostPage = () => {
 };
 
 export default BlogPostPage;
+
+// Server-rendered (see pages/_app.js): without this the prerendered HTML above
+// would be discarded and the route would go back to a client-only spinner.
+BlogPostPage.allowSsr = true;

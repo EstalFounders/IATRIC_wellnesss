@@ -87,7 +87,15 @@ const IGNORED_CONSOLE_ERRORS: RegExp[] = [
   /Failed to load static props/,
 ];
 
-/** Assets that legitimately 404 in dev (the "TT Ramillas" webfont family). */
+/**
+ * Asset URLs. A 404 asset is reported as a warning, not a hard failure: the
+ * page-under-test assertions below still decide whether the visit passed.
+ *
+ * This used to be an allowlist of extensions because the "TT Ramillas" webfonts
+ * were referenced by @font-face but never shipped. Those rules are gone (see
+ * public/css/customStyle.css), so the warning below is now the only place a
+ * missing asset shows up.
+ */
 const ASSET_NOISE = /\.(woff2?|ttf|otf|eot|svg|png|jpe?g|gif|webp|ico|map)(\?|$)/i;
 
 /**
