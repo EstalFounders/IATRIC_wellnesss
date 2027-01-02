@@ -276,12 +276,30 @@ export const submitDoctorBankDetails = async (doctorId, details) => {
     throw new Error(firstError);
   }
 
+  // Send only the fields this form owns.
+  //
+  // `details` is usually `editedBankDetails`, which is hydrated from the GET
+  // response and therefore also carries `doctorId` (and anything else the API
+  // added). Forwarding that object wholesale used to put a stale identity into
+  // the payload; combined with the API's spread it produced the
+  // "Could not access banking details" 500. The target doctor is already sent
+  // separately as `doctorId`.
+  const payload = {
+    panNumber: details.panNumber ?? "",
+    accountHolderName: details.accountHolderName ?? "",
+    accountNumber: details.accountNumber ?? "",
+    ifscCode: details.ifscCode ?? "",
+    bankName: details.bankName ?? "",
+    branchName: details.branchName ?? "",
+    panCardUrl: details.panCardUrl ?? "",
+  };
+
   const response = await fetch("/api/doctorBankDetails", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       doctorId,
-      details,
+      details: payload,
       plaintext: true,
     }),
   });

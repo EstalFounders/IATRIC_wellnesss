@@ -73,7 +73,10 @@ export function encryptBankDetails(plainObj = {}) {
     if (plainObj[field] !== undefined) encrypted[field] = encryptBankValue(normalized[field]);
   }
   if (plainObj.panCardUrl !== undefined) encrypted.panCardUrl = plainObj.panCardUrl;
-  if (plainObj.doctorId !== undefined) encrypted.doctorId = plainObj.doctorId;
+  // `doctorId` is deliberately NOT passed through. It is the record identity, not a
+  // bank value; the API resolves it from the authorised request parameter. Echoing
+  // it here made a client-hydrated `doctorId` (from a previous GET) part of the
+  // value object, which the write path then had to defend against.
   return encrypted;
 }
 

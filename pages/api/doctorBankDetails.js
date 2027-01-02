@@ -112,7 +112,18 @@ export default async function handler(req, res) {
       if (Object.keys(plainErrors).length > 0) {
         return res.status(400).json({ success: false, message: "Banking payload is invalid", fields: plainErrors });
       }
-      const encryptedPlaintext = encryptBankDetails(input);
+      // Only the bank fields themselves are accepted from the client. Any identity
+      // or passthrough key (`doctorId`, and anything else a caller may have
+      // hydrated from a previous GET) is dropped here, so it can never be spread
+      // over the resolved `doctorId` below. Identity comes from `inputDoctorId`,
+      // which was already validated and authorised above.
+      const plainFields = {};
+      for (const field of BANK_FIELDS) {
+        if (input[field] !== undefined) plainFields[field] = input[field];
+      }
+      if (input.panCardUrl !== undefined) plainFields.panCardUrl = input.panCardUrl;
+
+      const encryptedPlaintext = encryptBankDetails(plainFields);
       const record = await DoctorBankDetails.findOneAndUpdate(
         { doctorId: new mongoose.Types.ObjectId(inputDoctorId) },
         { $set: { doctorId: new mongoose.Types.ObjectId(inputDoctorId), ...encryptedPlaintext, panCardUrl: String(input.panCardUrl || "").trim() } },
