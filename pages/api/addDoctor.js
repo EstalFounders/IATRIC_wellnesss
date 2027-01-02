@@ -5,6 +5,7 @@ import {
   doctorSignature_img_path,
   doctorStamp_img_path,
   profilePicture_img_path,
+  previewImage_img_path,
   storage_bucket_url,
 } from "../../src/constant";
 import { storage } from "../../lib/firebase";
@@ -309,7 +310,7 @@ function withNormalisedIdentityFields(doctorFields) {
  * A corrupt / unsupported picture throws `ImageConversionError`; `rejectBadUpload`
  * turns that into a friendly 400 for the form.
  */
-async function prepareUpload(upload, size = 700) {
+async function prepareUpload(upload, size = 700, fit = "cover", withoutEnlargement = false) {
   const buffer = fs.readFileSync(upload.path);
   const declaredType = String(upload.headers?.["content-type"] || "").trim();
 
@@ -322,11 +323,14 @@ async function prepareUpload(upload, size = 700) {
   }
 
   // 700x700 cover = the shape the panels and the prescription already show; only
-  // the encoding changes (every picture ends up as a PNG).
+  // the encoding changes (every picture ends up as a PNG). The social-preview card
+  // passes `fit: "inside"` + `withoutEnlargement` instead, so its 1200x630 shape is
+  // preserved (and a small card is not blown up) rather than cropped to a square.
   const pngBuffer = await convertImageToPng(buffer, {
     width: size,
     height: size,
-    fit: "cover",
+    fit,
+    withoutEnlargement,
   });
 
   return {
@@ -360,12 +364,21 @@ function assertImageUpload(upload, label) {
  * multiparty file object. Doing it before anything is written to Storage means a
  * corrupt image is rejected before a single object is created - no half-saved
  * doctor and no orphan files to clean up.
+ *
+ * `overrides` lets a single slot use its own sizing - the social-preview card is
+ * kept at 1200x630 (`fit: "inside"`) instead of the 700x700 square the other
+ * pictures use.
+ *
+ * @param {Array}   uploads
+ * @param {object}  [overrides] `{ [file]: { size, fit } }`
  */
-async function prepareUploads(uploads, size = 700) {
+async function prepareUploads(uploads, overrides = {}) {
   const prepared = new Map();
   for (const upload of uploads) {
     if (!upload) continue;
-    prepared.set(upload, await prepareUpload(upload, size));
+    const { size = 700, fit = "cover", withoutEnlargement = false } =
+      overrides[upload] || {};
+    prepared.set(upload, await prepareUpload(upload, size, fit, withoutEnlargement));
   }
   return prepared;
 }
@@ -521,6 +534,11 @@ export default async function handler(req, res) {
           const profilePictureFile =
             files.profilePicture && files.profilePicture[0];
 
+          // Social/link-preview card (og:image). Optional and independent of the
+          // profile photo - see previewImageFor() in pages/doctor/[slug].js.
+          const previewImageFile =
+            files.previewImage && files.previewImage[0];
+
           const doctorStampFile = files.doctorStamp && files.doctorStamp[0];
 
           const diplomasCertificatesFiles = Object.keys(files)
@@ -531,21 +549,27 @@ export default async function handler(req, res) {
           // `<img>`: a PDF in one of those slots can never be shown, so it is
           // refused here instead of being stored as an invisible "picture".
           assertImageUpload(profilePictureFile, "profile picture");
+          assertImageUpload(previewImageFile, "preview image");
           assertImageUpload(doctorSignatureFile, "digital signature");
           assertImageUpload(doctorStampFile, "stamp");
 
           // Every uploaded picture is converted to PNG ONCE, here, before a single
           // object is written to Storage: a corrupt image fails the request with a
           // friendly 400 (see the catch below) instead of leaving half an upload.
-          const preparedUploads = await prepareUploads([
-            doctorSignatureFile,
-            doctorStampFile,
-            profilePictureFile,
-            ...diplomasCertificatesFiles,
-          ]);
+          const preparedUploads = await prepareUploads(
+            [
+              doctorSignatureFile,
+              doctorStampFile,
+              profilePictureFile,
+              previewImageFile,
+              ...diplomasCertificatesFiles,
+            ],
+            // The preview card keeps its 1200x630 shape instead of a square crop.
+            { [previewImageFile]: { size: 1200, fit: "inside", withoutEnlargement: true } }
+          );
 
           // Ensure files.profilePicture, doctor stamp, doctor signature are defined
-          let profilePictureUrl, doctorStampUrl, doctorSignatureUrl;
+          let profilePictureUrl, previewImageUrl, doctorStampUrl, doctorSignatureUrl;
 
           if (doctorSignatureFile) {
             const { buffer, contentType, extension } =
@@ -595,6 +619,23 @@ export default async function handler(req, res) {
 
             // Get profile picture download URL
             profilePictureUrl = await getDownloadURL(profilePictureRef);
+          }
+
+          // Upload the social/link-preview card (og:image). Stored in its own
+          // folder so it can be re-uploaded without touching the profile photo.
+          if (previewImageFile) {
+            const { buffer, contentType, extension } =
+              preparedUploads.get(previewImageFile);
+            const previewImageRef = ref(
+              storage,
+              `${previewImage_img_path}/${fields.name[0]}${uuidv4()}${extension}`
+            );
+            const metadata = {
+              contentType,
+            };
+            await uploadBytes(previewImageRef, buffer, metadata);
+
+            previewImageUrl = await getDownloadURL(previewImageRef);
           }
 
           // Upload diplomas/certificates - pictures become PNG, documents (PDF
@@ -651,6 +692,7 @@ export default async function handler(req, res) {
             language: parseLanguages(fields.language),
             password: hashedPassword,
             profilePictureUrl,
+            previewImageUrl,
             diplomasCertificatesUrls,
             doctorStampUrl,
             doctorSignatureUrl,
@@ -817,6 +859,9 @@ export default async function handler(req, res) {
         // Ensure files.profilePicture and files.diplomasCertificates are defined and arrays
         const profilePictureFile =
           files.profilePicture && files.profilePicture[0];
+        // Social/link-preview card (og:image) - optional, independent of the photo.
+        const previewImageFile =
+          files.previewImage && files.previewImage[0];
         const diplomasCertificatesFiles = Object.keys(files)
           .filter((key) => key.startsWith("diplomasCertificates"))
           .map((key) => files[key][0]); // Assuming each field has only one file
@@ -835,11 +880,17 @@ export default async function handler(req, res) {
           weekly = parseWeeklyAvailability(fields);
           assertImageUpload(profilePictureFile, "profile picture");
           assertImageUpload(doctorSignatureFile, "digital signature");
-          preparedUploads = await prepareUploads([
-            profilePictureFile,
-            doctorSignatureFile,
-            ...diplomasCertificatesFiles,
-          ]);
+          assertImageUpload(previewImageFile, "preview image");
+          preparedUploads = await prepareUploads(
+            [
+              profilePictureFile,
+              previewImageFile,
+              doctorSignatureFile,
+              ...diplomasCertificatesFiles,
+            ],
+            // The preview card keeps its 1200x630 shape instead of a square crop.
+            { [previewImageFile]: { size: 1200, fit: "inside", withoutEnlargement: true } }
+          );
         } catch (error) {
           console.error("Could not process the uploaded files:", error);
           if (isWeeklyAvailabilityError(error)) {
@@ -870,6 +921,26 @@ export default async function handler(req, res) {
           // Get profile picture download URL
           profilePictureUrl = await getDownloadURL(profilePictureRef);
           console.log(profilePictureUrl, "profilePictureUrl");
+        }
+
+        // Social/link-preview card (og:image): same contract as the signature -
+        // a newly picked file replaces the stored one, and an explicit
+        // `previewImageUrl` text field (possibly "") clears or overwrites it.
+        // Without either, the stored value survives an unrelated save.
+        let previewImageUrl = existingDoctor.previewImageUrl;
+        if (previewImageFile) {
+          const { buffer, contentType, extension } =
+            preparedUploads.get(previewImageFile);
+          const previewImageRef = ref(
+            storage,
+            `${previewImage_img_path}/${
+              fields.name?.[0] || existingDoctor.name || "doctor"
+            }${uuidv4()}${extension}`
+          );
+          await uploadBytes(previewImageRef, buffer, { contentType });
+          previewImageUrl = await getDownloadURL(previewImageRef);
+        } else if (fields.previewImageUrl !== undefined) {
+          previewImageUrl = String(fields.previewImageUrl?.[0] ?? "").trim();
         }
 
         // Digital signature: the edit form sends a newly picked file as the same
@@ -988,6 +1059,9 @@ export default async function handler(req, res) {
         const updateData = {
           ...withNormalisedIdentityFields(stripRemovedDoctorFields(stringFields)),
           profilePictureUrl,
+          // After the spread so the resolved upload/clear value wins over the raw
+          // `previewImageUrl` text field the request may carry.
+          previewImageUrl,
           diplomasCertificatesUrls,
           // Placed after the spread so the resolved value wins over the raw
           // `doctorSignatureUrl` text field this request may also carry.

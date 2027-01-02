@@ -3,6 +3,7 @@ import { dbConnect } from "../src/lib/db";
 import Doctor from "../src/models/doctorModel";
 import { listPublishedBlogPosts } from "../src/api/marketing/helpers/blogQueries";
 import { SITE_URL } from "../src/seo/siteConfig";
+import { doctorSlug } from "../src/utils/doctorSlug";
 import {
   SERVICE_PAGE_SEO,
   SPECIALITY_SEO,
@@ -82,10 +83,18 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 
   try {
     await dbConnect();
-    const doctors = await Doctor.find({ isActive: true }).select("_id").lean();
-    doctors.forEach((doctor: { _id: unknown }) => {
+    // Only active doctors: the profile route answers 404 for an inactive one, so
+    // listing it would advertise a dead URL.
+    const doctors = await Doctor.find({ isActive: { $ne: false } })
+      .select("_id name")
+      .lean();
+    doctors.forEach((doctor: { _id: unknown; name?: string }) => {
       entries.push(
-        toEntry(`${SITE_URL}/doctor-info?doctorId=${String(doctor._id)}`, "0.6", "monthly")
+        toEntry(
+          `${SITE_URL}/doctor/${doctorSlug(doctor.name, doctor._id)}`,
+          "0.6",
+          "monthly"
+        )
       );
     });
   } catch (error) {

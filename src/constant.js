@@ -13,6 +13,9 @@ const METADATA_ROOT = trimSlashes(process.env.NEXT_PUBLIC_METADATA_FOLDER) || "m
 
 export const certificate_img_path = `${IMAGES_ROOT}/doctorCertificate/`;
 export const profilePicture_img_path = `${IMAGES_ROOT}/doctorPicture/`;
+// The social/link-preview card (og:image). Separate folder from the profile
+// photo so the two can be re-uploaded independently.
+export const previewImage_img_path = `${IMAGES_ROOT}/doctorPreview/`;
 export const doctorStamp_img_path = `${IMAGES_ROOT}/doctorStamp/`;
 export const doctorSignature_img_path = `${IMAGES_ROOT}/doctorSignature/`;
 // PAN card scan, uploaded from step 4 (Banking & statutory) of the Add Doctor

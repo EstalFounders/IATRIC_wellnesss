@@ -121,7 +121,11 @@ export const ROUTE_SEO = {
       "Doctor consultations, nursing, physiotherapy and home care from one HealthPath team - online, in clinic or at your door across India.",
     keywords: "homecare, doctor consultation, nursing services, video consultation",
   },
-  "/doctor-info": {
+  // Doctor profiles are keyed by the dynamic template, so every
+  // /doctor/<name-slug>-<id> URL matches this entry. The page itself supplies a
+  // per-doctor title/description/image through getServerSideProps, which wins
+  // over this copy.
+  "/doctor/[slug]": {
     title: "Doctor Profile & Appointment | HealthPath",
     description:
       "See a HealthPath doctor's speciality, experience, languages and consultation fees, then book an online or in-clinic appointment.",

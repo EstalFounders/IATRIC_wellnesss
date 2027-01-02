@@ -50,9 +50,9 @@ export const absoluteUrl = (path = "/") => {
 /**
  * Canonical URL for a route.
  *
- * Query-driven routes (/department-single, /service-details, /doctor-info) get a
- * *normalised* query so one topic has one canonical: the value comes from the SEO
- * registry, not from whatever spelling the inbound link used.
+ * Query-driven routes (/department-single, /service-details) get a *normalised*
+ * query so one topic has one canonical: the value comes from the SEO registry,
+ * not from whatever spelling the inbound link used.
  */
 export const canonicalFor = ({ pathname = "/", asPath = "", canonicalQuery } = {}) => {
   const base = String(pathname || "/").split("?")[0];

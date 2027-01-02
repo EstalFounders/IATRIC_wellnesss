@@ -203,6 +203,18 @@ export const submitDoctorUpdate = async (editedDoctor) => {
     // older/cached document without it must not clear a stored signature.
     formData.append("doctorSignatureUrl", editedDoctor.doctorSignatureUrl || "");
   }
+  // Social/link-preview card (og:image) - same contract as the signature: a newly
+  // picked File is uploaded, and the stored value is only echoed back as text
+  // (including "" to clear it) so an unrelated save never drops it.
+  if (isFile(editedDoctor.previewImageUrl)) {
+    formData.append(
+      "previewImage",
+      editedDoctor.previewImageUrl,
+      editedDoctor.previewImageUrl.name || "doctor-preview"
+    );
+  } else if (editedDoctor.previewImageUrl !== undefined) {
+    formData.append("previewImageUrl", editedDoctor.previewImageUrl || "");
+  }
   formData.append("doctorType", editedDoctor.doctorType);
   const firstRange = firstWeeklyRange(editedDoctor.weeklyAvailability);
   formData.append("slotStartTime", editedDoctor.slotStartTime || firstRange?.startTime || "");

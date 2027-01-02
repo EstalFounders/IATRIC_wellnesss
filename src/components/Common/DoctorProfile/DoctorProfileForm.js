@@ -146,6 +146,18 @@ const DoctorProfileForm = ({
   const [diplomasCertificatesPreview, setDiplomasCertificatesPreview] =
     useState(doctor.diplomasCertificatesUrls);
 
+  // Social/link-preview card (og:image). Optional and independent of the profile
+  // photo: it is the card WhatsApp/Facebook show when the profile URL is shared.
+  // An image is previewed inline, exactly like the profile picture slot.
+  const [previewImagePreview, setPreviewImagePreview] = useState(
+    isPreviewableImageUrl(doctor.previewImageUrl) ? doctor.previewImageUrl : ""
+  );
+  const [previewImageFileName, setPreviewImageFileName] = useState(
+    doctor.previewImageUrl && !isPreviewableImageUrl(doctor.previewImageUrl)
+      ? fileNameFromUrl(doctor.previewImageUrl) || "Preview on file"
+      : ""
+  );
+
   // Digital signature slot (super admin only, like the other documents). An image
   // is previewed inline and a PDF/other document is shown by file name, exactly
   // like the Add Doctor form's uploader.
@@ -300,6 +312,35 @@ const DoctorProfileForm = ({
     setEditedDoctor({ ...editedDoctor, doctorSignatureUrl: "" });
     setSignaturePreviewUrl("");
     setSignatureFileName("");
+  };
+
+  const handlePreviewImageChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // The preview is served to social crawlers as an image, so a PDF is refused
+    // here too (the API answers the same 400).
+    if (!isPreviewableImage(file)) {
+      e.target.value = "";
+      window.alert(
+        "The preview image must be an image (JPG, PNG or WEBP)."
+      );
+      return;
+    }
+
+    // Only the File goes into the form state; the preview stays local.
+    setEditedDoctor({ ...editedDoctor, previewImageUrl: file });
+    setPreviewImagePreview(URL.createObjectURL(file));
+    setPreviewImageFileName("");
+    e.target.value = "";
+  };
+
+  const handleDeletePreviewImage = () => {
+    // "" tells the API to clear the stored preview - a URL would keep it. The
+    // public page then falls back to the profile photo.
+    setEditedDoctor({ ...editedDoctor, previewImageUrl: "" });
+    setPreviewImagePreview("");
+    setPreviewImageFileName("");
   };
 
   const handleRemoveType = (type) => {
@@ -1066,6 +1107,58 @@ const DoctorProfileForm = ({
                           <p className={styles.hint}>No signature uploaded.</p>
                         )}
                       </div>
+                    </Form.Group>
+                  </Col>
+                  <Col md={4}>
+                    <Form.Group>
+                      <Form.Label className={styles.label}>
+                        Preview Image
+                      </Form.Label>
+                      <input
+                        type="file"
+                        onChange={handlePreviewImageChange}
+                        className={styles.fileInput}
+                      />
+                      <p className={styles.hint}>
+                        Used for the WhatsApp / Facebook link preview when this
+                        profile is shared. Best at 1200x630. Falls back to the
+                        profile picture. Must be an image (JPG, PNG or WEBP).
+                      </p>
+                      {previewImagePreview || previewImageFileName ? (
+                        <div className={styles.docGrid}>
+                          <div className={styles.docThumbWrap}>
+                            {previewImagePreview ? (
+                              <img
+                                src={previewImagePreview}
+                                alt="Doctor preview image"
+                                className={styles.docThumb}
+                                onError={() => {
+                                  setPreviewImagePreview("");
+                                  setPreviewImageFileName(
+                                    displayFileNameFromUrl(
+                                      doctor.previewImageUrl,
+                                      "Preview on file"
+                                    )
+                                  );
+                                }}
+                              />
+                            ) : (
+                              <p className={styles.docFileName}>
+                                {previewImageFileName}
+                              </p>
+                            )}
+                            <FaTrash
+                              className={styles.docRemove}
+                              title="Remove preview image"
+                              onClick={handleDeletePreviewImage}
+                            />
+                          </div>
+                        </div>
+                      ) : (
+                        <p className={styles.hint}>
+                          No preview image uploaded.
+                        </p>
+                      )}
                     </Form.Group>
                   </Col>
                 </Row>

@@ -4,6 +4,7 @@ import { contact_no, email, legal_entity_name } from "../../constant";
 import { faqGroups, getFaqsForTopic } from "../../../data/faqs";
 import { resolveServiceKey, resolveServiceName } from "../../customUtils/serviceLinks";
 import { SITE_URL, SITE_NAME, SOCIAL_PROFILES } from "../../seo/siteConfig";
+import { expectedSlug } from "../../utils/doctorSlug";
 import {
   SERVICE_PAGE_SEO,
   SPECIALITY_SEO,
@@ -29,12 +30,14 @@ import {
 const ORG_ID = `${SITE_URL}/#organization`;
 const WEBSITE_ID = `${SITE_URL}/#website`;
 
-const physicianSchema = (doctorId, doctorName, specialty, educationTraining, languages) => ({
+const physicianSchema = (doctorId, doctorName, specialty, educationTraining, languages, slug) => ({
   "@context": "https://schema.org",
   "@type": "Physician",
-  "@id": `${SITE_URL}/doctor-info?doctorId=${doctorId}#physician`,
+  // The profile URL now carries the name and the id, so JSON-LD points at the
+  // same URL the page, the canonical and the sitemap use.
+  "@id": `${SITE_URL}/doctor/${slug}#physician`,
   "name": doctorName,
-  "url": `${SITE_URL}/doctor-info?doctorId=${doctorId}`,
+  "url": `${SITE_URL}/doctor/${slug}`,
   "medicalSpecialty": specialty || "General Practice",
   "qualifications": educationTraining?.map(edu => ({
     "@type": "EducationalOccupationalCredential",
@@ -470,13 +473,14 @@ const STRUCTURED_DATA = {
  * schema in the first HTML.
  */
 export const resolveStructuredData = (pathname, query = {}, doctorData = null) => {
-  if (pathname === "/doctor-info" && doctorData) {
+  if (pathname === "/doctor/[slug]" && doctorData) {
     return physicianSchema(
       doctorData._id,
       doctorData.name,
       doctorData.serviceOffered?.[0],
       doctorData.educationTraining,
-      doctorData.languages
+      doctorData.languages,
+      expectedSlug(doctorData)
     );
   }
 

@@ -146,6 +146,15 @@ const doctorSchema = new Schema({
     type: String,
     required: false,
   },
+  // Social/link preview image (WhatsApp, Facebook, Twitter). Optional and
+  // separate from the profile photo: it is the 1200x630 card shown when the
+  // profile URL is shared. When empty the preview falls back to
+  // profilePictureUrl, then to the site-wide card - see
+  // previewImageFor() in pages/doctor/[slug].js.
+  previewImageUrl: {
+    type: String,
+    required: false,
+  },
   diplomasCertificatesUrls: {
     type: Array,
     required: false,
