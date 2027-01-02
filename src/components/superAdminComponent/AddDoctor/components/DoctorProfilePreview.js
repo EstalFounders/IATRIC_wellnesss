@@ -1,6 +1,6 @@
 // components/DoctorProfilePreview.js
 //
-// Step 6, "Profile page" tab: a compact version of what /doctor-info shows. It
+// Step 6, "Profile page" tab: a compact version of what /doctor/<slug>-<id> shows. It
 // uses the site's own formatters (fees, degrees, experience, languages,
 // location, weekly hours) so the wording matches the public pages instead of
 // inventing a second vocabulary.

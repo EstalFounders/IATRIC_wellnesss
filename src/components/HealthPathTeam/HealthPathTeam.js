@@ -8,19 +8,16 @@ import React, {
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { useRouter } from "next/router";
-import { useDispatch } from "react-redux";
 import { api, booking_btn_txt, imageBlurDataUrl } from "../../constant";
 import { ConsultationButton } from "../Common/commonUi";
 import { useDoctors } from "../../customUtils/useDoctors";
 import { doctorDisplayName } from "../../utils/doctorName";
+import { doctorSlug } from "../../utils/doctorSlug";
 import {
   formatDegreeLabel,
   formatEducationTrainingLabel,
 } from "../../customUtils/educationTraining";
-import { setDoctorInfo } from "../../store/slices/bookingWebsite/allDoctorsPageSlice";
-import { formatConsultationTypePrices } from "../../utils/consultationFee";
-import { formatSpecialityLine } from "../../customUtils/doctorSuggestions";
+import { formatConsultationTypePrices } from "../../utils/consultationFee";import { formatSpecialityLine } from "../../customUtils/doctorSuggestions";
 import { toHttpsUrl } from "../../utils/mediaUrl";
 import { useLanguage } from "../../i18n/LanguageContext";
 import styles from "./HealthPathTeam.module.css";
@@ -238,8 +235,6 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
   // The doctor half of the strip comes from the shared redux roster (cache first,
   // the API is only hit when the slice is still empty).
   const { doctors, isLoading: doctorsLoading } = useDoctors();
-  const dispatch = useDispatch();
-  const router = useRouter();
   // Only the registration pill's tooltip / aria-label needs translating - the
   // rest of this strip is English (heading prop, degree and fee labels).
   const { t } = useLanguage();
@@ -318,11 +313,11 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
           isInactive: doctor.isActive === false,
           // Book this specific doctor (same deep-link as DoctorCard).
           bookNowHref: `/appointment?doctorId=${doctor._id}`,
-          // Tapping the card (anywhere but "Book Now") opens the profile. There is
-          // no `/doctor/[id]` route: the page renders `state.allDoctorS.doctorInfo`,
-          // so the raw document is kept here and dispatched on click - exactly what
-          // DoctorCard's "View Profile" does.
-          profileHref: "/doctor-info",
+          // Tapping the card (anywhere but "Book Now") opens the profile. The id
+          // travels in the URL now, so the card is a plain link - see
+          // src/utils/doctorSlug.js. (`source` is kept: the card still renders
+          // fields straight off the document.)
+          profileHref: `/doctor/${doctorSlug(doctor.name, doctor._id)}`,
           source: doctor,
         };
       });
@@ -372,23 +367,19 @@ const HealthPathTeam = ({ heading = "Our HealthPath Experts" }) => {
     });
   }, []);
 
-  // Card click (anywhere except the "Book Now" CTA) opens the profile. Staff are
-  // handled by their Link; a doctor profile is redux driven, so the document has
-  // to be dispatched before the push.
+  // Card click (anywhere except the "Book Now" CTA) opens the profile. Both kinds
+  // of card now carry their own id in `profileHref` (a doctor's is
+  // /doctor/<name-slug>-<id>), so the anchor navigates on its own - nothing has
+  // to be handed to redux first. Kept as a no-op guard for the doctor cards so a
+  // future editor does not re-add a store hop here.
   const openDoctorProfile = useCallback(
     (event, member) => {
       if (member.type !== "doctor") return;
-
-      // Keep the native anchor from navigating before the store is filled.
-      event.preventDefault();
-
-      // Signatures/stamps never belong on the public profile page.
-      const { doctorSignatureUrl, doctorStampUrl, ...profile } =
-        member.source || {};
-      dispatch(setDoctorInfo(profile));
-      router.push(member.profileHref);
+      // The <Link> owns the navigation; only stop the card's own handler from
+      // navigating a second time.
+      event.stopPropagation();
     },
-    [dispatch, router]
+    []
   );
 
   // Writes the cached offset to the track. Called from the rAF loop and from the

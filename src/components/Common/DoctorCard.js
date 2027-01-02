@@ -2,10 +2,9 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useDispatch } from "react-redux";
 import styles from "./css/ViewDoctorListComp.module.css";
 import { imageBlurDataUrl } from "../../constant";
-import { setDoctorInfo } from "../../store/slices/bookingWebsite/allDoctorsPageSlice";
+import { doctorSlug } from "../../utils/doctorSlug";
 import { ConsultationButton } from "./commonUi";
 import { useLanguage } from "../../i18n/LanguageContext";
 import { doctorDisplayName } from "../../utils/doctorName";
@@ -69,7 +68,6 @@ const consultationIcon = (name) => {
 // without navigating anywhere.
 const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
   const router = useRouter();
-  const dispatch = useDispatch();
   const { t } = useLanguage();
 
   const doctorName = doctorDisplayName(doctor.name);
@@ -208,28 +206,16 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
   // Next image optimiser cannot fetch - those are served as-is.
   const isLocalPhoto = /^(blob|data):/.test(String(photoSrc));
 
-  // The profile page reads the doctor from redux, so the card has to hand it over
-  // before navigating; the signature/stamp files never travel to the client.
-  const rememberDoctor = () => {
-    const { doctorSignatureUrl, doctorStampUrl, ...filteredDoctor } = doctor;
-    dispatch(setDoctorInfo(filteredDoctor));
-  };
+  // The profile URL carries the doctor's id, so opening it needs no state hand-
+  // over: the card can be a plain link and the page renders from the URL alone.
+  // It used to dispatch the doctor into redux and push "/doctor-info", which had
+  // no id in it - a new tab, a refresh or a slow production navigation then found
+  // no doctor and surfaced "Failed to load static props".
+  const profilePath = `/doctor/${doctorSlug(doctor.name, doctor._id)}`;
 
   const openProfile = () => {
     if (preview) return;
-    rememberDoctor();
-    router.push("/doctor-info");
-  };
-
-  const handleNameLinkClick = (event) => {
-    if (preview) {
-      event.preventDefault();
-      return;
-    }
-    // <Link> performs the navigation; stopping here only keeps the card's own
-    // click handler from navigating a second time.
-    event.stopPropagation();
-    rememberDoctor();
+    router.push(profilePath);
   };
 
   const bookPath = `/appointment?doctorId=${doctor._id}`;
@@ -302,9 +288,9 @@ const DoctorCard = ({ doctor, preview = false, disabled = false }) => {
           </div>
         ) : (
           <Link
-            href="/doctor-info"
+            href={profilePath}
             className={styles["doctor-name-link"]}
-            onClick={handleNameLinkClick}
+            onClick={(event) => event.stopPropagation()}
           >
             <h2 className={styles["doctor-name"]}>{doctorName}</h2>
           </Link>

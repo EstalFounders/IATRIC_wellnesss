@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import React, { useState } from "react";
-import { useSelector } from "react-redux";
 
 import { imageBlurDataUrl } from "../../constant";
 import { useLanguage } from "../../i18n/LanguageContext";
@@ -52,8 +51,16 @@ const DetailSection = ({ icon, title, children }) => (
 );
 
 const Doctor1Details = ({ initialDoctor = null }) => {
-  const storedDoctor = useSelector((state) => state.allDoctorS.doctorInfo);
-  const doctorInfo = storedDoctor || initialDoctor || {};
+  // The doctor comes from `getServerSideProps` (read from the id in the URL) and
+  // from nowhere else.
+  //
+  // It used to be `storedDoctor || initialDoctor`, where `storedDoctor` was
+  // `state.allDoctorS.doctorInfo` - a redux-persisted copy of the last doctor
+  // clicked. Because the slice is persisted, that copy came back from
+  // localStorage on every later visit and took priority over the doctor in the
+  // URL, so every profile rendered the same (stale) doctor. The URL is the only
+  // source of truth now.
+  const doctorInfo = initialDoctor || {};
   const { t } = useLanguage();
   // The speciality captured in Add Doctor step 2 (`expertise`), falling back to the
   // legacy services list - the exact accessor the public doctor cards use, so the
@@ -135,7 +142,8 @@ const Doctor1Details = ({ initialDoctor = null }) => {
     },
   ].filter((row) => row.values.length);
 
-  // Opening the page directly (refresh, bookmark) leaves no doctor in the store.
+  // The route only renders with a doctor from the URL; this is the safety net for
+  // a record that reaches here without a name at all.
   if (!name) {
     return (
       <div className={`${styles.page} ${styles.missing}`}>
