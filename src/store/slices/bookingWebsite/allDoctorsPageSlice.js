@@ -12,7 +12,10 @@ const EMPTY_LIST = [];
 
 const initialState = {
   allDoctors: [],
-  doctorInfo: null,
+  // No `doctorInfo` here on purpose. A single-doctor cache in this persisted
+  // slice used to survive in localStorage and outrank the doctor in the profile
+  // URL, so every /doctor/<slug>-<id> page rendered the last doctor clicked.
+  // The URL is the only source now; do not add it back.
   serviceTypes: [],
   // Mirrors the thunk lifecycle so every consumer renders the same states.
   status: "idle", // idle | loading | succeeded | failed
@@ -92,9 +95,6 @@ const allDoctorsPageSlice = createSlice({
       state.error = null;
       state.fetchedAt = Date.now();
     },
-    setDoctorInfo: (state, action) => {
-      state.doctorInfo = action.payload;
-    },
     setServiceTypes: (state, action) => {
       state.serviceTypes = action.payload;
     },
@@ -133,8 +133,10 @@ export const selectDoctorById = (id) => (state) =>
   ) || null;
 
 // Export actions
-export const { setAllDoctors, setDoctorInfo, setServiceTypes } =
-  allDoctorsPageSlice.actions;
+// `setDoctorInfo` is deliberately gone: the single-doctor `doctorInfo` cache was
+// removed (the profile page now reads its doctor from the URL), and nothing
+// dispatches it any more.
+export const { setAllDoctors, setServiceTypes } = allDoctorsPageSlice.actions;
 
 // Export reducer
 export default allDoctorsPageSlice.reducer;

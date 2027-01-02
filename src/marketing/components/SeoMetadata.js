@@ -26,8 +26,6 @@ const SKIP_PREFIXES = [
   "/api",
 ];
 
-const asText = (value) => (Array.isArray(value) ? value[0] : value) || "";
-
 const keywordsOf = (entry) =>
   String(entry?.keywords || "")
     .split(",")
@@ -114,6 +112,19 @@ const SeoMetadata = ({ metadata = null }) => {
         : absoluteUrl(panelEntry.image)
       : DEFAULT_OG_IMAGE;
 
+    // The image's real size and type, when the page knows them.
+    //
+    // These used to be hardcoded 1200x630 / image/jpeg for every page, which is
+    // only true of the site-wide card. A page that supplies its own image (a
+    // doctor's photo, for example) is rarely that shape, and telling WhatsApp it
+    // is 1200x630 makes it crop the card around a region that does not exist.
+    // When no size is supplied the tags are omitted instead of guessed.
+    const imageWidth = Number(panelEntry?.imageWidth) || null;
+    const imageHeight = Number(panelEntry?.imageHeight) || null;
+    const imageType = panelEntry?.imageType || null;
+    // Only the bundled default is known to be exactly 1200x630 JPEG.
+    const isDefaultImage = image === DEFAULT_OG_IMAGE;
+
     const keywords = panelEntry?.keywords?.length
       ? panelEntry.keywords
       : keywordsOf(serviceEntry || routeEntry);
@@ -127,10 +138,6 @@ const SeoMetadata = ({ metadata = null }) => {
       canonical = `${absoluteUrl(pathname)}?${serviceQueryFor(serviceEntry)}`;
     } else if (panelEntry?.canonical) {
       canonical = panelEntry.canonical;
-    } else if (asText(q.doctorId)) {
-      canonical = `${absoluteUrl(pathname)}?doctorId=${encodeURIComponent(
-        asText(q.doctorId)
-      )}`;
     } else if (routeEntry?.canonicalPath) {
       canonical = absoluteUrl(routeEntry.canonicalPath);
     } else {
@@ -144,10 +151,35 @@ const SeoMetadata = ({ metadata = null }) => {
       unknownService ||
       unavailableService;
 
-    return { title, description, keywords, canonical, noindex, image };
+    return {
+      title,
+      description,
+      keywords,
+      canonical,
+      noindex,
+      image,
+      imageWidth,
+      imageHeight,
+      imageType,
+      isDefaultImage,
+      // `profile` marks a person (a doctor profile), `website` everything else.
+      ogType: panelEntry?.ogType || "website",
+    };
   }, [fetched, metadata, pathname, query, router.asPath]);
 
-  const { title, description, keywords, canonical, noindex, image } = tags;
+  const {
+    title,
+    description,
+    keywords,
+    canonical,
+    noindex,
+    image,
+    imageWidth,
+    imageHeight,
+    imageType,
+    isDefaultImage,
+    ogType,
+  } = tags;
 
   return (
     <Head>
@@ -167,7 +199,7 @@ const SeoMetadata = ({ metadata = null }) => {
       {/* Open Graph */}
       <meta property="og:site_name" content={SITE_NAME} />
       <meta property="og:locale" content="en_IN" />
-      <meta property="og:type" content="website" />
+      <meta property="og:type" content={ogType} />
       <meta property="og:title" content={title} />
       {description ? (
         <meta property="og:description" content={description} />
@@ -175,9 +207,16 @@ const SeoMetadata = ({ metadata = null }) => {
       {canonical ? <meta property="og:url" content={canonical} /> : null}
       <meta property="og:image" content={image} />
       <meta property="og:image:secure_url" content={image} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta property="og:image:type" content="image/jpeg" />
+      {/* Only the bundled site card is a known 1200x630 JPEG. A page-supplied
+          image states its own size/type, and an unknown one is left unsized so
+          the crawler measures it instead of cropping to a wrong box. */}
+      {imageWidth ? <meta property="og:image:width" content={String(imageWidth)} /> : null}
+      {imageHeight ? <meta property="og:image:height" content={String(imageHeight)} /> : null}
+      {imageType ? (
+        <meta property="og:image:type" content={imageType} />
+      ) : isDefaultImage ? (
+        <meta property="og:image:type" content="image/jpeg" />
+      ) : null}
 
       {/* Twitter */}
       <meta name="twitter:card" content="summary_large_image" />

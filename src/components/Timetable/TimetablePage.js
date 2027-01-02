@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useSelector } from "react-redux";
 
 import styles from "./TimetablePage.module.css";
 import { formatDoctorTimeWindow } from "../../customUtils/weeklyAvailability";
@@ -59,23 +58,22 @@ const TimetablePage = () => {
   const { t, lang } = useLanguage();
   // Day names come from `Intl`, so the timetable needs a locale, not a key.
   const locale = lang === "hi" ? "hi-IN" : "en-GB";
-  const storeDoctorId = useSelector(
-    (state) => state.allDoctorS.doctorInfo?._id || ""
-  );
   const queryDoctorId =
     typeof router.query.doctorId === "string" ? router.query.doctorId : "";
 
-  // "View available slots" on the doctor profile carries the id in the URL; the
-  // redux copy keeps the plain /timetable link working right after a profile
-  // visit.
+  // The id comes from the URL only. It used to fall back to
+  // `state.allDoctorS.doctorInfo?._id` (a redux-persisted "last doctor clicked"),
+  // which could pick an unrelated, stale doctor - a plain /timetable link would
+  // silently show a doctor nobody selected. A link without the query now gets the
+  // "Pick a doctor first" state below, which is the honest answer.
   //
   // `routeReady` keeps the first client render identical to the server one: the
-  // query string (and the persisted redux store) only exist after hydration, so
-  // reading them earlier would hydrate a different tree and warn.
+  // query string only exists after hydration, so reading it earlier would hydrate
+  // a different tree and warn.
   const [routeReady, setRouteReady] = useState(false);
   useEffect(() => setRouteReady(true), []);
 
-  const doctorId = routeReady ? queryDoctorId || storeDoctorId : "";
+  const doctorId = routeReady ? queryDoctorId : "";
 
   // The page shows the next 7 days counted from today, not a Monday-Sunday
   // calendar week. On the last day of a week - or month, or year - a calendar

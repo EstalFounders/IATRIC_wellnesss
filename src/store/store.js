@@ -53,7 +53,21 @@ const LabTestHomepageReducer = persistReducer(
   persistConfig,
   labTestCateogryDataSlice
 );
-const allDoctors = persistReducer(persistConfig, allDoctorsPageSlice);
+// The roster is persisted (a restored list paints instantly), but `doctorInfo`
+// must never be: it is a per-doctor cache and persisting it made a stale doctor
+// override the one in the profile URL.
+const allDoctorsPersistConfig = {
+  ...persistConfig,
+  // Its own key. The old slice shared `key: "root"`, so `doctorInfo` sat inside
+  // the single combined blob. A distinct key means that leftover value is simply
+  // never rehydrated - a returning visitor rebuilds this slice once from the API
+  // (the `useDoctors` thunk refetches when the roster is empty), so no data is
+  // lost and the stale doctor cannot come back.
+  key: "allDoctors",
+  // Belt and braces in case the field is ever reintroduced.
+  blacklist: ["doctorInfo"],
+};
+const allDoctors = persistReducer(allDoctorsPersistConfig, allDoctorsPageSlice);
 const userDetailsSlice = persistReducer(persistConfig, userDetailsPageSlice);
 const medicineDetailsSlice = persistReducer(
   persistConfig,
